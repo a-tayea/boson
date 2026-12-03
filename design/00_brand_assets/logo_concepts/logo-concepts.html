@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BOSON — Brand Identity &amp; Logo Concepts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Reddit+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#233A5E',
+        'muted-teal': '#4F8A8B',
+        'canvas-bg': '#F7F8FA',
+        'pure-surface': '#FFFFFF',
+        'ink-primary': '#1C2633',
+        'ink-secondary': '#758191',
+        'hairline-border': '#E5EAF0',
+        'light-primary': '#233A5E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D6E3FF',
+        'light-on-primary-container': '#001B3D',
+        'light-secondary': '#2A6768',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B1EDEE',
+        'light-on-secondary-container': '#002020',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F7F8FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#EFF0F9',
+        'light-surface-container-high': '#E5EAF0',
+        'light-on-surface': '#1C2633',
+        'light-on-surface-variant': '#545F6E',
+        'light-outline': '#758191',
+        'light-outline-variant': '#E5EAF0',
+        'light-inverse-surface': '#1C2633',
+        'light-inverse-on-surface': '#F7F8FA',
+        'light-scrim': '#000000',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#052E16',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#451A03',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#450A0A',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#DBEAFE',
+        'light-on-info-container': '#1E3A8A',
+        'dark-primary': '#B1C7F3',
+        'dark-on-primary': '#001B3D',
+        'dark-primary-container': '#31476C',
+        'dark-on-primary-container': '#D6E3FF',
+        'dark-secondary': '#7AB5B6',
+        'dark-on-secondary': '#002020',
+        'dark-secondary-container': '#074F50',
+        'dark-on-secondary-container': '#B1EDEE',
+        'dark-surface': '#101C29',
+        'dark-surface-dim': '#0B141E',
+        'dark-surface-container-lowest': '#0B141E',
+        'dark-surface-container-low': '#18222F',
+        'dark-surface-container': '#26313F',
+        'dark-surface-container-high': '#3C4856',
+        'dark-on-surface': '#F7F8FA',
+        'dark-on-surface-variant': '#BBC7D9',
+        'dark-outline': '#8692A2',
+        'dark-outline-variant': '#3C4856',
+        'dark-inverse-surface': '#F7F8FA',
+        'dark-inverse-on-surface': '#1C2633',
+        'dark-scrim': '#000000',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#00210A',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#C5FFCA',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#331200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#410002',
+        'dark-error-container': '#93000B',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-info': '#B7C4FF',
+        'dark-on-info': '#001551',
+        'dark-info-container': '#0039B5',
+        'dark-on-info-container': '#DCE1FF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '40px',
+        'touch-target': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Reddit Mono"', 'monospace'],
+        'caption': ['"Commissioner"', 'sans-serif'],
+        'price': ['"Reddit Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }],
+        'price-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'price-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'price-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'chip-select': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+        'sheet-expand': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'chip-select': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'sheet-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'chip-select': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 0.8, 0.15)',
+        'sheet-expand': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>
+    body {
+      font-family: 'Commissioner', sans-serif;
+      background-color: #F7F8FA;
+      color: #1C2633;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="bg-light-surface-dim text-light-on-surface p-xl">
+  <div class="max-w-4xl mx-auto space-y-xl">
+    <!-- Header -->
+    <header class="flex flex-col gap-sm border-b border-light-outline-variant pb-lg">
+      <div class="flex items-center justify-between gap-md flex-wrap">
+        <span class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-light-primary-container text-light-on-primary-container text-label-md font-label">
+          <span class="w-2 h-2 rounded-full bg-muted-teal"></span>
+          Phase 1 · Brand Identity Exploration
+        </span>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant">CALM PREMIUM · #233A5E / #4F8A8B</span>
+      </div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface">BOSON Logo Concepts</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant max-w-2xl">
+        Three minimal mark explorations inspired subtly by the Higgs Boson particle—avoiding sci-fi clichés in favor of architectural precision, legibility at Android launcher sizes, and quiet hardware trust.
+      </p>
+    </header>
+
+    <!-- Three Concepts Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+      <!-- Concept 1: Recommended -->
+      <article class="relative bg-light-surface rounded-lg border-2 border-light-primary p-lg flex flex-col justify-between gap-lg">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">CONCEPT 01</span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-primary text-light-on-primary text-label-md font-label">
+            Recommended
+          </span>
+        </div>
+
+        <!-- Light & Dark Lockup Showcase -->
+        <div class="space-y-md">
+          <div class="h-36 rounded-md bg-light-surface-dim border border-light-outline-variant flex items-center justify-center">
+            <div class="flex items-center gap-md">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Boson Resonance mark">
+                <path d="M12 8V36" stroke="#233A5E" stroke-width="3.2" stroke-linecap="round"></path>
+                <path d="M12 8H22.5C27.1944 8 31 11.5817 31 16C31 20.4183 27.1944 24 22.5 24H12" stroke="#233A5E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M12 24H24C29.2467 24 33.5 27.134 33.5 31C33.5 34.866 29.2467 36 24 36H12" stroke="#233A5E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="22.5" cy="16" r="3" fill="#4F8A8B"></circle>
+              </svg>
+              <span class="font-headline text-headline-md tracking-tight text-midnight-navy font-semibold">BOSON</span>
+            </div>
+          </div>
+
+          <div class="h-20 rounded-md bg-midnight-navy flex items-center justify-between px-lg">
+            <div class="flex items-center gap-sm">
+              <svg width="28" height="28" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 8V36" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"></path>
+                <path d="M12 8H22.5C27.1944 8 31 11.5817 31 16C31 20.4183 27.1944 24 22.5 24H12" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M12 24H24C29.2467 24 33.5 27.134 33.5 31C33.5 34.866 29.2467 36 24 36H12" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="22.5" cy="16" r="3.2" fill="#7AB5B6"></circle>
+              </svg>
+              <span class="font-headline text-title-md text-pure-surface tracking-tight">BOSON</span>
+            </div>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant">28dp</span>
+          </div>
+        </div>
+
+        <div class="space-y-xs">
+          <h2 class="font-title text-title-md text-light-on-surface">Boson Resonance</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            A geometric monogram <strong class="text-light-on-surface font-medium">B</strong> built from two calibrated orbital chambers, anchored by a single Muted Teal particle node. Balances human warmth with engineered precision.
+          </p>
+        </div>
+      </article>
+
+      <!-- Concept 2 -->
+      <article class="bg-light-surface rounded-lg border border-light-outline-variant p-lg flex flex-col justify-between gap-lg">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">CONCEPT 02</span>
+          <span class="inline-flex items-center px-sm py-xs rounded-full bg-light-surface-container text-light-on-surface-variant text-label-md font-label">
+            Option B
+          </span>
+        </div>
+
+        <div class="space-y-md">
+          <div class="h-36 rounded-md bg-light-surface-dim border border-light-outline-variant flex items-center justify-center">
+            <div class="flex items-center gap-md">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Orbital Core mark">
+                <circle cx="22" cy="22" r="14" stroke="#233A5E" stroke-width="2.6"></circle>
+                <ellipse cx="22" cy="22" rx="14" ry="6.5" transform="rotate(-30 22 22)" stroke="#4F8A8B" stroke-width="2.2"></ellipse>
+                <circle cx="22" cy="22" r="3.5" fill="#233A5E"></circle>
+              </svg>
+              <span class="font-headline text-headline-md tracking-tight text-midnight-navy font-semibold">BOSON</span>
+            </div>
+          </div>
+
+          <div class="h-20 rounded-md bg-midnight-navy flex items-center justify-between px-lg">
+            <div class="flex items-center gap-sm">
+              <svg width="28" height="28" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="22" cy="22" r="14" stroke="#FFFFFF" stroke-width="2.8"></circle>
+                <ellipse cx="22" cy="22" rx="14" ry="6.5" transform="rotate(-30 22 22)" stroke="#7AB5B6" stroke-width="2.4"></ellipse>
+                <circle cx="22" cy="22" r="3.5" fill="#FFFFFF"></circle>
+              </svg>
+              <span class="font-headline text-title-md text-pure-surface tracking-tight">BOSON</span>
+            </div>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant">28dp</span>
+          </div>
+        </div>
+
+        <div class="space-y-xs">
+          <h2 class="font-title text-title-md text-light-on-surface">Orbital Core</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            A central nucleus surrounded by a single tilted field ellipse. Literal to particle physics, though slightly more scientific and less distinctive as a retail monogram.
+          </p>
+        </div>
+      </article>
+
+      <!-- Concept 3 -->
+      <article class="bg-light-surface rounded-lg border border-light-outline-variant p-lg flex flex-col justify-between gap-lg">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">CONCEPT 03</span>
+          <span class="inline-flex items-center px-sm py-xs rounded-full bg-light-surface-container text-light-on-surface-variant text-label-md font-label">
+            Option C
+          </span>
+        </div>
+
+        <div class="space-y-md">
+          <div class="h-36 rounded-md bg-light-surface-dim border border-light-outline-variant flex items-center justify-center">
+            <div class="flex items-center gap-md">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Field Grid mark">
+                <rect x="8" y="8" width="12" height="12" rx="4" fill="#233A5E"></rect>
+                <rect x="24" y="8" width="12" height="12" rx="6" fill="#4F8A8B"></rect>
+                <rect x="8" y="24" width="12" height="12" rx="4" fill="#233A5E"></rect>
+                <rect x="24" y="24" width="12" height="12" rx="4" fill="#233A5E" fill-opacity="0.22"></rect>
+              </svg>
+              <span class="font-headline text-headline-md tracking-tight text-midnight-navy font-semibold">BOSON</span>
+            </div>
+          </div>
+
+          <div class="h-20 rounded-md bg-midnight-navy flex items-center justify-between px-lg">
+            <div class="flex items-center gap-sm">
+              <svg width="28" height="28" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="12" height="12" rx="4" fill="#FFFFFF"></rect>
+                <rect x="24" y="8" width="12" height="12" rx="6" fill="#7AB5B6"></rect>
+                <rect x="8" y="24" width="12" height="12" rx="4" fill="#FFFFFF"></rect>
+                <rect x="24" y="24" width="12" height="12" rx="4" fill="#FFFFFF" fill-opacity="0.28"></rect>
+              </svg>
+              <span class="font-headline text-title-md text-pure-surface tracking-tight">BOSON</span>
+            </div>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant">28dp</span>
+          </div>
+        </div>
+
+        <div class="space-y-xs">
+          <h2 class="font-title text-title-md text-light-on-surface">Modular Field</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Four precision hardware modules with one circular teal node. Clean and retail-ready, though less uniquely tied to the BOSON letterform or particle symmetry.
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Recommendation Rationale -->
+    <section class="bg-light-surface rounded-lg border border-light-outline-variant p-lg flex flex-col md:flex-row gap-lg items-start md:items-center justify-between">
+      <div class="space-y-xs max-w-2xl">
+        <span class="font-label text-label-md text-light-secondary uppercase tracking-wider">Recommendation</span>
+        <h3 class="font-title text-title-lg text-light-on-surface">Adopt Concept 01 — Boson Resonance</h3>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          It communicates the Higgs Boson inspiration through subtle geometry rather than literal atom graphics, works cleanly as a standalone Android adaptive app icon, and pairs Midnight Navy stability with a single Muted Teal focal point.
+        </p>
+      </div>
+      <div class="flex items-center gap-md shrink-0 bg-light-surface-dim border border-light-outline-variant rounded-md px-lg py-md">
+        <div class="w-12 h-12 rounded-md bg-midnight-navy flex items-center justify-center">
+          <svg width="28" height="28" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 8V36" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"></path>
+            <path d="M12 8H22.5C27.1944 8 31 11.5817 31 16C31 20.4183 27.1944 24 22.5 24H12" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M12 24H24C29.2467 24 33.5 27.134 33.5 31C33.5 34.866 29.2467 36 24 36H12" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="22.5" cy="16" r="3.2" fill="#7AB5B6"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="font-title text-title-sm text-light-on-surface">Android Launcher</div>
+          <div class="font-mono text-mono-sm text-light-on-surface-variant">48dp Adaptive Icon</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+
+</body></html>

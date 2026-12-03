@@ -1,0 +1,9 @@
+<svg width="200" height="48" viewBox="0 0 200 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(2, 2)">
+    <path d="M12.5 7.5V36.5" stroke="#233A5E" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M12.5 7.5H22C26.4183 7.5 30 10.634 30 14.5C30 18.366 26.4183 21.5 22 21.5H12.5" stroke="#233A5E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12.5 21.5H23.5C28.4706 21.5 32.5 24.8579 32.5 29C32.5 33.1421 28.4706 36.5 23.5 36.5H12.5" stroke="#233A5E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="21.8" cy="14.5" r="3.1" fill="#4F8A8B"/>
+  </g>
+  <text x="58" y="33" fill="#233A5E" font-family="'Red Hat Display', sans-serif" font-size="24" font-weight="600" letter-spacing="2.4">BOSON</text>
+</svg>

@@ -1,0 +1,456 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BOSON — Reusable Feedback &amp; State Components</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#233A5E',
+        'muted-teal': '#4F8A8B',
+        'canvas-bg': '#F7F8FA',
+        'pure-surface': '#FFFFFF',
+        'ink-primary': '#1C2633',
+        'ink-secondary': '#758191',
+        'hairline-border': '#E5EAF0',
+        'light-primary': '#233A5E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D6E3FF',
+        'light-on-primary-container': '#001B3D',
+        'light-secondary': '#2A6768',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B1EDEE',
+        'light-on-secondary-container': '#002020',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F7F8FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#EFF0F9',
+        'light-surface-container-high': '#E5EAF0',
+        'light-on-surface': '#1C2633',
+        'light-on-surface-variant': '#545F6E',
+        'light-outline': '#758191',
+        'light-outline-variant': '#E5EAF0',
+        'light-inverse-surface': '#1C2633',
+        'light-inverse-on-surface': '#F7F8FA',
+        'light-scrim': '#000000',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#052E16',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#451A03',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#450A0A',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#DBEAFE',
+        'light-on-info-container': '#1E3A8A',
+        'dark-primary': '#B1C7F3',
+        'dark-on-primary': '#001B3D',
+        'dark-primary-container': '#31476C',
+        'dark-on-primary-container': '#D6E3FF',
+        'dark-secondary': '#7AB5B6',
+        'dark-on-secondary': '#002020',
+        'dark-secondary-container': '#074F50',
+        'dark-on-secondary-container': '#B1EDEE',
+        'dark-surface': '#101C29',
+        'dark-surface-dim': '#0B141E',
+        'dark-surface-container-lowest': '#0B141E',
+        'dark-surface-container-low': '#18222F',
+        'dark-surface-container': '#26313F',
+        'dark-surface-container-high': '#3C4856',
+        'dark-on-surface': '#F7F8FA',
+        'dark-on-surface-variant': '#BBC7D9',
+        'dark-outline': '#8692A2',
+        'dark-outline-variant': '#3C4856',
+        'dark-inverse-surface': '#F7F8FA',
+        'dark-inverse-on-surface': '#1C2633',
+        'dark-scrim': '#000000',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#00210A',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#C5FFCA',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#331200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#410002',
+        'dark-error-container': '#93000B',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-info': '#B7C4FF',
+        'dark-on-info': '#001551',
+        'dark-info-container': '#0039B5',
+        'dark-on-info-container': '#DCE1FF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'sheet': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '40px',
+        'touch-target': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Reddit Mono"', 'monospace'],
+        'caption': ['"Commissioner"', 'sans-serif'],
+        'price': ['"Reddit Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }],
+        'price-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'price-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'price-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'chip-select': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+        'sheet-expand': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'chip-select': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'sheet-expand': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'chip-select': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 0.8, 0.15)',
+        'sheet-expand': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Reddit+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface-dim text-light-on-surface antialiased p-xl">
+  <div class="max-w-5xl mx-auto space-y-2xl">
+    <header class="border-b border-light-outline-variant pb-lg flex flex-wrap items-end justify-between gap-md">
+      <div class="space-y-xs">
+        <span class="font-label text-label-sm uppercase tracking-wider text-light-secondary">BOSON V1 · Component System</span>
+        <h1 class="font-headline text-headline-lg text-light-on-surface">Reusable Feedback, Skeleton &amp; Empty State Components</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant max-w-2xl">
+          Production feedback patterns aligned with BOSON Material 3 light theme, Cash on Delivery checkout, and guest/member permissions.
+        </p>
+      </div>
+      <span class="font-label text-label-sm px-md py-xs rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant">No Undo · No Coupons · No Reviews</span>
+    </header>
+
+    <!-- 1. Snackbars & Guest Sign-in Prompt -->
+    <section class="space-y-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">1. Snackbars &amp; Guest Sign-In Prompt</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="bg-light-inverse-surface text-light-inverse-on-surface rounded-md px-lg py-md flex items-center justify-between gap-md shadow-md">
+          <span class="font-body text-body-md">Item added to cart.</span>
+          <span class="font-label text-label-lg text-dark-secondary">View cart</span>
+        </div>
+        <div class="bg-light-inverse-surface text-light-inverse-on-surface rounded-md px-lg py-md flex items-center justify-between gap-md shadow-md">
+          <span class="font-body text-body-md">Cart item removed.</span>
+        </div>
+        <div class="bg-light-inverse-surface text-light-inverse-on-surface rounded-md px-lg py-md flex items-center justify-between gap-md shadow-md">
+          <span class="font-body text-body-md">Cart updated.</span>
+        </div>
+        <div class="bg-light-inverse-surface text-light-inverse-on-surface rounded-md px-lg py-md flex items-center justify-between gap-sm shadow-md">
+          <span class="font-body text-body-md flex-1">Sign in to save favorites.</span>
+          <span class="font-label text-label-lg text-dark-secondary px-sm py-xs">Sign in</span>
+          <span class="material-symbols-outlined text-[18px] text-light-inverse-on-surface/80" aria-hidden="true">close</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Error & Recoverable Operation Banners -->
+    <section class="space-y-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">2. Error &amp; Notice Banners</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="bg-light-error-container text-light-on-error-container rounded-lg p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[20px]">sync_problem</span>
+            <div>
+              <p class="font-label text-label-md">Cart synchronization failed</p>
+              <p class="font-body text-body-sm">Your local changes could not be synced.</p>
+            </div>
+          </div>
+          <span class="min-h-touch-target px-md rounded-full bg-light-surface text-light-error font-label text-label-md inline-flex items-center">Retry</span>
+        </div>
+
+        <div class="bg-light-error-container text-light-on-error-container rounded-lg p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[20px]">wifi_off</span>
+            <div>
+              <p class="font-label text-label-md">Network error</p>
+              <p class="font-body text-body-sm">Check your connection and try again.</p>
+            </div>
+          </div>
+          <span class="min-h-touch-target px-md rounded-full bg-light-surface text-light-error font-label text-label-md inline-flex items-center">Retry</span>
+        </div>
+
+        <div class="bg-light-warning-container text-light-on-warning-container rounded-lg p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[20px]">price_change</span>
+            <div>
+              <p class="font-label text-label-md">Checkout price changed</p>
+              <p class="font-body text-body-sm">One item updated from EGP 48,990 to EGP 49,500.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-light-error-container text-light-on-error-container rounded-lg p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[20px]">error</span>
+            <div>
+              <p class="font-label text-label-md">Couldn&#39;t load more products</p>
+              <p class="font-body text-body-sm">Existing catalog items are preserved.</p>
+            </div>
+          </div>
+          <span class="min-h-touch-target px-md rounded-full bg-light-surface text-light-error font-label text-label-md inline-flex items-center">Retry</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Confirmation Dialog (Cancel Pending Order) -->
+    <section class="space-y-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">3. Order Cancellation Dialog (Pending Orders Only)</h2>
+      <div class="max-w-sm bg-light-surface border border-light-outline-variant rounded-xl p-xl space-y-lg shadow-lg">
+        <div class="space-y-xs">
+          <span class="inline-flex items-center px-sm py-xs rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">Pending order #BSN-4092</span>
+          <h3 class="font-headline text-headline-sm text-light-on-surface">Cancel this order?</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Only Pending Cash-on-Delivery orders can be cancelled before dispatch.
+          </p>
+        </div>
+        <div class="flex items-center justify-end gap-sm">
+          <span class="min-h-touch-target px-lg rounded-full border border-light-outline text-light-primary font-label text-label-lg inline-flex items-center">Keep order</span>
+          <span class="min-h-touch-target px-lg rounded-full bg-light-error text-light-on-error font-label text-label-lg inline-flex items-center">Cancel order</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Loading Skeletons -->
+    <section class="space-y-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">4. Loading Skeletons</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+        <!-- Product Grid Skeleton -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-md space-y-sm">
+          <span class="font-label text-label-sm text-light-secondary">Product Grid Skeleton</span>
+          <div class="grid grid-cols-2 gap-sm animate-pulse">
+            <div class="space-y-xs">
+              <div class="aspect-[4/3] rounded-sm bg-light-surface-container"></div>
+              <div class="h-3 w-3/4 rounded-xs bg-light-surface-container-high"></div>
+              <div class="h-3 w-1/2 rounded-xs bg-light-surface-container"></div>
+            </div>
+            <div class="space-y-xs">
+              <div class="aspect-[4/3] rounded-sm bg-light-surface-container"></div>
+              <div class="h-3 w-3/4 rounded-xs bg-light-surface-container-high"></div>
+              <div class="h-3 w-1/2 rounded-xs bg-light-surface-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Details Skeleton -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-md space-y-sm">
+          <span class="font-label text-label-sm text-light-secondary">Product Details Skeleton</span>
+          <div class="space-y-sm animate-pulse">
+            <div class="aspect-[16/9] rounded-sm bg-light-surface-container"></div>
+            <div class="h-4 w-2/3 rounded-xs bg-light-surface-container-high"></div>
+            <div class="h-4 w-1/3 rounded-xs bg-light-surface-container"></div>
+            <div class="flex gap-xs">
+              <div class="h-8 w-20 rounded-full bg-light-surface-container"></div>
+              <div class="h-8 w-20 rounded-full bg-light-surface-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cart Skeleton -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-md space-y-sm">
+          <span class="font-label text-label-sm text-light-secondary">Cart Skeleton</span>
+          <div class="space-y-sm animate-pulse">
+            <div class="flex gap-sm items-center">
+              <div class="w-14 h-14 rounded-sm bg-light-surface-container shrink-0"></div>
+              <div class="flex-1 space-y-xs">
+                <div class="h-3 w-3/4 rounded-xs bg-light-surface-container-high"></div>
+                <div class="h-3 w-1/2 rounded-xs bg-light-surface-container"></div>
+              </div>
+            </div>
+            <div class="flex gap-sm items-center">
+              <div class="w-14 h-14 rounded-sm bg-light-surface-container shrink-0"></div>
+              <div class="flex-1 space-y-xs">
+                <div class="h-3 w-2/3 rounded-xs bg-light-surface-container-high"></div>
+                <div class="h-3 w-1/2 rounded-xs bg-light-surface-container"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orders List Skeleton -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-md space-y-sm">
+          <span class="font-label text-label-sm text-light-secondary">Orders List Skeleton</span>
+          <div class="space-y-sm animate-pulse">
+            <div class="p-sm rounded-md bg-light-surface-container-low space-y-xs">
+              <div class="flex justify-between">
+                <div class="h-3 w-24 rounded-xs bg-light-surface-container-high"></div>
+                <div class="h-4 w-16 rounded-full bg-light-surface-container"></div>
+              </div>
+              <div class="h-3 w-32 rounded-xs bg-light-surface-container"></div>
+            </div>
+            <div class="p-sm rounded-md bg-light-surface-container-low space-y-xs">
+              <div class="flex justify-between">
+                <div class="h-3 w-24 rounded-xs bg-light-surface-container-high"></div>
+                <div class="h-4 w-16 rounded-full bg-light-surface-container"></div>
+              </div>
+              <div class="h-3 w-28 rounded-xs bg-light-surface-container"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Empty States -->
+    <section class="space-y-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">5. Empty States</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-lg text-center space-y-sm">
+          <div class="w-12 h-12 rounded-full bg-light-surface-container text-light-on-surface-variant flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-[24px]">shopping_cart</span>
+          </div>
+          <h3 class="font-title text-title-sm text-light-on-surface">Your cart is empty</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Browse Phones, Tablets, or Appliances to add items.</p>
+          <span class="inline-flex items-center justify-center min-h-touch-target px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Browse catalog</span>
+        </div>
+
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-lg text-center space-y-sm">
+          <div class="w-12 h-12 rounded-full bg-light-surface-container text-light-on-surface-variant flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-[24px]">search_off</span>
+          </div>
+          <h3 class="font-title text-title-sm text-light-on-surface">No matching products</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Try adjusting your filters or search query.</p>
+          <span class="inline-flex items-center justify-center min-h-touch-target px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Reset filters</span>
+        </div>
+
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-lg text-center space-y-sm">
+          <div class="w-12 h-12 rounded-full bg-light-surface-container text-light-on-surface-variant flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-[24px]">favorite_border</span>
+          </div>
+          <h3 class="font-title text-title-sm text-light-on-surface">No saved favorites</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Tap the heart on any product while signed in.</p>
+          <span class="inline-flex items-center justify-center min-h-touch-target px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Explore products</span>
+        </div>
+
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-lg text-center space-y-sm">
+          <div class="w-12 h-12 rounded-full bg-light-surface-container text-light-on-surface-variant flex items-center justify-center mx-auto">
+            <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+          </div>
+          <h3 class="font-title text-title-sm text-light-on-surface">No orders yet</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Your Cash-on-Delivery orders will appear here.</p>
+          <span class="inline-flex items-center justify-center min-h-touch-target px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Start shopping</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Form Validation (Auth & Checkout) + Search Filter Bottom Sheet -->
+    <section class="space-y-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">6. Inline Form Validation &amp; Search Filter Bottom Sheet</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- Auth & Checkout Validation -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-lg space-y-lg">
+          <h3 class="font-title text-title-md text-light-on-surface">Auth &amp; Checkout Inline Validation</h3>
+          <div class="space-y-xs">
+            <label class="block font-label text-label-md text-light-on-surface">Email address (Authentication)</label>
+            <div class="min-h-touch-target px-md rounded-md border-2 border-light-error bg-light-surface flex items-center justify-between">
+              <span class="font-body text-body-md text-light-on-surface">omar.cairo@</span>
+              <span class="material-symbols-outlined text-[18px] text-light-error">error</span>
+            </div>
+            <p class="font-caption text-caption text-light-error">Enter a valid email address.</p>
+          </div>
+          <div class="space-y-xs">
+            <label class="block font-label text-label-md text-light-on-surface">Egyptian Mobile Number (COD Checkout)</label>
+            <div class="min-h-touch-target px-md rounded-md border-2 border-light-error bg-light-surface flex items-center justify-between">
+              <span class="font-mono text-mono-md text-light-on-surface">0101234</span>
+              <span class="material-symbols-outlined text-[18px] text-light-error">error</span>
+            </div>
+            <p class="font-caption text-caption text-light-error">Enter a valid 11-digit Egyptian mobile number (e.g. 010xxxxxxxx).</p>
+          </div>
+        </div>
+
+        <!-- Search Filter Bottom Sheet Specimen -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-t-sheet rounded-b-lg p-lg space-y-md">
+          <div class="w-9 h-1 rounded-full bg-light-outline-variant mx-auto"></div>
+          <div class="flex items-center justify-between">
+            <h3 class="font-title text-title-md text-light-on-surface">Search Filter Bottom Sheet</h3>
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant">close</span>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <span class="px-md py-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Phones</span>
+            <span class="px-md py-xs rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm">Tablets</span>
+            <span class="px-md py-xs rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm">Appliances</span>
+          </div>
+          <div class="flex items-center justify-between font-mono text-mono-sm text-light-primary">
+            <span>EGP 5,000 – EGP 60,000</span>
+            <span class="font-caption text-caption text-light-on-surface-variant">4+ Stars (Excludes unrated)</span>
+          </div>
+          <div class="flex gap-sm pt-sm border-t border-light-outline-variant">
+            <span class="flex-1 min-h-touch-target rounded-full border border-light-outline text-light-primary font-label text-label-md inline-flex items-center justify-center">Reset</span>
+            <span class="flex-1 min-h-touch-target rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center justify-center">Apply</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+
+</body></html>
