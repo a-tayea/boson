@@ -23,3 +23,26 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/OFL-RedHatDisplay.txt
+    - assets/fonts/OFL-Commissioner.txt
+    - assets/fonts/OFL-RedditMono.txt
+  fonts:
+    - family: Red Hat Display
+      fonts:
+        - asset: assets/fonts/RedHatDisplay-SemiBold.ttf
+          weight: 600
+    - family: Commissioner
+      fonts:
+        - asset: assets/fonts/Commissioner-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Commissioner-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Commissioner-SemiBold.ttf
+          weight: 600
+    - family: Reddit Mono
+      fonts:
+        - asset: assets/fonts/RedditMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/RedditMono-SemiBold.ttf
+          weight: 600
