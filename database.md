@@ -4,19 +4,19 @@ All money in integer piasters (1 EGP = 100 piasters).
 
 `architecture.md` is frozen and is the source of truth for app behaviour. This file defines the schema, RLS, and functions that the architecture requires.
 
-## Assumptions to confirm before building
+## Product rules
 
-- Shipping fee: 5000 piasters (50 EGP) is a placeholder. Set the real value in `shipping_fee_piasters()`.
-- Max quantity per cart line: 10 (CHECK constraint). Change if you want.
-- Phone is required to place a COD order (delivery contact). Address line and city are required; area is optional.
-- Phone format (exact): `^\+?[0-9]{7,15}$`. NULL and empty string are allowed so the signup trigger can insert an empty profile. The client strips spaces and dashes and validates with the same rule before sending, so users never see a raw constraint error.
+- Shipping fee: 5000 piasters (50 EGP) is the approved development and demo value. It lives only in `shipping_fee_piasters()`. V1 has no settings table.
+- Max quantity per cart line: 10. The CHECK constraint and the client cap both use 10.
+- Phone is required to place a COD order (delivery contact). Address line and city are required at checkout; area is optional. Edit profile may save a partial profile. `full_name` is optional, maximum 100 characters. Address line is maximum 200 characters. City and area are maximum 100 characters. Those limits match the CHECK constraints below (`length()` is character length).
+- Phone format (exact stored form): `^\+20(10|11|12|15)[0-9]{8}$`. NULL and empty string are allowed so the signup trigger can insert an empty profile. The client strips spaces and dashes, accepts `01012345678` or `+201012345678`, and stores the canonical `+20` form. Checkout requires that normalized value. Users should not see a raw constraint error.
 - Requires Postgres 15+ (`NULLS NOT DISTINCT`, `security_invoker` views). Set `major_version = 15` (or higher) in `supabase/config.toml`. Verify the version of your local and hosted Supabase projects.
 - Recipient name is settled: optional `full_name_snapshot` is stored on the order. No new error code.
 - Status guard is settled: a `BEFORE UPDATE OF status` trigger allows only the forward moves and blocks `→ cancelled` unless `cancel_order` set the transaction-local flag.
 
 ## Migration plan
 
-All v1 schema lands in these migrations. Milestone numbers are assigned later in `milestones.md`.
+All v1 schema lands in these migrations. The milestone that applies each one is in `milestones.md`.
 
 | Migration | Contents |
 |-----------|----------|
@@ -68,14 +68,14 @@ REVOKE EXECUTE ON FUNCTION shipping_fee_piasters() FROM public, anon, authentica
 CREATE TABLE profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name text CHECK (full_name IS NULL OR length(full_name) <= 100),
-  phone text CHECK (phone IS NULL OR phone = '' OR phone ~ '^\+?[0-9]{7,15}$'),
+  phone text CHECK (phone IS NULL OR phone = '' OR phone ~ '^\+20(10|11|12|15)[0-9]{8}$'),
   address_line text CHECK (address_line IS NULL OR length(address_line) <= 200),
   city text CHECK (city IS NULL OR length(city) <= 100),
   area text CHECK (area IS NULL OR length(area) <= 100),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
--- Phone format allows NULL or empty so the signup trigger can insert an empty profile.
--- Checkout still requires a non-blank phone (PHONE_REQUIRED).
+-- Phone stores NULL, empty, or canonical +20 Egyptian mobile so the signup trigger can insert an empty profile.
+-- Checkout still requires a non-blank normalized phone (PHONE_REQUIRED).
 
 CREATE TRIGGER profiles_updated_at
   BEFORE UPDATE ON profiles
@@ -361,7 +361,7 @@ END;
 $$;
 -- Returns every cart line in a stable order (created_at, id), including inactive,
 -- out-of-stock, and short-stock variants.
--- Fields per line: variant_id, product_id, quantity, unit_price_piasters, name,
+-- Fields per line: id, created_at, variant_id, product_id, quantity, unit_price_piasters, name,
 -- color, storage_or_size, thumbnail_path, stock, is_available, is_short.
 
 CREATE OR REPLACE FUNCTION set_cart_quantity(p_variant_id uuid, p_quantity int)
@@ -587,14 +587,14 @@ GRANT SELECT, INSERT, DELETE ON wishlist_items TO authenticated;
 
 Wishlist screen read path: select `product_id` from `wishlist_items` ordered by `created_at DESC`, then load `product_listing` filtered by those ids. The client keeps the `created_at` order.
 
-Wishlist is the only table with direct client writes.
+Direct client writes are `profiles` UPDATE of `full_name`, `phone`, `address_line`, `city`, and `area`, and `wishlist_items` SELECT, INSERT, and DELETE. `carts`, `cart_items`, `orders`, `order_items`, catalog tables, and storage uploads have no client write path.
 
 ## 0006_orders
 
 ```sql
 CREATE TABLE orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_number bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+  order_number bigint GENERATED ALWAYS AS IDENTITY UNIQUE, -- display only: prefix BOS- plus this decimal value, unpadded
   user_id uuid NOT NULL REFERENCES auth.users(id), -- no ON DELETE: order history is kept
   status text NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'confirmed', 'shipped', 'delivered', 'cancelled')),
@@ -615,6 +615,9 @@ CREATE TABLE orders (
 );
 -- user_id has no ON DELETE. Deleting a user in the dashboard fails. This is intentional:
 -- order history is kept. Deactivate variants; never delete them.
+-- Customer-facing label is `BOS-` plus the decimal order_number, with no zero-padding
+-- (`BOS-1` for the first order). `id` is the uuid used by routes and GetOrderDetails.
+-- The prefix is not stored.
 
 CREATE TABLE order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -820,7 +823,10 @@ $$;
 -- Neither creates an order or changes stock.
 -- Compares only the total, using private.cart_totals.
 -- Same (user_id, idempotency_key) returns the existing order, even if the cart is empty
--- or the expected total differs. A new attempt uses a new key.
+-- or the expected total differs. That lookup is this function, not an orders-list read.
+-- A client retry after a lost response calls this function again with the same key.
+-- Normal Place order stays disabled on an empty cart. The separate retry action may
+-- still call this function. A new checkout attempt uses a new key.
 
 CREATE OR REPLACE FUNCTION cancel_order(p_order_id uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -869,7 +875,7 @@ GRANT EXECUTE ON FUNCTION cancel_order(uuid) TO authenticated;
 
 Cart-function grants live in 0004. Shipping-fee revoke lives in 0001.
 
-No client write path exists for prices, totals, stock, order status, order rows, or cart items. Wishlist is the only table with a client write policy.
+No client write path exists for prices, totals, stock, order status, order rows, or cart items. Direct client writes are profile column updates and wishlist SELECT, INSERT, and DELETE, as granted above.
 
 ### Status guard
 
@@ -980,7 +986,7 @@ Simulate a logged-in user inside pgTAP with `SET LOCAL ROLE authenticated` and `
 - `create_order_from_cart`: success stores `full_name_snapshot`, correct total, stock decremented, cart cleared, snapshots stored, key stored. Same key again returns the same order id, even after the first call emptied the cart (pgTAP). A new key after the cart is empty fails with `CART_EMPTY`. Fails with the right HINT for empty cart, missing address, missing phone, inactive variant, insufficient stock, total mismatch, null key, null expected total.
 - `cancel_order`: restores stock for own pending order only; fails for other users' orders and non-pending orders. Status-guard tests: dashboard cancel is blocked (`STATUS_LOCKED`), backward moves are blocked, `cancel_order` still works. After `cancel_order` on one order in the same transaction, a direct status change to `cancelled` on another order is still blocked with `STATUS_LOCKED`.
 - `product_listing`: each of the four orderings (rating desc with unrated last). Each filter, and minimum rating excluding unrated products. A product with no active variants is hidden. `anon` can read. Inactive products are hidden.
-- CHECK constraints: blank color, size and path rejected. `NULLS NOT DISTINCT` duplicates rejected. Rating and count consistency. Phone format: accepted values match `^\+?[0-9]{7,15}$`; rejected values fail. NULL and empty phone are accepted.
+- CHECK constraints: blank color, size and path rejected. `NULLS NOT DISTINCT` duplicates rejected. Rating and count consistency. Phone format: accepted stored values match `^\+20(10|11|12|15)[0-9]{8}$`; the loose 7–15 digit pattern is rejected. NULL and empty phone are accepted. Local `01…` input is normalized by the client before insert.
 - RLS: a user cannot read another user's cart/orders/profile/wishlist. No direct writes to `cart_items` or `orders`. Wishlist is own-rows only. Wishlist INSERT of an inactive product is rejected. Enumerate every function in `public` through `pg_proc` and assert `has_function_privilege('anon', oid, 'EXECUTE')` is false for all of them. Assert that `authenticated` can execute only the seven intended RPCs (`get_cart`, `set_cart_quantity`, `remove_cart_item`, `merge_guest_cart`, `get_cart_total`, `create_order_from_cart`, `cancel_order`).
 
 Concurrency (`concurrency.sh`, two real `psql` sessions; pgTAP cannot do this):

@@ -10,15 +10,29 @@ description: "Material 3 design system for BOSON, a calm, minimal, and trustwort
 
 # Developer Notes (Implementation Handoff)
 
-This DESIGN.md is the developer-facing version of the design system, corrected for implementation against the exported architecture snapshot (`../source_snapshots/architecture_b17bbc.md`). The original Stitch export document is preserved as `boson_design_system.md`.
+This DESIGN.md is the developer-facing design system. Behavior contracts live in the Flutter project's `architecture.md` and `database.md`. The original Stitch document is preserved as `boson_design_system.md`. HTML, PNG, and SVG files are unchanged exports. Where a prototype disagrees with this file, implement this file.
 
 ## Architecture alignments and corrections
 
-- **Password recovery**: The original design stated that a successful password update returns the user to Login. The architecture requires that `PasswordRecovery` transitions to `Authenticated` only after `UpdatePassword` succeeds (or to signed-out if abandoned). A recovery session is a real authenticated session. Update the flow accordingly: after successful UpdatePassword, treat the user as Authenticated.
-- **Password minimum length**: The Registration screen design currently shows an 8-character minimum. This is **not** an approved architectural requirement. Verify the actual Supabase authentication configuration (and any project policy) before enforcing a specific minimum. Mark as requiring verification.
+- **Password recovery**: After a successful password update the user is Authenticated and Home opens. Leaving `/reset/new`, including Back, signs the user out. Do not implement the new-password HTML success panel that says “You can now sign in” and links to Login.
+- **Password minimum length**: 8 characters on registration and on the new-password screen. Supabase `minimum_password_length` is 8. No required character classes.
 - **V1 theme**: Design tokens include a dark palette. **V1 is light mode only** (Material 3 light theme). Dark-mode tokens are reserved for future use. Do not implement dark mode in V1.
-- **Product images**: For isolated electronics product photography, use `BoxFit.contain` (or equivalent) so devices are not cropped. Use `BoxFit.cover` only for lifestyle imagery or promotional backgrounds. Actual catalog images will be uploaded to Supabase Storage (`product-images` bucket) according to the architecture; the images embedded in the design HTML are design placeholders only.
+- **Product images**: For isolated electronics product photography, use `BoxFit.contain` so devices are not cropped. Use `BoxFit.cover` only for a future lifestyle or promotional background. V1 has none. Catalog images come from the Supabase Storage bucket `product-images`. Photos embedded in the HTML are placeholders. Do not extract them.
+- **Icons and fonts**: Bundle Red Hat Display 600, Commissioner 400/500/600, and Reddit Mono 500/600 locally with their OFL texts. Do not add `google_fonts`. Use Flutter's built-in Material Icons. Do not add a Material Symbols package. Prototype class names such as `material-symbols-outlined` are not the implementation.
 - **Components**: Standalone component HTML files (`components/*.html`) referenced in the original design system were **not delivered**. Reusable components are fully specified in this DESIGN.md. Visual references are the actual screen HTML files under `../02_customer_screens/` and state showcase HTML files under `../03_state_showcases/`.
+
+### Prototype labels and interactions that must not be implemented
+
+The exports stay unchanged. Implement the corrections below instead.
+
+- `06_new_password/new-password.html` success state returns the user to sign in. Success enters the signed-in app.
+- `12_checkout/checkout.html` and `17_edit_profile/edit-profile.html` use one address box and an 11-digit mobile check. Use separate address line, city, and optional area, and the canonical `+20` phone rule in `database.md`.
+- `17_edit_profile/edit-profile.html` requires a full name and blocks save until phone and address pass. Name is optional. Edit profile allows a partial save. Checkout requires phone, address line, and city.
+- `08_search/search.html` labels the sheet button **Reset**. The label is **Clear filters**. It does not clear the search query and it does not change the sort.
+- `18_wishlist/wishlist.html` uses **Add to cart** on the card. The label is **View product**, and it opens `/product/:id` without choosing a variant.
+- `04_auth_account/auth-account.html` shows `#BSN-4071`, and `02_feedback_components/feedback-components.html` shows `#BSN-4092`. The display form is `BOS-` plus the unpadded `order_number`.
+- `13_order_confirmation/order-confirmation.html` shows `#{{order_id}}`. Show `BOS-` plus `order_number`. The route parameter remains the order uuid.
+- Product-card markup that uses `object-cover` is not the fit rule. Use `BoxFit.contain`.
 
 ## Fonts
 
@@ -27,7 +41,7 @@ This DESIGN.md is the developer-facing version of the design system, corrected f
   - Red Hat Display: https://github.com/RedHatOfficial/RedHatFont
   - Commissioner: https://github.com/kosbarts/Commissioner
   - Reddit Mono: https://github.com/reddit/redditsans
-- Also available via Google Fonts. License files are in `../fonts_reference/`.
+- Also available as downloadable files from Google Fonts. The app bundles the files below. Do not depend on the `google_fonts` package. License files are in `../fonts_reference/`.
 - Recommended Flutter `assets/fonts/` structure (weights used in design: Red Hat Display 600; Commissioner 400/500/600; Reddit Mono 500/600):
   ```
   assets/fonts/
@@ -363,7 +377,8 @@ motion:
 - **Tone:** Calm, precise, helpful, and objective. Avoid hype ("INSANE DEAL!", "NEXT-GEN BEAST") and sci-fi jargon.
 - **Capitalisation & Copy:** Sentence case across all headings, buttons, chips, and navigation labels (e.g., *"Add to cart"*, *"In stock"*, *"Only 3 left"*, *"Out of stock"*, *"No ratings yet"*).
 - **Market & Currency (Egypt v1):** Electronics retail focused on **phones, tablets, and appliances** in Egypt. Format all prices in **EGP** via a single `core/utils` money formatter using `Reddit Mono` (`tabular-nums`). Checkout supports **Cash on Delivery (COD)** in v1.
-- **Action Labels:** Specific verb-noun phrases (*"Add to cart"*, *"Place order"*, *"Clear filters"*, *"Cancel order"*) rather than generic *"OK"* or *"Submit"*.
+- **Action Labels:** Specific verb-noun phrases (*"Add to cart"*, *"Place order"*, *"Clear filters"*, *"View product"*, *"Cancel order"*) rather than generic *"OK"* or *"Submit"*.
+- **Clear filters** clears category, price range, and availability. It preserves the search query and the current sort. From milestone 8 it also clears the minimum-rating filter. The search HTML button says **Reset**. Implement **Clear filters**.
 - **Error & Empty States:** State what happened plainly and offer one clear recovery action (*"Couldn't sync your cart. Retry."* or *"Sign in to save favorites"*).
 
 ## Logo Usage Guidelines
@@ -387,11 +402,11 @@ motion:
   - *Loading:* Use `skeletonizer` shape-matched placeholders across grids, product details, cart, order lists, and load-more footers; reserve inline spinners exclusively for buttons.
   - *Error:* `2px` `#B91C1C` border + `#B91C1C` icon and `role="alert"` helper text.
 - **Architecture & Flutter Material 3 Alignment:**
-  - **Light Mode v1:** Android API 23+, Material 3 light theme (`useMaterial3: true`), `MaterialTapTargetSize.padded` (`48dp` minimum hit area on all interactive controls).
+  - **Light Mode v1:** Android API 24+ (Flutter 3.47.5 `flutter.minSdkVersion`; do not hardcode 24), Material 3 light theme (`useMaterial3: true`), `MaterialTapTargetSize.padded` (`48dp` minimum hit area on all interactive controls). Icons are Flutter Material Icons.
   - **Navigation (`StatefulShellRoute`):** Exactly **5** bottom navigation destinations: **Home**, **Search**, **Cart**, **Orders**, **Profile** (no 6th tab; Wishlist `/wishlist` is entered from Profile).
   - **RTL-Safe from Day One:** Always use `EdgeInsetsDirectional` and `AlignmentDirectional`—no hardcoded `left`/`right` spacing or alignment.
   - **Product Variants & Ratings:** Two variant axes max (`color`, `storage_or_size`) rendered as **text chips** (no color hex swatches). Rating indicators show `rating_avg` + `rating_count` or *"No ratings yet"* when `0`; reviews/review-writing are out of v1.
-  - **Cart & Order States:** Quantity stepper capped at `min(stock, 10)`; unavailable/deactivated cart lines render *"Unavailable"* with a remove action. Order status pills cover `pending`, `confirmed`, `shipped`, `delivered`, and `cancelled`.
+  - **Cart & Order States:** Quantity stepper capped at `min(stock, 10)`; unavailable/deactivated cart lines render *"Unavailable"* with a remove action. Order status pills cover `pending`, `confirmed`, `shipped`, `delivered`, and `cancelled`. The customer-facing order label is `BOS-` plus the unpadded `order_number`.
   - **Theme Tokens:** Map `light:` tokens to `ColorScheme.light(...)`, register `success`, `warning`, and `info` via `ThemeExtension<BosonStatusColors>`, and apply `FontFeature.tabularFigures()` to `Reddit Mono` (`price-*`, `mono-*`).
 
 ## Components
@@ -424,7 +439,7 @@ All interactive controls enforce a `48dp` (`48px`) minimum touch target (`touch-
      - *Disabled:* `38%–40%` opacity or `#E5EAF0` surface with `#758191` label.
    - **Secondary Outlined (`button-secondary`):** `min-height: 48px`, `border-radius: 9999px`, `1px solid #758191` (`light.outline`), text `#233A5E` (`label-lg`).
    - **Destructive Outlined:** `min-height: 48px`, `border-radius: 9999px`, `1px solid #758191`, text `#B91C1C` (`light.error`), hover tint `#FEE2E2` at `30%`.
-   - **Icon Button (`button-icon`):** `48px × 48px` hit area, `9999px` radius, `20px–22px` Material Symbol.
+   - **Icon Button (`button-icon`):** `48px × 48px` hit area, `9999px` radius, `20px–22px` Material Icon.
 
 2. **Text Fields (DESIGN.md component specifications (standalone HTML not delivered))**
    - **Dimensions:** `min-height: 48px`, `border-radius: 12px` (`md`), `padding: 0 12px` (or `pr-12` when trailing icon present), `1px solid #758191` (`light.outline`), background `#FFFFFF`.
@@ -433,7 +448,7 @@ All interactive controls enforce a `48dp` (`48px`) minimum touch target (`touch-
 
 3. **Product Cards (DESIGN.md component specifications (standalone HTML not delivered))**
    - **Dimensions:** `border-radius: 16px` (`lg`), `1px solid #E5EAF0` (`outline-variant`), `#FFFFFF` surface, `12px–16px` internal padding.
-   - **Media:** `aspect-[4/3]` or `aspect-square` container on `#F7F8FA` (`surface-dim`) with `object-cover` product photo and top-right `48px` hit-area Wishlist heart button.
+   - **Media:** `aspect-[4/3]` or `aspect-square` container on `#F7F8FA` (`surface-dim`) with `BoxFit.contain` product photo and top-right `48px` hit-area Wishlist heart button.
    - **Content:** Product title (`title-sm`, `14px` SemiBold), rating row (`rating-compact` or *"No ratings yet"*), stock badge, and price in `Reddit Mono` (`price-md` / `price-sm`, `tabular-nums`, `EGP` prefix).
 
 4. **Search Bars (DESIGN.md component specifications (standalone HTML not delivered))**
@@ -471,7 +486,7 @@ All interactive controls enforce a `48dp` (`48px`) minimum touch target (`touch-
     - **Dimensions:** `max-width: 384px` (`max-w-sm`), `border-radius: 24px` (`xl`), `padding: 24px` (`xl`), `#FFFFFF` surface over `32%–35%` `#000000` scrim, `0 12px 32px rgba(28, 38, 51, 0.12)` shadow. Used for Pending-order cancellation confirmation.
 
 13. **Bottom Sheets (DESIGN.md component specifications (standalone HTML not delivered), `../02_customer_screens/08_search/search.html`)**
-    - **Dimensions:** `border-radius: 28px 28px 0 0` (`rounded-t-sheet`), `#FFFFFF` surface over `32%` scrim, `32px × 4px` drag handle, sticky footer with **Clear filters** and **Apply** actions.
+    - **Dimensions:** `border-radius: 28px 28px 0 0` (`rounded-t-sheet`), `#FFFFFF` surface over `32%` scrim, `32px × 4px` drag handle, sticky footer with **Clear filters** and **Apply**. **Clear filters** clears category, price range, and availability, and from milestone 8 the minimum-rating filter. It does not clear the search query and it does not change the sort. The search HTML says **Reset**.
 
 14. **Skeleton Loaders (DESIGN.md component specifications (standalone HTML not delivered))**
     - **Pattern:** Shape-matched `#EFF0F9` / `#E5EAF0` blocks with pulse animation (`skeletonizer` in Flutter). Applied to product grids, product details, cart, order lists, and load-more footers.
@@ -488,48 +503,42 @@ All mobile screens target a `390px` (`390dp`) reference width with `16px` (`page
 ### Group 1 — Splash & Authentication
 1. **Splash (`../02_customer_screens/01_splash/splash.html` · `/splash`):** Centered Boson Resonance mark (`80px` container, `44px` SVG) + `BOSON` wordmark + bottom `progress_activity` spinner and *"Restoring session…"*. No bottom nav.
 2. **Login (`../02_customer_screens/02_login/login.html` · `/login`):** Contextual back bar + compact lockup, email & password fields with visibility toggle, *"Forgot password?"* link, primary **Sign in** CTA, and *"Create account"* link. Supports `?redirect=checkout` return path.
-3. **Registration (`../02_customer_screens/03_registration/registration.html` · `/register`):** Back arrow, email, password (minimum length requires verification against actual Supabase auth configuration — design currently shows 8+; do not treat as approved architectural requirement), confirm password, inline validation, primary **Create account** CTA routing to Email Confirmation.
-4. **Email Confirmation (`../02_customer_screens/04_email_confirmation/email-confirmation.html`):** Link-based confirmation notice (no OTP), *"Check your email"* guidance, and **Back to sign in** CTA.
-5. **Password Reset (`../02_customer_screens/05_password_reset/password-reset.html` · `/reset`):** Email input + **Send reset link** CTA + deep-link continuation to New Password.
-6. **New Password (`../02_customer_screens/06_new_password/new-password.html` · `/reset/new`):** New password + confirm password fields with validation and **Update password** CTA. On success, the architecture requires transition to Authenticated (PasswordRecovery exits to Authenticated only after UpdatePassword succeeds). Do not return to Login.
+3. **Registration (`../02_customer_screens/03_registration/registration.html` · `/register`):** Back arrow, email, password (minimum 8 characters), confirm password, inline validation, primary **Create account** CTA. When email confirmation is required, route to `/confirm-email`. Local confirmation is off, so that route is skipped in local development. No bottom nav.
+4. **Email Confirmation (`../02_customer_screens/04_email_confirmation/email-confirmation.html` · `/confirm-email`):** Public route. Link-based confirmation notice (no OTP), *"Check your email"* guidance, and **Back to sign in** CTA. No bottom nav.
+5. **Password Reset (`../02_customer_screens/05_password_reset/password-reset.html` · `/reset`):** Email input + **Send reset link** CTA + deep-link continuation to New Password. No bottom nav.
+6. **New Password (`../02_customer_screens/06_new_password/new-password.html` · `/reset/new`):** New password + confirm password, minimum 8 characters, and **Update password**. Success enters Authenticated and opens Home. Back signs out. Do not implement the HTML success panel that returns to Login. No bottom nav.
 
 ### Group 2 — Main Shopping Experience
 7. **Home (`../02_customer_screens/07_home/home.html` · `/`):** BOSON brand header, search bar entry point, 3 category cards (**Phones**, **Tablets**, **Appliances**), featured products & discovery 2-column grid, 5-tab bottom nav (**Home** active).
-8. **Search (`../02_customer_screens/08_search/search.html` · `/search`):** Search input, sort selector, **Filters** button opening Filter Bottom Sheet (single-select category, price range slider, in-stock toggle, minimum rating 4+/3+), 2-column product grid, 5-tab bottom nav (**Search** active).
-9. **Category Listing (`../02_customer_screens/09_category_listing/category-listing.html` · `/category/:slug`):** Back arrow + category title, filter/sort bar, 2-column product grid, 5-tab bottom nav.
-10. **Product Details (`../02_customer_screens/10_product_details/product-details.html` · `/product/:id`):** Back arrow, product image carousel, title, rating summary, stock badge, two-axis variant text chips (`color`, `storage_or_size`) with disabled out-of-stock states, quantity stepper (`1..min(stock, 10)`), sticky bottom bar with **Add to cart** CTA and Wishlist heart.
+8. **Search (`../02_customer_screens/08_search/search.html` · `/search`):** Search branch of the shell. Search input, sort selector, **Filters** button opening the filter sheet. Milestone 3b filters are single-select category, price range, and availability. Minimum rating 4+/3+ is drawn on the HTML and ships in milestone 8. **Clear filters** does not clear the query or the sort. 2-column product grid. Search tab active.
+9. **Category Listing (`../02_customer_screens/09_category_listing/category-listing.html` · `/category/:slug`):** Child of the Home branch. Back arrow + category title, filter/sort bar, 2-column product grid. The Home tab stays selected.
+10. **Product Details (`../02_customer_screens/10_product_details/product-details.html` · `/product/:id`):** Root route, no bottom nav. Back arrow, hero image (`BoxFit.contain`; the `PageView` carousel ships in milestone 8), title, rating summary, stock badge, two-axis variant text chips (`color`, `storage_or_size`) with disabled out-of-stock states, quantity stepper (`1..min(stock, 10)`), sticky bottom bar with **Add to cart** and the wishlist heart.
 
 ### Group 3 — Cart & Checkout
 11. **Cart (`../02_customer_screens/11_cart/cart.html` · `/cart`):** Line items with `96px` (`w-24 h-24`) thumbnails, variant label, stock badge, unit price, `1–10` stepper, remove icon, **Estimated subtotal** disclaimer, **Proceed to checkout** CTA, 5-tab bottom nav (**Cart** active).
-12. **Checkout (`../02_customer_screens/12_checkout/checkout.html` · `/checkout`):** Protected route. Single saved address form (phone, full address, optional area), locked **Cash on Delivery** payment card, server-authoritative **Order summary** (items, subtotal, shipping fee, final payable total in EGP), sticky **Place order** CTA.
-13. **Order Confirmation (`../02_customer_screens/13_order_confirmation/order-confirmation.html` · `/order-confirmation/:id`):** Success check badge, order ID, **Cash on Delivery** + `Pending` status, order total, purchased items list, **View order** and **Continue shopping** CTAs.
+12. **Checkout (`../02_customer_screens/12_checkout/checkout.html` · `/checkout`):** Root route, no bottom nav. Protected. Separate fields: phone, address line (required, max 200), city (required, max 100), and area (optional, max 100). Phone accepts `01012345678` or `+201012345678` and is stored as canonical `+20`. Locked **Cash on Delivery** card. Server **Order summary** (items, subtotal, shipping, total). Normal **Place order** stays disabled for an empty cart. After a lost place-order response, a separate retry action may call `create_order_from_cart` with the original idempotency key even when that refreshed cart is empty. Do not implement the single “full delivery address” textarea or the 11-digit-only phone message in the HTML.
+13. **Order Confirmation (`../02_customer_screens/13_order_confirmation/order-confirmation.html` · `/order-confirmation/:id`):** Root route, no bottom nav. Success check, customer-facing `BOS-` plus unpadded `order_number` (the HTML `{{order_id}}` token is not the display value; the route id is the order uuid), **Cash on Delivery** + `Pending`, order total, purchased items, **View order** and **Continue shopping**.
 
 ### Group 4 — Orders
-14. **Orders (`../02_customer_screens/14_orders/orders.html` · `/orders`):** Protected route. Card-based list with Order Header (`Order #BOS-...`, date, status badge), compact `48dp` thumbnail preview (`1`, `2`, `3`, or `3 + +N` for 4+ lines) + total unit count, footer with EGP total + **View Details >**, 5-tab bottom nav (**Orders** active).
-15. **Order Details (`../02_customer_screens/15_order_details/order-details.html` · `/orders/:id`):** Protected route. Order info + 4-step progress bar (or Cancelled notice), full vertical list of all purchased line items (thumbnail, name, color, storage/size, qty, unit price, line total), EGP price breakdown, delivery info (customer, phone, address, area), **Cash on Delivery** badge, and Pending-only **Cancel order** button + confirmation dialog.
+14. **Orders (`../02_customer_screens/14_orders/orders.html` · `/orders`):** Orders shell branch. Card list with header `BOS-` plus unpadded `order_number` (for example `BOS-10482`), date, status badge, compact `48dp` thumbnail preview (`1`, `2`, `3`, or `3 + +N` for 4+ lines) + total unit count, footer with EGP total + **View Details**. Orders tab active. Ignore any `#BSN-` string in the state showcases.
+15. **Order Details (`../02_customer_screens/15_order_details/order-details.html` · `/orders/:id`):** Root route, no bottom nav. Protected. The route parameter is the order uuid. The heading uses the same `BOS-` label. Order info + 4-step progress bar (or Cancelled notice), line items, EGP breakdown, delivery info (name when present, phone, address line, city, area), **Cash on Delivery**, and a pending-only **Cancel order** button with confirmation dialog.
 
 ### Group 5 — Profile & Wishlist
 16. **Profile (`../02_customer_screens/16_profile/profile.html` · `/profile`):** Protected route. Avatar initials + user name/email/phone card, single saved delivery address card, **Wishlist** row, **Edit profile** row (single edit entry point), destructive outlined **Sign out** button, 5-tab bottom nav (**Profile** active).
-17. **Edit Profile (`../02_customer_screens/17_edit_profile/edit-profile.html`):** Name, phone, delivery address, optional area fields with validation and **Save changes** CTA.
-18. **Wishlist (`../02_customer_screens/18_wishlist/wishlist.html` · `/wishlist`):** Entered from Profile. Product cards with model-accurate hero images, EGP pricing, remove-from-wishlist heart, and **Add to cart** CTA.
+17. **Edit Profile (`../02_customer_screens/17_edit_profile/edit-profile.html` · `/profile/edit`):** Root route, no bottom nav. Protected. Optional full name (max 100; empty is allowed), phone, address line (max 200), city (max 100), and optional area (max 100). A partial save is allowed. Checkout, not this screen, requires phone, address line, and city. **Save changes**. Do not implement the HTML rule that full name is required.
+18. **Wishlist (`../02_customer_screens/18_wishlist/wishlist.html` · `/wishlist`):** Root route, no bottom nav. Entered from Profile. Product cards with hero images (`BoxFit.contain`), EGP pricing, remove heart, and **View product**, which opens `/product/:id`. Do not implement the HTML **Add to cart** button.
 
 ---
 
 ## Product Image & Asset Guidelines
 
-- **Brand Vector Assets (`images/`):**
-  - `images/boson-logo-primary-light.svg` — Primary horizontal lockup for light surfaces.
-  - `images/boson-logo-primary-dark.svg` — Primary horizontal lockup for dark surfaces.
-  - `images/boson-monogram-light.svg` — Standalone `44×44` Resonance `B` mark (`#233A5E` + `#4F8A8B`).
-  - `images/boson-monogram-dark.svg` — Standalone `44×44` Resonance `B` mark (`#FFFFFF` + `#7AB5B6`).
-  - `images/boson-android-adaptive-icon.svg` — `108×108` Android adaptive launcher icon (`#233A5E` background + `66dp` safe-zone monogram).
-- **Verified Product Photography (`images/`):** Every product image must match its exact product model and variant:
-  - `phone_galaxy_s24.jpg` (Titanium Gray) & `phone_galaxy_s24_black.jpg` (Titanium Black)
-  - `phone_iphone_15.jpg` (Blue Titanium)
-  - `tablet_ipad_air.jpg` (Space Gray)
-  - `tablet_galaxy_tab.jpg` (Silver)
-  - `appliance_air_conditioner.jpg` (LG Dual Inverter White, 1.5 HP)
-  - `appliance_espresso.jpg` (De'Longhi Dedica Brushed Steel)
+- **Brand vector assets** (do not invent an `images/` directory):
+  - `../00_brand_assets/logos/boson_logo_primary_light.svg`
+  - `../00_brand_assets/logos/boson_logo_primary_dark.svg`
+  - `../00_brand_assets/logos/boson_monogram_light.svg`
+  - `../00_brand_assets/logos/boson_monogram_dark.svg`
+  - `../00_brand_assets/logos/boson_android_adaptive_icon.svg`
+- **Catalog photography:** No product JPEG or PNG files ship in this design package. Production images are relative paths in `product_variants`, loaded from the public Supabase Storage bucket `product-images`. Milestone 3a commits seed files under `supabase/buckets/product-images/`. Do not extract the base64 photos embedded in the HTML.
 
 ---
 
