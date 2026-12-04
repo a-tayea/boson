@@ -183,12 +183,12 @@ If incomplete, read `pubspec.yaml`, relevant `lib/` files, and any existing proj
 - **State management:** flutter_bloc only (Bloc + Cubit). bloc_concurrency + stream_transform (restartable, droppable, sequential, debounce).
 - **Error handling style:** Sealed `Failure` hierarchy + `Result<T>` (`Ok` / `Err`). DB functions raise with `HINT` = machine code; match `PostgrestException.hint` exactly.
 - **Navigation:** go_router (`StatefulShellRoute`). Auth `refreshListenable`. Guests browse/cart; protected routes redirect to login with return path. Router does not interpret `AuthInitial`.
-- **Backend / storage:** Supabase (auth + Postgres + Storage). Guest cart in `shared_preferences`. Cart/order mutations only via `SECURITY DEFINER` functions. Wishlist is the only client-writable table.
+- **Backend / storage:** Supabase (auth + Postgres + Storage). Guest cart in `shared_preferences` via `SharedPreferencesWithCache`. Cart/order mutations only via `SECURITY DEFINER` functions. Direct client writes are profile UPDATE of `full_name`, `phone`, `address_line`, `city`, and `area`, and wishlist SELECT/INSERT/DELETE.
 - **Dependency injection:** Manual via `bootstrap()` → `RepositoryProvider` / `BlocProvider`. No service locator.
 - **Lint set:** flutter_lints, zero-warning bar.
 - **Localization / RTL:** English only in v1 (ARB + gen-l10n ready for Arabic). RTL-safe from day one (`EdgeInsetsDirectional`, `AlignmentDirectional`, ICU plurals, single money util).
 - **Targets:** Android only (minimum API level 24 / Android 7.0+).
 - **Generated files committed?:** No code-gen. Hand-written models. ARB planned.
 - **Testing conventions:** Unit (bloc_test, repositories, use cases, variant selection, merge, generation tokens). Widget (login, details selector, cart, wishlist heart). DB (`supabase test db` + `concurrency.sh`). Mock at repo boundary. CI: format, analyze, test, supabase tests.
-- **Extra rules:** Feature-first clean architecture. No cross-domain imports, no Bloc-to-Bloc. Optimistic cart (serialized absolute `setQuantity` 1–10). Guest merge single-flight + `GREATEST`. Idempotency key per checkout. Money through one util. Skeletons via skeletonizer. Anon key via `--dart-define-from-file`. Conventional commits. Do not add rxdart, hive/isar/drift, freezed/json_serializable/get_it, carousel packages, connectivity_plus.
+- **Extra rules:** Feature-first clean architecture. No cross-domain imports, no Bloc-to-Bloc. Optimistic cart (serialized absolute `setQuantity` 1–10). Guest merge single-flight + `GREATEST`. Idempotency key per checkout. Money through one util. Skeletons via skeletonizer. Public Supabase key via `--dart-define-from-file`, passed to `Supabase.initialize` as `publishableKey`. Conventional commits. Do not add rxdart, hive/isar/drift, freezed/json_serializable/get_it, carousel packages, connectivity_plus, google_fonts, or an icon-font package.
 

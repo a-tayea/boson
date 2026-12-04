@@ -77,7 +77,8 @@ Every definition of done also includes:
 - [ ] Catalog is open. Checkout, orders, profile and wishlist require login (with return path). Cart rule is interim until milestone 10: guests tapping Add to cart or the Cart tab go to login with a return path
 - [ ] Native splash plus `/splash` bootstrap. `BootstrapTimedOut` after 3 seconds. Router never interprets `AuthInitial` by itself
 - [ ] Password-reset deep link opens the app. Callback URI never hits an unknown-route screen. Handler passes the URI to the Supabase SDK and obtains a recovery session before the new-password form is accepted
-- [ ] New password is set with that recovery session
+- [ ] New password is set with that recovery session. Success enters Authenticated and opens Home. Leaving `/reset/new`, including Back, signs out
+- [ ] Password minimum is 8 characters on registration and on `/reset/new`, and `minimum_password_length = 8` is set in local `config.toml` and on the hosted project. No character-class rule
 - [ ] Fresh signup creates profile + empty cart
 - [ ] Email confirmation off in local `config.toml`; Mailpit shows any mail the CLI emits
 - [ ] Create the hosted dev project, with confirmation on and custom SMTP
@@ -131,6 +132,8 @@ Every definition of done also includes:
 - [ ] Search debounces and discards stale responses
 - [ ] Minimum search length 2. Client escapes `%`, `_`, and `\` for ILIKE
 - [ ] Filters: single-select category, from-price range, availability. Apply or `onChangeEnd` rule
+- [ ] The search HTML also shows rating controls. Those ship in milestone 8. This milestone does not add them
+- [ ] **Clear filters** clears category, from-price range, and availability. It does not clear the search query and it does not change the sort. From milestone 8 it also clears the minimum-rating filter
 - [ ] Sorts: newest, price asc, price desc
 - [ ] Load more appends. Page size is a constant chosen so the seed spans at least two pages (for example 8)
 - [ ] Search and filters reset the offset
@@ -144,7 +147,7 @@ Every definition of done also includes:
 
 ## 4. Variants UI
 
-**Goal:** Variant selection UI only. Table and seed already exist from 3a.
+**Goal:** Variant selection UI only. Table and seed already exist from 3a. The details HTML shows a carousel. This milestone updates the hero image only. The `PageView` ships in milestone 8.
 
 **Depends on:** 3b.
 
@@ -210,10 +213,12 @@ Every definition of done also includes:
 
 **Definition of done:**
 - [ ] Total shown is server-calculated (`get_cart_total`). Breakdown shows subtotal, shipping, and total
-- [ ] Checkout collects phone, address line, and city through the app-level `ProfileCubit` when the profile lacks them, and awaits success before Place order. Area optional. Client strips spaces and dashes and validates with the same rule as the DB regex
-- [ ] Idempotency key is generated when Checkout opens, reused on retry, and discarded on success or leaving
-- [ ] `PlaceOrder` is droppable. After a network failure the cart is refetched before retry
-- [ ] `TOTAL_CHANGED`: clear error, refresh, and recalculate
+- [ ] Checkout collects phone, address line, and city through the app-level `ProfileCubit` when the profile lacks them, and awaits success before a normal Place order. Area optional. Address line max 200, city max 100, area max 100. Client strips spaces and dashes and normalizes Egyptian mobiles to the `profiles.phone` CHECK
+- [ ] Idempotency key is generated when Checkout opens, kept for an uncertain retry, and discarded on confirmed success or leaving. Do not generate a new key for that retry
+- [ ] `PlaceOrder` is droppable. After a network failure the cart is refetched and the original key is kept. `GetOrders` is not the idempotency lookup
+- [ ] Normal Place order stays disabled for an empty cart, a zero total, an unavailable or short line, or invalid required fields. A separate explicit retry action remains available and calls `create_order_from_cart` with the original key even when the refreshed cart is empty or the refreshed total differs
+- [ ] If that call returns the existing order, open Order Confirmation. If the first request never committed, the function applies its normal validations
+- [ ] `TOTAL_CHANGED` on a normal Place order: clear error, refresh, and recalculate. That rule does not block the separate retry of an uncertain attempt
 - [ ] Place order is blocked from `get_cart` availability flags while any line is unavailable or short
 - [ ] `ITEM_UNAVAILABLE` or `INSUFFICIENT_STOCK` if a line still fails at the server: clear error, cart reloads
 - [ ] `ADDRESS_REQUIRED` / `PHONE_REQUIRED` not reachable if the form blocked the call; if the server still returns them, show the error
@@ -287,6 +292,7 @@ After milestone 7 the core flow is demoable end to end.
 
 **Definition of done:**
 - [ ] Minimum rating filter options are 4+ and 3+. Unrated products are excluded
+- [ ] **Clear filters** also clears the selected minimum-rating filter, and still preserves the search query and the sort
 - [ ] The carousel resets to the first page on a selection change and precaches the next image
 - [ ] Unrated products show “No ratings yet”
 - [ ] Rating sort puts unrated last
@@ -314,6 +320,7 @@ After milestone 7 the core flow is demoable end to end.
 - [ ] Tapping the heart updates the UI immediately. On failure only that product rolls back, with a visible error
 - [ ] Guests tapping the heart see "Sign in to save favorites". There is no guest wishlist
 - [ ] The Profile entry row is enabled. The `/wishlist` screen has loading, error and empty states
+- [ ] A wishlist card opens `/product/:id` with the label **View product**. It does not choose a variant and it does not add a cart line
 - [ ] Wishlist screen lists products in `created_at DESC` order. It reads `product_id` from `wishlist_items` ordered by `created_at DESC`, then loads `product_listing` filtered by those ids, and the client keeps that order. Products that are no longer visible (deactivated) are silently omitted
 - [ ] Hearts on catalog cards and on details use the same `WishlistButton` widget
 - [ ] Sign-out resets the WishlistBloc
