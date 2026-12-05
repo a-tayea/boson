@@ -56,6 +56,9 @@ app.*.map.json
 !.env.example
 !.env.*.example
 
+# Local dart defines. The example file is committed.
+/config/dart_defines.json
+
 # Supabase local secrets
 supabase/.env
 supabase/.env.*
