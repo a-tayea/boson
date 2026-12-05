@@ -13,3 +13,15 @@ The example URL is `http://127.0.0.1:54321`. Cleartext for that HTTP URL is allo
 ```powershell
 adb reverse tcp:54321 tcp:54321
 ```
+
+## Local Supabase
+
+The Supabase CLI is pinned to 3.5.0. CI installs that exact version and talks only to the local stack.
+
+```sh
+supabase start
+supabase test db
+supabase stop
+```
+
+These commands use the local database. `--remote` is the v3 flag for a hosted project. Hosted setup comes in a later milestone.

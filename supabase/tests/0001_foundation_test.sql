@@ -1,6 +1,13 @@
 BEGIN;
 
-SELECT plan(11);
+SELECT plan(12);
+
+-- The CLI accepts Postgres 17 as well. This fails CI if the running
+-- server is not the major pinned in config.toml.
+SELECT ok(
+  current_setting('server_version_num')::integer / 10000 = 15,
+  'PostgreSQL major version is 15'
+);
 
 SELECT has_extension('pg_trgm', 'pg_trgm extension exists');
 
