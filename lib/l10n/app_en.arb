@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "appTitle": "BOSON",
+  "@appTitle": {
+    "description": "Application title shown on the placeholder."
+  },
+  "connectionLoading": "Checking the connection",
+  "@connectionLoading": {
+    "description": "Shown while the foundation page checks the server connection."
+  },
+  "connectionFailure": "Could not reach the server",
+  "@connectionFailure": {
+    "description": "Shown when the foundation page cannot reach the server."
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Action that runs the connection check again."
+  }
+}

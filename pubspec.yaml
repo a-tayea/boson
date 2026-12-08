@@ -9,6 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_bloc: ^9.1.2
+  go_router: ^18.1.4
+  intl: ^0.20.3
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:
@@ -16,4 +22,28 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  generate: true
   uses-material-design: true
+  assets:
+    - assets/fonts/OFL-RedHatDisplay.txt
+    - assets/fonts/OFL-Commissioner.txt
+    - assets/fonts/OFL-RedditMono.txt
+  fonts:
+    - family: Red Hat Display
+      fonts:
+        - asset: assets/fonts/RedHatDisplay-SemiBold.ttf
+          weight: 600
+    - family: Commissioner
+      fonts:
+        - asset: assets/fonts/Commissioner-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Commissioner-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Commissioner-SemiBold.ttf
+          weight: 600
+    - family: Reddit Mono
+      fonts:
+        - asset: assets/fonts/RedditMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/RedditMono-SemiBold.ttf
+          weight: 600
