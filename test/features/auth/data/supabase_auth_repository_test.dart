@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:boson/core/error/failure.dart';
@@ -6,6 +7,7 @@ import 'package:boson/features/auth/data/auth_redirect_url.dart';
 import 'package:boson/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:boson/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,6 +28,12 @@ void main() {
     setUp(() {
       source = _FakeAuthRemoteDataSource();
       repository = SupabaseAuthRepository(source);
+    });
+
+    // close() does not finish until a listener attaches. These tests often
+    // never listen, so waiting on it would time the test out.
+    tearDown(() {
+      source.states.close();
     });
 
     group('signIn', () {
@@ -308,6 +316,64 @@ void main() {
         expect(repository.getCurrentUser, throwsArgumentError);
       });
     });
+
+    group('watchAuthChanges', () {
+      test('maps each GoTrue event', () async {
+        final changes = repository.watchAuthChanges();
+        final session = _session(_gotrueUser());
+
+        source.states.add(AuthState(AuthChangeEvent.initialSession, session));
+        source.states.add(AuthState(AuthChangeEvent.signedIn, session));
+        source.states.add(AuthState(AuthChangeEvent.passwordRecovery, session));
+        source.states.add(AuthState(AuthChangeEvent.tokenRefreshed, session));
+        source.states.add(AuthState(AuthChangeEvent.userUpdated, session));
+        source.states.add(const AuthState(AuthChangeEvent.signedOut, null));
+        source.states.add(
+          AuthState(AuthChangeEvent.mfaChallengeVerified, session),
+        );
+        // ignore: deprecated_member_use
+        source.states.add(const AuthState(AuthChangeEvent.userDeleted, null));
+        source.states.add(
+          const AuthState(AuthChangeEvent.initialSession, null),
+        );
+
+        await expectLater(
+          changes,
+          emitsInOrder(<AuthChange>[
+            const AuthChangeInitial(user),
+            const AuthChangeSignedIn(user),
+            const AuthChangeRecovery(user),
+            const AuthChangeRefreshed(user),
+            const AuthChangeUserUpdated(user),
+            const AuthChangeSignedOut(),
+            const AuthChangeSignedIn(user),
+            const AuthChangeSignedOut(),
+            const AuthChangeInitial(null),
+          ]),
+        );
+      });
+
+      test('drops a session whose user has a blank email', () async {
+        final changes = repository.watchAuthChanges();
+        source.states.add(
+          AuthState(
+            AuthChangeEvent.signedIn,
+            _session(_gotrueUser(email: ' ')),
+          ),
+        );
+        source.states.add(const AuthState(AuthChangeEvent.signedOut, null));
+
+        await expectLater(changes, emits(const AuthChangeSignedOut()));
+      });
+
+      test('forwards a stream error without an auth change', () async {
+        final changes = repository.watchAuthChanges();
+        final error = AuthRetryableFetchException();
+        source.states.addError(error);
+
+        await expectLater(changes, emitsError(same(error)));
+      });
+    });
   });
 }
 
@@ -332,6 +398,7 @@ final class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
   AuthResponse signUpResponse = AuthResponse();
   UserResponse updateResponse = UserResponse.fromJson(<String, dynamic>{});
   Session? session;
+  final states = StreamController<AuthState>();
   var signOutCount = 0;
   String? signInEmail;
   String? signInPassword;
@@ -380,6 +447,9 @@ final class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
     _throwIfSet();
     return session;
   }
+
+  @override
+  Stream<AuthState> get authStateChanges => states.stream;
 
   void _throwIfSet() {
     final thrown = error;

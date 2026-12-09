@@ -44,4 +44,7 @@ final class SupabaseAuthDataSource implements AuthRemoteDataSource {
 
   @override
   Session? get currentSession => _auth.currentSession;
+
+  @override
+  Stream<AuthState> get authStateChanges => _auth.onAuthStateChange;
 }

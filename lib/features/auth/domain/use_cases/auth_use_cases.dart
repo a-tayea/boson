@@ -1,5 +1,6 @@
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 
@@ -83,4 +84,17 @@ final class GetCurrentUser {
 
   /// Returns the repository result. This does not call the network.
   Result<AppUser?> call() => _repository.getCurrentUser();
+}
+
+/// Forwards the session-change stream.
+///
+/// The bloc listens here so it never imports a GoTrue event.
+final class WatchAuthChanges {
+  /// Creates a use case that calls [repository].
+  const WatchAuthChanges(this._repository);
+
+  final AuthRepository _repository;
+
+  /// Returns the repository stream.
+  Stream<AuthChange> call() => _repository.watchAuthChanges();
 }

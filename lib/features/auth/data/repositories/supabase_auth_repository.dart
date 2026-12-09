@@ -3,6 +3,7 @@ import 'package:boson/core/error/failure_mapper.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -102,6 +103,17 @@ final class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Stream<AuthChange> watchAuthChanges() {
+    return _dataSource.authStateChanges.expand((authState) {
+      final change = _mapChange(authState);
+      if (change == null) {
+        return const Iterable<AuthChange>.empty();
+      }
+      return <AuthChange>[change];
+    });
+  }
+
   Future<Result<T>> _run<T>(Future<Result<T>> Function() action) async {
     try {
       return await action();
@@ -123,5 +135,69 @@ final class SupabaseAuthRepository implements AuthRepository {
       return const Err(UnexpectedFailure());
     }
     return Ok(AppUser(id: id, email: email));
+  }
+
+  /// Maps one auth-client event. A blank session user is omitted.
+  ///
+  /// [AuthChangeEvent.initialSession] with no session is a signed-out
+  /// snapshot, not a blank user.
+  AuthChange? _mapChange(AuthState authState) {
+    final session = authState.session;
+    final user = session == null ? null : _sessionUser(session.user);
+    return switch (authState.event) {
+      AuthChangeEvent.initialSession =>
+        session == null ? const AuthChangeInitial(null) : _initialOrDrop(user),
+      AuthChangeEvent.signedIn ||
+      AuthChangeEvent.mfaChallengeVerified => _signedInOrDrop(user),
+      AuthChangeEvent.passwordRecovery => _recoveryOrDrop(user),
+      AuthChangeEvent.tokenRefreshed => _refreshedOrDrop(user),
+      AuthChangeEvent.userUpdated => _userUpdatedOrDrop(user),
+      AuthChangeEvent.signedOut => const AuthChangeSignedOut(),
+      // The SDK still lists this unused event. It means the session ended.
+      // ignore: deprecated_member_use
+      AuthChangeEvent.userDeleted => const AuthChangeSignedOut(),
+    };
+  }
+
+  AppUser? _sessionUser(User user) {
+    return switch (_mapUser(user)) {
+      Ok(:final value) => value,
+      Err() => null,
+    };
+  }
+
+  AuthChange? _initialOrDrop(AppUser? user) {
+    if (user == null) {
+      return null;
+    }
+    return AuthChangeInitial(user);
+  }
+
+  AuthChange? _signedInOrDrop(AppUser? user) {
+    if (user == null) {
+      return null;
+    }
+    return AuthChangeSignedIn(user);
+  }
+
+  AuthChange? _recoveryOrDrop(AppUser? user) {
+    if (user == null) {
+      return null;
+    }
+    return AuthChangeRecovery(user);
+  }
+
+  AuthChange? _refreshedOrDrop(AppUser? user) {
+    if (user == null) {
+      return null;
+    }
+    return AuthChangeRefreshed(user);
+  }
+
+  AuthChange? _userUpdatedOrDrop(AppUser? user) {
+    if (user == null) {
+      return null;
+    }
+    return AuthChangeUserUpdated(user);
   }
 }

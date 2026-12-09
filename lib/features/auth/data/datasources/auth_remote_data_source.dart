@@ -27,4 +27,9 @@ abstract interface class AuthRemoteDataSource {
 
   /// The in-memory session, or null when signed out.
   Session? get currentSession;
+
+  /// Session events from the auth client.
+  ///
+  /// Errors are forwarded. The repository does not turn them into events.
+  Stream<AuthState> get authStateChanges;
 }

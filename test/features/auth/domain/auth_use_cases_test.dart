@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
@@ -87,6 +90,19 @@ void main() {
       expect(repository.currentUserCount, 1);
     });
   });
+
+  group('WatchAuthChanges', () {
+    test('returns the repository stream', () async {
+      final repository = _FakeAuthRepository();
+      const change = AuthChangeSignedOut();
+
+      final stream = WatchAuthChanges(repository).call();
+      repository.changes.add(change);
+
+      await expectLater(stream, emits(change));
+      await repository.changes.close();
+    });
+  });
 }
 
 final class _FakeAuthRepository implements AuthRepository {
@@ -118,6 +134,10 @@ final class _FakeAuthRepository implements AuthRepository {
 
   final Result<AppUser?> currentUserResult;
   var currentUserCount = 0;
+  final changes = StreamController<AuthChange>();
+
+  @override
+  Stream<AuthChange> watchAuthChanges() => changes.stream;
 
   @override
   Future<Result<AppUser>> signIn({

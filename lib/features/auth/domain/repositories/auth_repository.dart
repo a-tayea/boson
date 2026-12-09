@@ -1,5 +1,6 @@
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
 
 /// Email and password auth, mapped to [AppUser] and [Result].
@@ -42,4 +43,9 @@ abstract interface class AuthRepository {
   /// `Ok(null)` means nobody is signed in. That is not an auth failure.
   /// This read does not call the network.
   Result<AppUser?> getCurrentUser();
+
+  /// Session changes after [getCurrentUser].
+  ///
+  /// Errors from the auth client pass through. They are not session changes.
+  Stream<AuthChange> watchAuthChanges();
 }
