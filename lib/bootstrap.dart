@@ -4,10 +4,14 @@ import 'package:boson/app.dart';
 import 'package:boson/core/config/app_env.dart';
 import 'package:boson/core/logging/app_logger.dart';
 import 'package:boson/core/routing/app_router.dart';
+import 'package:boson/core/routing/auth_router_refresh.dart';
 import 'package:boson/core/supabase/supabase_health.dart';
 import 'package:boson/features/auth/data/datasources/supabase_auth_data_source.dart';
 import 'package:boson/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
+import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -45,12 +49,31 @@ Future<void> bootstrap() async {
   final authRepository = SupabaseAuthRepository(
     SupabaseAuthDataSource(client.auth),
   );
+  final authBloc = AuthBloc(
+    signIn: SignIn(authRepository),
+    signUp: SignUp(authRepository),
+    signOut: SignOut(authRepository),
+    updatePassword: UpdatePassword(authRepository),
+    getCurrentUser: GetCurrentUser(authRepository),
+    watchAuthChanges: WatchAuthChanges(authRepository),
+  );
+  final refresh = AuthRouterRefresh(authBloc.stream);
+  final router = buildAppRouter(
+    checkHealth: healthCheck.check,
+    refreshListenable: refresh,
+    readAuthState: () => authBloc.state,
+    requestSignOut: () => authBloc.add(const SignOutRequested()),
+  );
   runApp(
     RepositoryProvider<AuthRepository>.value(
       value: authRepository,
-      child: RepositoryProvider<SupabaseClient>.value(
-        value: client,
-        child: BosonApp(router: buildAppRouter(checkHealth: healthCheck.check)),
+      child: BlocProvider<AuthBloc>.value(
+        value: authBloc,
+        child: RepositoryProvider<SupabaseClient>.value(
+          value: client,
+          // No user-scoped blocs exist yet. Later milestones reset them here.
+          child: BosonApp(router: router, onSignedOut: () {}),
+        ),
       ),
     ),
   );

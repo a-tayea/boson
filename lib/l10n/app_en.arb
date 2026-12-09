@@ -15,5 +15,33 @@
   "retry": "Retry",
   "@retry": {
     "description": "Action that runs the connection check again."
+  },
+  "restoringSession": "Restoring session…",
+  "@restoringSession": {
+    "description": "Shown on the splash screen while the saved session is read."
+  },
+  "tabHome": "Home",
+  "@tabHome": {
+    "description": "Home tab in the bottom navigation."
+  },
+  "tabSearch": "Search",
+  "@tabSearch": {
+    "description": "Search tab in the bottom navigation."
+  },
+  "tabCart": "Cart",
+  "@tabCart": {
+    "description": "Cart tab in the bottom navigation."
+  },
+  "tabOrders": "Orders",
+  "@tabOrders": {
+    "description": "Orders tab in the bottom navigation."
+  },
+  "tabProfile": "Profile",
+  "@tabProfile": {
+    "description": "Profile tab in the bottom navigation."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Action that ends the current session."
   }
 }
