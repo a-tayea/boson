@@ -1,0 +1,127 @@
+import 'package:boson/core/error/failure.dart';
+import 'package:boson/core/error/failure_mapper.dart';
+import 'package:boson/core/error/result.dart';
+import 'package:boson/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
+import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Maps GoTrue sessions and exceptions into [Result].
+final class SupabaseAuthRepository implements AuthRepository {
+  /// [dataSource] performs the SDK calls.
+  const SupabaseAuthRepository(this._dataSource);
+
+  final AuthRemoteDataSource _dataSource;
+
+  @override
+  Future<Result<AppUser>> signIn({
+    required String email,
+    required String password,
+  }) {
+    return _run(() async {
+      final response = await _dataSource.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      final session = response.session;
+      if (session == null) {
+        return const Err(AuthFailure());
+      }
+      return _mapUser(session.user);
+    });
+  }
+
+  @override
+  Future<Result<SignUpOutcome>> signUp({
+    required String email,
+    required String password,
+  }) {
+    return _run(() async {
+      final response = await _dataSource.signUp(
+        email: email,
+        password: password,
+      );
+      final session = response.session;
+      if (session != null) {
+        return switch (_mapUser(session.user)) {
+          Ok(:final value) => Ok(SignUpSession(value)),
+          Err(:final failure) => Err(failure),
+        };
+      }
+      if (response.user != null) {
+        return const Ok(SignUpConfirmationPending());
+      }
+      return const Err(UnexpectedFailure());
+    });
+  }
+
+  @override
+  Future<Result<void>> signOut() {
+    return _run(() async {
+      await _dataSource.signOut();
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<void>> resetPassword({required String email}) {
+    return _run(() async {
+      await _dataSource.resetPasswordForEmail(email: email);
+      return const Ok(null);
+    });
+  }
+
+  @override
+  Future<Result<AppUser>> updatePassword({required String password}) {
+    return _run(() async {
+      final response = await _dataSource.updatePassword(password: password);
+      final user = response.user;
+      if (user == null) {
+        return const Err(UnexpectedFailure());
+      }
+      return _mapUser(user);
+    });
+  }
+
+  @override
+  Result<AppUser?> getCurrentUser() {
+    try {
+      final session = _dataSource.currentSession;
+      if (session == null) {
+        return const Ok(null);
+      }
+      return switch (_mapUser(session.user)) {
+        Ok(:final value) => Ok(value),
+        Err(:final failure) => Err(failure),
+      };
+    } on Object catch (error) {
+      // Programming errors propagate. SDK and transport errors become
+      // a Failure.
+      return Err(mapException(error));
+    }
+  }
+
+  Future<Result<T>> _run<T>(Future<Result<T>> Function() action) async {
+    try {
+      return await action();
+    } on Object catch (error) {
+      // Programming errors propagate. SDK and transport errors become
+      // a Failure.
+      return Err(mapException(error));
+    }
+  }
+
+  /// Reads id and email off a GoTrue user.
+  ///
+  /// Blank means empty or whitespace. This checks the response, not the
+  /// submitted password or email.
+  Result<AppUser> _mapUser(User user) {
+    final id = user.id.trim();
+    final email = user.email?.trim();
+    if (id.isEmpty || email == null || email.isEmpty) {
+      return const Err(UnexpectedFailure());
+    }
+    return Ok(AppUser(id: id, email: email));
+  }
+}

@@ -1,0 +1,390 @@
+import 'dart:io';
+
+import 'package:boson/core/error/failure.dart';
+import 'package:boson/core/error/result.dart';
+import 'package:boson/features/auth/data/auth_redirect_url.dart';
+import 'package:boson/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:boson/features/auth/data/repositories/supabase_auth_repository.dart';
+import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  const user = AppUser(id: 'user-1', email: 'ada@example.com');
+
+  group('authRedirectUrl', () {
+    test('matches the allow-listed login callback', () {
+      expect(authRedirectUrl, 'io.github.atayea.boson://login-callback');
+    });
+  });
+
+  group('SupabaseAuthRepository', () {
+    late _FakeAuthRemoteDataSource source;
+    late SupabaseAuthRepository repository;
+
+    setUp(() {
+      source = _FakeAuthRemoteDataSource();
+      repository = SupabaseAuthRepository(source);
+    });
+
+    group('signIn', () {
+      test('maps a session to the signed-in user', () async {
+        source.signInResponse = AuthResponse(session: _session(_gotrueUser()));
+
+        final result = await repository.signIn(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Ok<AppUser>>());
+        expect((result as Ok<AppUser>).value, user);
+      });
+
+      test('forwards the submitted email and password unchanged', () async {
+        source.signInResponse = AuthResponse(session: _session(_gotrueUser()));
+
+        await repository.signIn(email: ' ada@example.com ', password: 'pw 1');
+
+        expect(source.signInEmail, ' ada@example.com ');
+        expect(source.signInPassword, 'pw 1');
+      });
+
+      test('maps an auth exception to an auth failure', () async {
+        source.error = const AuthException('rejected');
+
+        final result = await repository.signIn(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<AuthFailure>());
+      });
+
+      test('maps a retryable auth fetch to a network failure', () async {
+        source.error = AuthRetryableFetchException();
+
+        final result = await repository.signIn(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<NetworkFailure>());
+      });
+
+      test('maps a socket exception to a network failure', () async {
+        source.error = const SocketException('failed');
+
+        final result = await repository.signIn(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<NetworkFailure>());
+      });
+
+      test('maps a sign-in without a session to an auth failure', () async {
+        source.signInResponse = AuthResponse(user: _gotrueUser());
+
+        final result = await repository.signIn(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<AuthFailure>());
+      });
+
+      test(
+        'maps a session with a null email to an unexpected failure',
+        () async {
+          source.signInResponse = AuthResponse(
+            session: _session(_gotrueUser(email: null)),
+          );
+
+          final result = await repository.signIn(
+            email: 'ada@example.com',
+            password: 'pw-12345678',
+          );
+
+          expect(result, isA<Err<AppUser>>());
+          expect((result as Err<AppUser>).failure, isA<UnexpectedFailure>());
+        },
+      );
+
+      test('maps a blank email to an unexpected failure', () async {
+        source.signInResponse = AuthResponse(
+          session: _session(_gotrueUser(email: '   ')),
+        );
+
+        final result = await repository.signIn(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<UnexpectedFailure>());
+      });
+
+      test('propagates a programming error', () {
+        source.error = ArgumentError('bad argument');
+
+        expect(
+          () => repository.signIn(
+            email: 'ada@example.com',
+            password: 'pw-12345678',
+          ),
+          throwsArgumentError,
+        );
+      });
+    });
+
+    group('signUp', () {
+      test('maps a session to a signed-up user', () async {
+        source.signUpResponse = AuthResponse(session: _session(_gotrueUser()));
+
+        final result = await repository.signUp(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Ok<SignUpOutcome>>());
+        expect((result as Ok<SignUpOutcome>).value, const SignUpSession(user));
+      });
+
+      test(
+        'maps a session with a null email to an unexpected failure',
+        () async {
+          source.signUpResponse = AuthResponse(
+            session: _session(_gotrueUser(email: null)),
+          );
+
+          final result = await repository.signUp(
+            email: 'ada@example.com',
+            password: 'pw-12345678',
+          );
+
+          expect(result, isA<Err<SignUpOutcome>>());
+          expect(
+            (result as Err<SignUpOutcome>).failure,
+            isA<UnexpectedFailure>(),
+          );
+        },
+      );
+
+      test('maps a user without a session to confirmation pending', () async {
+        source.signUpResponse = AuthResponse(user: _gotrueUser(email: null));
+
+        final result = await repository.signUp(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Ok<SignUpOutcome>>());
+        expect(
+          (result as Ok<SignUpOutcome>).value,
+          const SignUpConfirmationPending(),
+        );
+      });
+
+      test('maps no user and no session to an unexpected failure', () async {
+        source.signUpResponse = AuthResponse();
+
+        final result = await repository.signUp(
+          email: 'ada@example.com',
+          password: 'pw-12345678',
+        );
+
+        expect(result, isA<Err<SignUpOutcome>>());
+        expect(
+          (result as Err<SignUpOutcome>).failure,
+          isA<UnexpectedFailure>(),
+        );
+      });
+    });
+
+    group('signOut', () {
+      test('returns ok when sign-out succeeds', () async {
+        final result = await repository.signOut();
+
+        expect(result, isA<Ok<void>>());
+        expect(source.signOutCount, 1);
+      });
+
+      test('maps a transport error to a network failure', () async {
+        source.error = const SocketException('failed');
+
+        final result = await repository.signOut();
+
+        expect(result, isA<Err<void>>());
+        expect((result as Err<void>).failure, isA<NetworkFailure>());
+      });
+    });
+
+    group('resetPassword', () {
+      test('returns ok when the reset email is sent', () async {
+        final result = await repository.resetPassword(email: 'ada@example.com');
+
+        expect(result, isA<Ok<void>>());
+        expect(source.resetEmail, 'ada@example.com');
+      });
+
+      test('maps a transport error to a network failure', () async {
+        source.error = AuthRetryableFetchException();
+
+        final result = await repository.resetPassword(email: 'ada@example.com');
+
+        expect(result, isA<Err<void>>());
+        expect((result as Err<void>).failure, isA<NetworkFailure>());
+      });
+    });
+
+    group('updatePassword', () {
+      test('maps the returned user', () async {
+        source.updateResponse = UserResponse.fromJson({
+          'id': 'user-1',
+          'aud': 'authenticated',
+          'email': 'ada@example.com',
+          'created_at': '2026-01-01T00:00:00.000Z',
+        });
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Ok<AppUser>>());
+        expect((result as Ok<AppUser>).value, user);
+      });
+
+      test('maps a missing user to an unexpected failure', () async {
+        source.updateResponse = UserResponse.fromJson(<String, dynamic>{});
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<UnexpectedFailure>());
+      });
+
+      test('maps a missing session to an auth failure', () async {
+        source.error = AuthSessionMissingException();
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<AuthFailure>());
+      });
+    });
+
+    group('getCurrentUser', () {
+      test('returns no user when the session is absent', () {
+        final result = repository.getCurrentUser();
+
+        expect(result, isA<Ok<AppUser?>>());
+        expect((result as Ok<AppUser?>).value, isNull);
+      });
+
+      test('returns the current user when a session is present', () {
+        source.session = _session(_gotrueUser());
+
+        final result = repository.getCurrentUser();
+
+        expect(result, isA<Ok<AppUser?>>());
+        expect((result as Ok<AppUser?>).value, user);
+      });
+
+      test('maps a session with a null email to an unexpected failure', () {
+        source.session = _session(_gotrueUser(email: null));
+
+        final result = repository.getCurrentUser();
+
+        expect(result, isA<Err<AppUser?>>());
+        expect((result as Err<AppUser?>).failure, isA<UnexpectedFailure>());
+      });
+
+      test('propagates a programming error', () {
+        source.error = ArgumentError('bad argument');
+
+        expect(repository.getCurrentUser, throwsArgumentError);
+      });
+    });
+  });
+}
+
+User _gotrueUser({String id = 'user-1', String? email = 'ada@example.com'}) {
+  return User(
+    id: id,
+    appMetadata: const <String, dynamic>{},
+    userMetadata: null,
+    aud: 'authenticated',
+    email: email,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  );
+}
+
+Session _session(User user) {
+  return Session(accessToken: 'access-token', tokenType: 'bearer', user: user);
+}
+
+final class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
+  Object? error;
+  AuthResponse signInResponse = AuthResponse();
+  AuthResponse signUpResponse = AuthResponse();
+  UserResponse updateResponse = UserResponse.fromJson(<String, dynamic>{});
+  Session? session;
+  var signOutCount = 0;
+  String? signInEmail;
+  String? signInPassword;
+  String? resetEmail;
+
+  @override
+  Future<AuthResponse> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    _throwIfSet();
+    signInEmail = email;
+    signInPassword = password;
+    return signInResponse;
+  }
+
+  @override
+  Future<AuthResponse> signUp({
+    required String email,
+    required String password,
+  }) async {
+    _throwIfSet();
+    return signUpResponse;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _throwIfSet();
+    signOutCount += 1;
+  }
+
+  @override
+  Future<void> resetPasswordForEmail({required String email}) async {
+    _throwIfSet();
+    resetEmail = email;
+  }
+
+  @override
+  Future<UserResponse> updatePassword({required String password}) async {
+    _throwIfSet();
+    return updateResponse;
+  }
+
+  @override
+  Session? get currentSession {
+    _throwIfSet();
+    return session;
+  }
+
+  void _throwIfSet() {
+    final thrown = error;
+    if (thrown != null) {
+      throw thrown;
+    }
+  }
+}
