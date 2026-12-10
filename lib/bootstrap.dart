@@ -6,7 +6,10 @@ import 'package:boson/core/logging/app_logger.dart';
 import 'package:boson/core/routing/app_router.dart';
 import 'package:boson/core/routing/auth_router_refresh.dart';
 import 'package:boson/core/supabase/supabase_health.dart';
+import 'package:app_links/app_links.dart';
+import 'package:boson/features/auth/data/auth_link_exchange.dart';
 import 'package:boson/features/auth/data/datasources/supabase_auth_data_source.dart';
+import 'package:boson/features/auth/data/recovery_attempt_store.dart';
 import 'package:boson/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
@@ -33,10 +36,19 @@ Future<void> bootstrap() async {
   };
 
   final env = AppEnv.fromDefines();
+  final recoveryAttempts = RecoveryAttemptStore(
+    SharedPreferencesGotrueAsyncStorage(),
+  );
   await Supabase.initialize(
     url: env.supabaseUrl,
     publishableKey: env.supabasePublishableKey,
     debug: false,
+    authOptions: FlutterAuthClientOptions(
+      // This app exchanges each auth link once. The SDK listener would
+      // exchange the same link again.
+      detectSessionInUri: false,
+      pkceAsyncStorage: recoveryAttempts,
+    ),
   );
 
   final healthCheck = SupabaseHealthCheck.dartIo(
@@ -48,15 +60,26 @@ Future<void> bootstrap() async {
   // Built after initialize so the in-memory session is already restored.
   final authRepository = SupabaseAuthRepository(
     SupabaseAuthDataSource(client.auth),
+    recoveryAttempts,
   );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
     signUp: SignUp(authRepository),
     signOut: SignOut(authRepository),
+    captureSignOutFence: CaptureSignOutFence(authRepository),
+    discardRecoveryAttempt: DiscardRecoveryAttempt(authRepository),
+    signOutRecoveryIfCurrent: SignOutRecoveryIfCurrent(authRepository),
     updatePassword: UpdatePassword(authRepository),
     getCurrentUser: GetCurrentUser(authRepository),
     watchAuthChanges: WatchAuthChanges(authRepository),
   );
+  // After the bloc listens. A cold-start link is delivered on this stream
+  // once; a link opened while the app is running arrives on it later.
+  AuthLinkExchange(
+    links: AppLinks().uriLinkStream,
+    exchangeUrl: client.auth.getSessionFromUrl,
+    attempts: recoveryAttempts,
+  ).start();
   final refresh = AuthRouterRefresh(authBloc.stream);
   final router = buildAppRouter(
     checkHealth: healthCheck.check,

@@ -30,8 +30,31 @@ abstract interface class AuthRepository {
   /// Signs out this device's session.
   Future<Result<void>> signOut();
 
+  /// Marks reset attempts already issued as covered by the next sign-out.
+  ///
+  /// Synchronous. Call it before [signOut] awaits, so a reset that stores its
+  /// verifier afterward is not covered.
+  int captureSignOutFence();
+
+  /// Drops the recovery session retained for [attempt].
+  ///
+  /// Does not sign out. The session bloc calls this when it accepts the
+  /// recovery, and when a sign-out command is already clearing the session.
+  void discardRecoveryAttempt(int attempt);
+
+  /// Signs out only when [attempt] is still GoTrue's current session.
+  ///
+  /// The identity check and the start of sign-out are synchronous. A sign-in
+  /// that completes later cannot be the session this call removes. False
+  /// means the recovery session was already replaced or was not retained.
+  /// The retained session is dropped either way.
+  Future<Result<bool>> signOutRecoveryIfCurrent(int attempt);
+
   /// Sends a password-reset email for [email].
-  Future<Result<void>> resetPassword({required String email});
+  ///
+  /// The value is the attempt stored for that request. A failed send does
+  /// not return an attempt.
+  Future<Result<int>> resetPassword({required String email});
 
   /// Sets a new password on the current session.
   ///

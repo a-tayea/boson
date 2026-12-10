@@ -87,10 +87,17 @@ void main() {
       when(repository.watchAuthChanges).thenAnswer((_) => changes.stream);
       when(repository.getCurrentUser).thenAnswer((_) => Ok(currentUser));
       when(repository.signOut).thenAnswer((_) async => const Ok<void>(null));
+      when(repository.captureSignOutFence).thenReturn(0);
+      when(() => repository.discardRecoveryAttempt(any())).thenReturn(null);
+      when(() => repository.signOutRecoveryIfCurrent(any()))
+          .thenAnswer((_) async => const Ok(false));
       bloc = AuthBloc(
         signIn: SignIn(repository),
         signUp: SignUp(repository),
         signOut: SignOut(repository),
+        captureSignOutFence: CaptureSignOutFence(repository),
+        discardRecoveryAttempt: DiscardRecoveryAttempt(repository),
+        signOutRecoveryIfCurrent: SignOutRecoveryIfCurrent(repository),
         updatePassword: UpdatePassword(repository),
         getCurrentUser: GetCurrentUser(repository),
         watchAuthChanges: WatchAuthChanges(repository),
@@ -199,7 +206,10 @@ void main() {
 
     testWidgets('sign-out success from recovery resets once', (tester) async {
       await tester.pumpWidget(const SizedBox.shrink());
-      await send(tester, const AuthChangeRecovery(_alice));
+      await send(
+        tester,
+        const AuthChangeRecovery(_alice, attempt: 1, isLatestAttempt: true),
+      );
       expect(bloc.state, const PasswordRecovery(_alice));
       await showListener(tester);
 
@@ -213,7 +223,10 @@ void main() {
       when(repository.signOut)
           .thenAnswer((_) async => const Err(NetworkFailure()));
       await tester.pumpWidget(const SizedBox.shrink());
-      await send(tester, const AuthChangeRecovery(_alice));
+      await send(
+        tester,
+        const AuthChangeRecovery(_alice, attempt: 1, isLatestAttempt: true),
+      );
       await showListener(tester);
 
       final emitted = await signOut(tester);

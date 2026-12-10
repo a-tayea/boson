@@ -24,6 +24,9 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required SignIn signIn,
     required SignUp signUp,
     required SignOut signOut,
+    required CaptureSignOutFence captureSignOutFence,
+    required DiscardRecoveryAttempt discardRecoveryAttempt,
+    required SignOutRecoveryIfCurrent signOutRecoveryIfCurrent,
     required UpdatePassword updatePassword,
     required GetCurrentUser getCurrentUser,
     required WatchAuthChanges watchAuthChanges,
@@ -31,11 +34,15 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     _signIn = signIn;
     _signUp = signUp;
     _signOut = signOut;
+    _captureSignOutFence = captureSignOutFence;
+    _discardRecoveryAttempt = discardRecoveryAttempt;
+    _signOutRecoveryIfCurrent = signOutRecoveryIfCurrent;
     _updatePassword = updatePassword;
     _getCurrentUser = getCurrentUser;
     on<SignInRequested>(_onSignIn);
     on<SignUpRequested>(_onSignUp);
     on<SignOutRequested>(_onSignOut);
+    on<RecoveryLinkExpected>(_onRecoveryLinkExpected);
     on<UpdatePasswordRequested>(_onUpdatePassword);
     on<BootstrapTimedOut>(_onBootstrapTimedOut);
     on<AuthStateChanged>(_onAuthStateChanged);
@@ -51,6 +58,9 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
   late final SignIn _signIn;
   late final SignUp _signUp;
   late final SignOut _signOut;
+  late final CaptureSignOutFence _captureSignOutFence;
+  late final DiscardRecoveryAttempt _discardRecoveryAttempt;
+  late final SignOutRecoveryIfCurrent _signOutRecoveryIfCurrent;
   late final UpdatePassword _updatePassword;
   late final GetCurrentUser _getCurrentUser;
 
@@ -72,6 +82,12 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
   int? _signOutCallGeneration;
 
   Future<void>? _signOutCall;
+
+  /// Reset attempts covered by a sign-out that has already started.
+  var _invalidatedThrough = 0;
+
+  /// Attempt a successful reset asked the bloc to accept. Null when none.
+  int? _expectedRecoveryAttempt;
 
   @override
   Future<void> close() async {
@@ -163,7 +179,27 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final generation = ++_generation;
     _latestCommand = _CommandKind.signOut;
     _snapshotOpen = false;
+    // Before the await, so a reset that stores a verifier during sign-out
+    // receives a newer attempt than this fence.
+    final fence = _captureSignOutFence();
+    if (fence > _invalidatedThrough) {
+      _invalidatedThrough = fence;
+    }
+    final expected = _expectedRecoveryAttempt;
+    if (expected != null && expected <= _invalidatedThrough) {
+      _expectedRecoveryAttempt = null;
+    }
     await _runSignOutCall(generation, emit, emitUnauthenticated: true);
+  }
+
+  void _onRecoveryLinkExpected(
+    RecoveryLinkExpected event,
+    Emitter<AuthState> emit,
+  ) {
+    if (event.attempt <= _invalidatedThrough) {
+      return;
+    }
+    _expectedRecoveryAttempt = event.attempt;
   }
 
   Future<void> _onUpdatePassword(
@@ -232,10 +268,30 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     switch (change) {
       case AuthChangeSignedOut():
-        emit(const Unauthenticated());
-      case AuthChangeRecovery(:final user):
-        if (_latestCommand == _CommandKind.signOut) {
+        // A recovery cleanup can emit this after a sign-in has already saved
+        // its own session. That sign-in is current, so this event must not
+        // log it out. A sign-out command still clears the screen.
+        if (_signedOutKeepsCurrentSession()) {
           return;
+        }
+        emit(const Unauthenticated());
+      case AuthChangeRecovery(
+        :final user,
+        :final attempt,
+        :final isLatestAttempt,
+      ):
+        if (!_acceptRecovery(attempt, isLatestAttempt)) {
+          if (_latestCommand == _CommandKind.signOut) {
+            _discardRecovery(attempt);
+            await _clearResurrectedSession();
+          } else {
+            await _rejectRecovery(attempt);
+          }
+          return;
+        }
+        _discardRecovery(attempt);
+        if (_expectedRecoveryAttempt == attempt) {
+          _expectedRecoveryAttempt = null;
         }
         emit(PasswordRecovery(user));
       case AuthChangeSignedIn(:final user):
@@ -265,6 +321,51 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return;
     }
     emit(Authenticated(user));
+  }
+
+  /// True when a sign-in, sign-up, or password update still has a session.
+  ///
+  /// [AuthChangeSignedOut] from a rejected recovery is then ignored. The
+  /// check reads the session at event time, after GoTrue has already removed
+  /// the recovery session or a newer sign-in has replaced it.
+  bool _signedOutKeepsCurrentSession() {
+    return switch (_latestCommand) {
+      _CommandKind.signIn ||
+      _CommandKind.signUp ||
+      _CommandKind.updatePassword => _currentUserId() != null,
+      _CommandKind.signOut || null => false,
+    };
+  }
+
+  void _discardRecovery(int? attempt) {
+    if (attempt == null) {
+      return;
+    }
+    _discardRecoveryAttempt(attempt);
+  }
+
+  /// Starts the identity-checked sign-out. Invoking the use case removes the
+  /// recovery session before this function reaches its await.
+  Future<void> _rejectRecovery(int? attempt) async {
+    if (attempt == null) {
+      return;
+    }
+    await _signOutRecoveryIfCurrent(attempt);
+  }
+
+  /// A recovery is accepted when its attempt is still current.
+  ///
+  /// After sign-out it must also be the attempt the latest reset armed.
+  /// Anything else keeps the current command, including sign-out, so a later
+  /// stale sign-in is still cleared.
+  bool _acceptRecovery(int? attempt, bool isLatestAttempt) {
+    if (attempt == null || !isLatestAttempt) {
+      return false;
+    }
+    if (_latestCommand == _CommandKind.signOut) {
+      return attempt == _expectedRecoveryAttempt;
+    }
+    return true;
   }
 
   void _applySignedIn(AppUser user, Emitter<AuthState> emit) {

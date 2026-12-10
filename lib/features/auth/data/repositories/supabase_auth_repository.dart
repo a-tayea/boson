@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/failure_mapper.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:boson/features/auth/data/recovery_attempt_store.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
 import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/entities/sign_up_outcome.dart';
@@ -11,9 +14,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Maps GoTrue sessions and exceptions into [Result].
 final class SupabaseAuthRepository implements AuthRepository {
   /// [dataSource] performs the SDK calls.
-  const SupabaseAuthRepository(this._dataSource);
+  ///
+  /// [attempts] is the verifier store passed to Supabase at startup. The SDK
+  /// writes it during a reset, and recovery events are stamped from it.
+  SupabaseAuthRepository(this._dataSource, this._attempts);
 
   final AuthRemoteDataSource _dataSource;
+  final RecoveryAttemptStore _attempts;
 
   @override
   Future<Result<AppUser>> signIn({
@@ -66,10 +73,40 @@ final class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> resetPassword({required String email}) {
+  int captureSignOutFence() => _attempts.captureSignOutFence();
+
+  @override
+  void discardRecoveryAttempt(int attempt) {
+    _attempts.discardRecovery(attempt);
+  }
+
+  @override
+  Future<Result<bool>> signOutRecoveryIfCurrent(int attempt) {
+    // No await before sign-out. GoTrue removes the current session in the
+    // synchronous prefix of signOut, before this method returns a future.
+    final session = _attempts.sessionFor(attempt);
+    final isCurrent =
+        session != null && identical(_dataSource.currentSession, session);
+    _attempts.discardRecovery(attempt);
+    if (!isCurrent) {
+      return Future<Result<bool>>.value(const Ok(false));
+    }
+    final pending = _dataSource.signOut();
+    return _run(() async {
+      await pending;
+      return const Ok(true);
+    });
+  }
+
+  @override
+  Future<Result<int>> resetPassword({required String email}) {
     return _run(() async {
       await _dataSource.resetPasswordForEmail(email: email);
-      return const Ok(null);
+      final attempt = _attempts.issuedAttempt;
+      if (attempt == 0) {
+        return const Err(UnexpectedFailure());
+      }
+      return Ok(attempt);
     });
   }
 
@@ -172,7 +209,7 @@ final class SupabaseAuthRepository implements AuthRepository {
         session == null ? const AuthChangeInitial(null) : _initialOrDrop(user),
       AuthChangeEvent.signedIn ||
       AuthChangeEvent.mfaChallengeVerified => _signedInOrDrop(user),
-      AuthChangeEvent.passwordRecovery => _recoveryOrDrop(user),
+      AuthChangeEvent.passwordRecovery => _recoveryOrDrop(user, session),
       AuthChangeEvent.tokenRefreshed => _refreshedOrDrop(user),
       AuthChangeEvent.userUpdated => _userUpdatedOrDrop(user),
       AuthChangeEvent.signedOut => const AuthChangeSignedOut(),
@@ -203,11 +240,24 @@ final class SupabaseAuthRepository implements AuthRepository {
     return AuthChangeSignedIn(user);
   }
 
-  AuthChange? _recoveryOrDrop(AppUser? user) {
-    if (user == null) {
+  AuthChange? _recoveryOrDrop(AppUser? user, Session? session) {
+    if (session == null) {
       return null;
     }
-    return AuthChangeRecovery(user);
+    // The binding stays until the bloc accepts or rejects. A user that cannot
+    // be mapped never reaches the bloc, so this call decides immediately.
+    final stamp = _attempts.stampFor(session);
+    if (user == null) {
+      if (stamp != null) {
+        unawaited(signOutRecoveryIfCurrent(stamp.attempt));
+      }
+      return null;
+    }
+    return AuthChangeRecovery(
+      user,
+      attempt: stamp?.attempt,
+      isLatestAttempt: stamp?.isLatestAttempt ?? false,
+    );
   }
 
   AuthChange? _refreshedOrDrop(AppUser? user) {

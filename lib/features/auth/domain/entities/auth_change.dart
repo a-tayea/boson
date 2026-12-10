@@ -47,21 +47,36 @@ final class AuthChangeSignedIn extends AuthChange {
 
 /// A recovery session was created.
 ///
-/// This is a real session. It is not a normal sign-in.
+/// This is a real session. It is not a normal sign-in. [attempt] identifies
+/// the reset that produced this session. It is null when the event was not
+/// bound to the exchange that returned that session.
 final class AuthChangeRecovery extends AuthChange {
   /// Creates a recovery change for [user].
-  const AuthChangeRecovery(this.user);
+  const AuthChangeRecovery(
+    this.user, {
+    required this.attempt,
+    required this.isLatestAttempt,
+  });
 
   /// Identity taken from the recovery session.
   final AppUser user;
 
+  /// Verifier write that created this session, or null when it was not bound.
+  final int? attempt;
+
+  /// True when [attempt] was still the newest verifier write at bind time.
+  final bool isLatestAttempt;
+
   @override
   bool operator ==(Object other) {
-    return other is AuthChangeRecovery && other.user == user;
+    return other is AuthChangeRecovery &&
+        other.user == user &&
+        other.attempt == attempt &&
+        other.isLatestAttempt == isLatestAttempt;
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, user);
+  int get hashCode => Object.hash(runtimeType, user, attempt, isLatestAttempt);
 }
 
 /// The access token was refreshed.

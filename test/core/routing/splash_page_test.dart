@@ -27,10 +27,17 @@ void main() {
     when(repository.watchAuthChanges).thenAnswer((_) => changes.stream);
     when(repository.getCurrentUser).thenReturn(const Ok(null));
     when(repository.signOut).thenAnswer((_) async => const Ok<void>(null));
+    when(repository.captureSignOutFence).thenReturn(0);
+    when(() => repository.discardRecoveryAttempt(any())).thenReturn(null);
+    when(() => repository.signOutRecoveryIfCurrent(any()))
+        .thenAnswer((_) async => const Ok(false));
     bloc = AuthBloc(
       signIn: SignIn(repository),
       signUp: SignUp(repository),
       signOut: SignOut(repository),
+      captureSignOutFence: CaptureSignOutFence(repository),
+      discardRecoveryAttempt: DiscardRecoveryAttempt(repository),
+      signOutRecoveryIfCurrent: SignOutRecoveryIfCurrent(repository),
       updatePassword: UpdatePassword(repository),
       getCurrentUser: GetCurrentUser(repository),
       watchAuthChanges: WatchAuthChanges(repository),

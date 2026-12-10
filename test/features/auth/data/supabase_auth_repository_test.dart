@@ -5,6 +5,7 @@ import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/auth/data/auth_redirect_url.dart';
 import 'package:boson/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:boson/features/auth/data/recovery_attempt_store.dart';
 import 'package:boson/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:boson/features/auth/domain/entities/app_user.dart';
 import 'package:boson/features/auth/domain/entities/auth_change.dart';
@@ -23,11 +24,19 @@ void main() {
 
   group('SupabaseAuthRepository', () {
     late _FakeAuthRemoteDataSource source;
+    late RecoveryAttemptStore attempts;
     late SupabaseAuthRepository repository;
 
     setUp(() {
       source = _FakeAuthRemoteDataSource();
-      repository = SupabaseAuthRepository(source);
+      attempts = RecoveryAttemptStore(_MemoryStorage());
+      source.onReset = () {
+        return attempts.setItem(
+          key: RecoveryAttemptStore.verifierKey,
+          value: 'verifier/passwordRecovery',
+        );
+      };
+      repository = SupabaseAuthRepository(source, attempts);
     });
 
     // close() does not finish until a listener attaches. These tests often
@@ -233,11 +242,21 @@ void main() {
     });
 
     group('resetPassword', () {
-      test('returns ok when the reset email is sent', () async {
+      test('returns the attempt stored for that email', () async {
         final result = await repository.resetPassword(email: 'ada@example.com');
 
-        expect(result, isA<Ok<void>>());
+        expect(result, isA<Ok<int>>());
+        expect((result as Ok<int>).value, 1);
         expect(source.resetEmail, 'ada@example.com');
+      });
+
+      test('a send that stored no verifier is unexpected', () async {
+        source.onReset = null;
+
+        final result = await repository.resetPassword(email: 'ada@example.com');
+
+        expect(result, isA<Err<int>>());
+        expect((result as Err<int>).failure, isA<UnexpectedFailure>());
       });
 
       test('maps a transport error to a network failure', () async {
@@ -245,8 +264,8 @@ void main() {
 
         final result = await repository.resetPassword(email: 'ada@example.com');
 
-        expect(result, isA<Err<void>>());
-        expect((result as Err<void>).failure, isA<NetworkFailure>());
+        expect(result, isA<Err<int>>());
+        expect((result as Err<int>).failure, isA<NetworkFailure>());
       });
     });
 
@@ -403,7 +422,11 @@ void main() {
           emitsInOrder(<AuthChange>[
             const AuthChangeInitial(user),
             const AuthChangeSignedIn(user),
-            const AuthChangeRecovery(user),
+            const AuthChangeRecovery(
+              user,
+              attempt: null,
+              isLatestAttempt: false,
+            ),
             const AuthChangeRefreshed(user),
             const AuthChangeUserUpdated(user),
             const AuthChangeSignedOut(),
@@ -412,6 +435,37 @@ void main() {
             const AuthChangeInitial(null),
           ]),
         );
+      });
+
+      test('stamps each recovery with its own session', () async {
+        final first = _session(_gotrueUser(), accessToken: 'token-a');
+        final second = _session(_gotrueUser(), accessToken: 'token-b');
+        await attempts.setItem(
+          key: RecoveryAttemptStore.verifierKey,
+          value: 'one/passwordRecovery',
+        );
+        await attempts.getItem(key: RecoveryAttemptStore.verifierKey);
+        await attempts.setItem(
+          key: RecoveryAttemptStore.verifierKey,
+          value: 'two/passwordRecovery',
+        );
+        attempts.bindRecoverySession(first);
+        await attempts.getItem(key: RecoveryAttemptStore.verifierKey);
+        attempts.bindRecoverySession(second);
+
+        final changes = repository.watchAuthChanges();
+        source.states.add(AuthState(AuthChangeEvent.passwordRecovery, second));
+        source.states.add(AuthState(AuthChangeEvent.passwordRecovery, first));
+
+        await expectLater(
+          changes,
+          emitsInOrder(<AuthChange>[
+            const AuthChangeRecovery(user, attempt: 2, isLatestAttempt: true),
+            const AuthChangeRecovery(user, attempt: 1, isLatestAttempt: false),
+          ]),
+        );
+        expect(attempts.sessionFor(2), same(second));
+        expect(attempts.sessionFor(1), same(first));
       });
 
       test('drops a session whose user has a blank email', () async {
@@ -435,7 +489,65 @@ void main() {
         await expectLater(changes, emitsError(same(error)));
       });
     });
+
+    group('signOutRecoveryIfCurrent', () {
+      test('a sign-in that is already current is left in place', () async {
+        final recovery = _session(_gotrueUser(), accessToken: 'recovery');
+        final signIn = _session(_gotrueUser(), accessToken: 'sign-in');
+        await _bindRecovery(attempts, recovery);
+        source.session = signIn;
+
+        final result = await repository.signOutRecoveryIfCurrent(1);
+
+        expect(
+          result,
+          isA<Ok<bool>>().having((ok) => ok.value, 'value', false),
+        );
+        expect(source.signOutCount, 0);
+        expect(source.session, same(signIn));
+        expect(attempts.sessionFor(1), isNull);
+      });
+
+      test(
+        'sign-out removes the recovery session before a sign-in can replace it',
+        () async {
+          final recovery = _session(_gotrueUser(), accessToken: 'recovery');
+          final signIn = _session(_gotrueUser(), accessToken: 'sign-in');
+          await _bindRecovery(attempts, recovery);
+          source.session = recovery;
+          source.signOutGate = Completer<void>();
+
+          final pending = repository.signOutRecoveryIfCurrent(1);
+
+          expect(source.signedOutToken, 'recovery');
+          expect(source.session, isNull);
+          source.session = signIn;
+          source.signOutGate!.complete();
+          final result = await pending;
+
+          expect(
+            result,
+            isA<Ok<bool>>().having((ok) => ok.value, 'value', true),
+          );
+          expect(source.signOutCount, 1);
+          expect(source.session, same(signIn));
+          expect(attempts.sessionFor(1), isNull);
+        },
+      );
+    });
   });
+}
+
+Future<void> _bindRecovery(
+  RecoveryAttemptStore attempts,
+  Session session,
+) async {
+  await attempts.setItem(
+    key: RecoveryAttemptStore.verifierKey,
+    value: 'one/passwordRecovery',
+  );
+  await attempts.getItem(key: RecoveryAttemptStore.verifierKey);
+  attempts.bindRecoverySession(session);
 }
 
 User _gotrueUser({String id = 'user-1', String? email = 'ada@example.com'}) {
@@ -449,8 +561,25 @@ User _gotrueUser({String id = 'user-1', String? email = 'ada@example.com'}) {
   );
 }
 
-Session _session(User user) {
-  return Session(accessToken: 'access-token', tokenType: 'bearer', user: user);
+Session _session(User user, {String accessToken = 'access-token'}) {
+  return Session(accessToken: accessToken, tokenType: 'bearer', user: user);
+}
+
+final class _MemoryStorage extends GotrueAsyncStorage {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> getItem({required String key}) async => values[key];
+
+  @override
+  Future<void> removeItem({required String key}) async {
+    values.remove(key);
+  }
+
+  @override
+  Future<void> setItem({required String key, required String value}) async {
+    values[key] = value;
+  }
 }
 
 final class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
@@ -461,6 +590,9 @@ final class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
   Session? session;
   final states = StreamController<AuthState>();
   var signOutCount = 0;
+  Completer<void>? signOutGate;
+  String? signedOutToken;
+  Future<void> Function()? onReset;
   String? signInEmail;
   String? signInPassword;
   String? resetEmail;
@@ -486,15 +618,23 @@ final class _FakeAuthRemoteDataSource implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> signOut() async {
+  Future<void> signOut() {
     _throwIfSet();
+    signedOutToken = session?.accessToken;
+    session = null;
     signOutCount += 1;
+    final gate = signOutGate;
+    if (gate == null) {
+      return Future<void>.value();
+    }
+    return gate.future;
   }
 
   @override
   Future<void> resetPasswordForEmail({required String email}) async {
     _throwIfSet();
     resetEmail = email;
+    await onReset?.call();
   }
 
   @override

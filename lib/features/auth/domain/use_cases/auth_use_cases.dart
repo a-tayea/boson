@@ -49,6 +49,45 @@ final class SignOut {
   Future<Result<void>> call() => _repository.signOut();
 }
 
+/// Records the sign-out fence before the sign-out call awaits.
+final class CaptureSignOutFence {
+  /// Creates a use case that calls [repository].
+  const CaptureSignOutFence(this._repository);
+
+  final AuthRepository _repository;
+
+  /// Returns the highest reset attempt already issued.
+  int call() => _repository.captureSignOutFence();
+}
+
+/// Drops a retained recovery session without signing out.
+final class DiscardRecoveryAttempt {
+  /// Creates a use case that calls [repository].
+  const DiscardRecoveryAttempt(this._repository);
+
+  final AuthRepository _repository;
+
+  /// Drops [attempt]. A missing attempt is ignored by the repository.
+  void call(int attempt) => _repository.discardRecoveryAttempt(attempt);
+}
+
+/// Signs out a rejected recovery session when it is still current.
+///
+/// Forwards the repository call directly. An `async` wrapper would await
+/// before GoTrue sign-out starts, and a sign-in could replace the session
+/// in that gap.
+final class SignOutRecoveryIfCurrent {
+  /// Creates a use case that calls [repository].
+  const SignOutRecoveryIfCurrent(this._repository);
+
+  final AuthRepository _repository;
+
+  /// True when sign-out started because [attempt] was still current.
+  Future<Result<bool>> call(int attempt) {
+    return _repository.signOutRecoveryIfCurrent(attempt);
+  }
+}
+
 /// Sends a password-reset email.
 final class ResetPassword {
   /// Creates a use case that calls [repository].
@@ -56,8 +95,8 @@ final class ResetPassword {
 
   final AuthRepository _repository;
 
-  /// Returns the repository result for [email].
-  Future<Result<void>> call({required String email}) {
+  /// Returns the attempt id stored for [email], or the send failure.
+  Future<Result<int>> call({required String email}) {
     return _repository.resetPassword(email: email);
   }
 }

@@ -33,6 +33,10 @@ void main() {
     when(repository.watchAuthChanges).thenAnswer((_) => changes.stream);
     when(repository.getCurrentUser).thenAnswer((_) => Ok(currentUser));
     when(repository.signOut).thenAnswer((_) async => const Ok<void>(null));
+    when(repository.captureSignOutFence).thenReturn(0);
+    when(() => repository.discardRecoveryAttempt(any())).thenReturn(null);
+    when(() => repository.signOutRecoveryIfCurrent(any()))
+        .thenAnswer((_) async => const Ok(false));
   });
 
   tearDown(() => changes.close());
@@ -42,6 +46,9 @@ void main() {
       signIn: SignIn(repository),
       signUp: SignUp(repository),
       signOut: SignOut(repository),
+      captureSignOutFence: CaptureSignOutFence(repository),
+      discardRecoveryAttempt: DiscardRecoveryAttempt(repository),
+      signOutRecoveryIfCurrent: SignOutRecoveryIfCurrent(repository),
       updatePassword: UpdatePassword(repository),
       getCurrentUser: GetCurrentUser(repository),
       watchAuthChanges: WatchAuthChanges(repository),
@@ -697,6 +704,211 @@ void main() {
       verify: (bloc) {
         expect(_maxSignOuts, 1);
         expect(bloc.state, const Authenticated(_bob));
+      },
+    );
+  });
+
+  group('password recovery', () {
+    const currentRecovery = AuthChangeRecovery(
+      _alice,
+      attempt: 2,
+      isLatestAttempt: true,
+    );
+    const staleRecovery = AuthChangeRecovery(
+      _alice,
+      attempt: 1,
+      isLatestAttempt: false,
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a current recovery with no sign-out in progress opens the form',
+      build: buildBloc,
+      act: (bloc) async {
+        changes.add(currentRecovery);
+        await _deliver();
+      },
+      expect: () => const [PasswordRecovery(_alice)],
+      verify: (_) {
+        verifyNever(repository.signOut);
+        verify(() => repository.discardRecoveryAttempt(2)).called(1);
+        verifyNever(() => repository.signOutRecoveryIfCurrent(any()));
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a recovery after sign-out stays signed out until a reset arms it',
+      build: buildBloc,
+      setUp: () {
+        currentUser = _alice;
+      },
+      act: (bloc) async {
+        bloc.add(const SignOutRequested());
+        await _deliver();
+        changes.add(currentRecovery);
+        await _deliver();
+      },
+      expect: () => const [Unauthenticated()],
+      verify: (_) {
+        verify(repository.signOut).called(2);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'the armed attempt opens the form after sign-out',
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const SignOutRequested());
+        await _deliver();
+        bloc.add(const RecoveryLinkExpected(2));
+        changes.add(currentRecovery);
+        await _deliver();
+      },
+      expect: () => const [Unauthenticated(), PasswordRecovery(_alice)],
+      verify: (_) {
+        verify(repository.signOut).called(1);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'sign-out after a reset disarms that attempt',
+      build: buildBloc,
+      setUp: () {
+        currentUser = _alice;
+        when(repository.captureSignOutFence).thenReturn(2);
+      },
+      act: (bloc) async {
+        bloc.add(const RecoveryLinkExpected(2));
+        bloc.add(const SignOutRequested());
+        await _deliver();
+        changes.add(currentRecovery);
+        await _deliver();
+      },
+      expect: () => const [Unauthenticated()],
+      verify: (_) {
+        verify(repository.signOut).called(2);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a reset stored after the sign-out fence can still arm',
+      build: buildBloc,
+      setUp: () {
+        when(repository.captureSignOutFence).thenReturn(2);
+      },
+      act: (bloc) async {
+        bloc.add(const SignOutRequested());
+        await _deliver();
+        bloc.add(const RecoveryLinkExpected(3));
+        changes.add(
+          const AuthChangeRecovery(_alice, attempt: 3, isLatestAttempt: true),
+        );
+        await _deliver();
+      },
+      expect: () => const [Unauthenticated(), PasswordRecovery(_alice)],
+      verify: (_) {
+        verify(repository.signOut).called(1);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a stale recovery is not accepted after a newer reset re-arms',
+      build: buildBloc,
+      setUp: () {
+        currentUser = _alice;
+      },
+      act: (bloc) async {
+        bloc.add(const SignOutRequested());
+        await _deliver();
+        bloc.add(const RecoveryLinkExpected(2));
+        changes.add(staleRecovery);
+        await _deliver();
+      },
+      expect: () => const [Unauthenticated()],
+      verify: (_) {
+        verify(repository.signOut).called(2);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a stale recovery does not sign out a newer sign-in',
+      build: buildBloc,
+      setUp: () {
+        currentUser = _alice;
+        stubSignIn('alice@example.com', () async => const Ok(_alice));
+      },
+      act: (bloc) async {
+        bloc.add(
+          const SignInRequested(
+            email: 'alice@example.com',
+            password: _password,
+          ),
+        );
+        await _deliver();
+        changes.add(staleRecovery);
+        await _deliver();
+      },
+      expect: () => const [AuthLoading(), Authenticated(_alice)],
+      verify: (_) {
+        verifyNever(repository.signOut);
+        verify(() => repository.signOutRecoveryIfCurrent(1)).called(1);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a rejected recovery signs out when no newer session is current',
+      build: buildBloc,
+      setUp: () {
+        currentUser = _alice;
+        stubSignIn('alice@example.com', () async => const Ok(_alice));
+        when(() => repository.signOutRecoveryIfCurrent(1)).thenAnswer((_) {
+          currentUser = null;
+          changes.add(const AuthChangeSignedOut());
+          return Future<Result<bool>>.value(const Ok(true));
+        });
+      },
+      act: (bloc) async {
+        bloc.add(
+          const SignInRequested(
+            email: 'alice@example.com',
+            password: _password,
+          ),
+        );
+        await _deliver();
+        changes.add(staleRecovery);
+        await _deliver();
+      },
+      expect: () => const [
+        AuthLoading(),
+        Authenticated(_alice),
+        Unauthenticated(),
+      ],
+      verify: (_) {
+        verifyNever(repository.signOut);
+        verify(() => repository.signOutRecoveryIfCurrent(1)).called(1);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'a signed-out event keeps a sign-in session that is still current',
+      build: buildBloc,
+      setUp: () {
+        currentUser = _alice;
+        stubSignIn('alice@example.com', () async => const Ok(_alice));
+      },
+      act: (bloc) async {
+        bloc.add(
+          const SignInRequested(
+            email: 'alice@example.com',
+            password: _password,
+          ),
+        );
+        await _deliver();
+        changes.add(const AuthChangeSignedOut());
+        await _deliver();
+      },
+      expect: () => const [AuthLoading(), Authenticated(_alice)],
+      verify: (_) {
+        verifyNever(repository.signOut);
       },
     );
   });

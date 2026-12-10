@@ -4,6 +4,8 @@ import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/auth_failure_text.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/auth_form_validation.dart';
 import 'package:boson/features/auth/presentation/auth_route.dart';
 import 'package:boson/features/auth/presentation/password_reset_cubit.dart';
@@ -22,8 +24,13 @@ class ResetPasswordPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) =>
-          PasswordResetCubit(ResetPassword(context.read<AuthRepository>())),
+      create: (context) {
+        final authBloc = context.read<AuthBloc>();
+        return PasswordResetCubit(
+          ResetPassword(context.read<AuthRepository>()),
+          onAccepted: (attempt) => authBloc.add(RecoveryLinkExpected(attempt)),
+        );
+      },
       child: const _ResetPasswordView(),
     );
   }

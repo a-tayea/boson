@@ -45,6 +45,20 @@ final class SignOutRequested extends AuthEvent {
   const SignOutRequested();
 }
 
+/// A reset email was accepted, so its recovery link may now be opened.
+///
+/// This does not change the session and does not replace the current command.
+final class RecoveryLinkExpected extends AuthEvent {
+  /// Creates an expectation for [attempt].
+  const RecoveryLinkExpected(this.attempt);
+
+  /// Attempt returned by the successful reset request.
+  final int attempt;
+
+  @override
+  List<Object?> get props => [attempt];
+}
+
 /// A session change observed on the auth stream.
 ///
 /// [observedGeneration] is the command generation when the listener saw

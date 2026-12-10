@@ -14,6 +14,7 @@ void main() {
   const signInResult = Ok<AppUser>(user);
   const signUpResult = Ok<SignUpOutcome>(SignUpSession(user));
   const voidResult = Ok<void>(null);
+  const resetResult = Ok<int>(4);
   const updateResult = Ok<AppUser>(user);
   const currentUserResult = Ok<AppUser?>(user);
 
@@ -54,14 +55,46 @@ void main() {
     });
   });
 
+  group('CaptureSignOutFence', () {
+    test('returns the repository fence', () {
+      final repository = _FakeAuthRepository(fence: 4);
+
+      final actual = CaptureSignOutFence(repository).call();
+
+      expect(actual, 4);
+      expect(repository.fenceCount, 1);
+    });
+  });
+
+  group('DiscardRecoveryAttempt', () {
+    test('forwards the attempt', () {
+      final repository = _FakeAuthRepository();
+
+      DiscardRecoveryAttempt(repository).call(3);
+
+      expect(repository.discardedAttempt, 3);
+    });
+  });
+
+  group('SignOutRecoveryIfCurrent', () {
+    test('forwards the attempt and returns the repository result', () async {
+      final repository = _FakeAuthRepository();
+
+      final actual = await SignOutRecoveryIfCurrent(repository).call(3);
+
+      expect(actual, const Ok<bool>(true));
+      expect(repository.recoverySignOutAttempt, 3);
+    });
+  });
+
   group('ResetPassword', () {
-    test('forwards the email', () async {
-      final repository = _FakeAuthRepository(resetResult: voidResult);
+    test('forwards the email and returns the attempt', () async {
+      final repository = _FakeAuthRepository(resetResult: resetResult);
 
       final actual = await ResetPassword(repository)
           .call(email: 'ada@example.com');
 
-      expect(actual, same(voidResult));
+      expect(actual, same(resetResult));
       expect(repository.resetEmail, 'ada@example.com');
     });
   });
@@ -110,7 +143,8 @@ final class _FakeAuthRepository implements AuthRepository {
     this.signInResult = const Err(AuthFailure()),
     this.signUpResult = const Err(AuthFailure()),
     this.signOutResult = const Ok<void>(null),
-    this.resetResult = const Ok<void>(null),
+    this.resetResult = const Ok<int>(1),
+    this.fence = 0,
     this.updateResult = const Err(AuthFailure()),
     this.currentUserResult = const Ok<AppUser?>(null),
   });
@@ -126,7 +160,10 @@ final class _FakeAuthRepository implements AuthRepository {
   final Result<void> signOutResult;
   var signOutCount = 0;
 
-  final Result<void> resetResult;
+  final int fence;
+  var fenceCount = 0;
+
+  final Result<int> resetResult;
   String? resetEmail;
 
   final Result<AppUser> updateResult;
@@ -166,7 +203,27 @@ final class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> resetPassword({required String email}) async {
+  int captureSignOutFence() {
+    fenceCount += 1;
+    return fence;
+  }
+
+  var discardedAttempt = 0;
+  var recoverySignOutAttempt = 0;
+
+  @override
+  void discardRecoveryAttempt(int attempt) {
+    discardedAttempt = attempt;
+  }
+
+  @override
+  Future<Result<bool>> signOutRecoveryIfCurrent(int attempt) async {
+    recoverySignOutAttempt = attempt;
+    return const Ok(true);
+  }
+
+  @override
+  Future<Result<int>> resetPassword({required String email}) async {
     resetEmail = email;
     return resetResult;
   }
