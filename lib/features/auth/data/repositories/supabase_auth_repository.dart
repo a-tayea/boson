@@ -76,12 +76,21 @@ final class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<Result<AppUser>> updatePassword({required String password}) {
     return _run(() async {
-      final response = await _dataSource.updatePassword(password: password);
-      final user = response.user;
-      if (user == null) {
-        return const Err(UnexpectedFailure());
+      try {
+        final response = await _dataSource.updatePassword(password: password);
+        final user = response.user;
+        if (user == null) {
+          return const Err(UnexpectedFailure());
+        }
+        return _mapUser(user);
+      } on AuthException catch (error) {
+        // Policy rejections leave the recovery session in place. Every other
+        // auth error is still mapped by [_run], including a missing session.
+        if (_isPasswordPolicyRejection(error)) {
+          return const Err(ValidationFailure());
+        }
+        rethrow;
       }
-      return _mapUser(user);
     });
   }
 
@@ -122,6 +131,20 @@ final class SupabaseAuthRepository implements AuthRepository {
       // a Failure.
       return Err(mapException(error));
     }
+  }
+
+  /// True when GoTrue refused the password and kept the session.
+  ///
+  /// [AuthWeakPasswordException] is thrown only for `weak_password`.
+  /// [ErrorCode.samePassword] is the other `PUT /user` code for a password
+  /// the user can change. `validation_failed` is a generic parameter error
+  /// and stays an auth failure.
+  bool _isPasswordPolicyRejection(AuthException error) {
+    if (error is AuthWeakPasswordException) {
+      return true;
+    }
+    return error is AuthApiException &&
+        error.code == ErrorCode.samePassword.code;
   }
 
   /// Reads id and email off a GoTrue user.

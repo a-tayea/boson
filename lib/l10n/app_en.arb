@@ -43,5 +43,193 @@
   "signOut": "Sign out",
   "@signOut": {
     "description": "Action that ends the current session."
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Back action on the new-password screen. Leaving signs out."
+  },
+  "backToHome": "Back to Home",
+  "@backToHome": {
+    "description": "Back action on the login screen."
+  },
+  "backToSignIn": "Back to Sign in",
+  "@backToSignIn": {
+    "description": "Back action that returns to the login screen."
+  },
+  "signIn": "Sign in",
+  "@signIn": {
+    "description": "Login heading and primary action."
+  },
+  "signInSubtitle": "Access your saved address, orders, and wishlist.",
+  "@signInSubtitle": {
+    "description": "Supporting line on the login screen."
+  },
+  "emailAddress": "Email address",
+  "@emailAddress": {
+    "description": "Label for an email field."
+  },
+  "emailHint": "name@example.com",
+  "@emailHint": {
+    "description": "Placeholder for an email field."
+  },
+  "invalidEmail": "Enter a valid email address.",
+  "@invalidEmail": {
+    "description": "Shown when an email field is not a usable address."
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Label for a password field."
+  },
+  "passwordHint": "Enter your password",
+  "@passwordHint": {
+    "description": "Placeholder for the login password."
+  },
+  "passwordRequired": "Password is required.",
+  "@passwordRequired": {
+    "description": "Shown when the login password is empty."
+  },
+  "passwordTooShort": "Password must be at least 8 characters.",
+  "@passwordTooShort": {
+    "description": "Shown when a new password is shorter than 8 characters."
+  },
+  "newPasswordHint": "At least 8 characters",
+  "@newPasswordHint": {
+    "description": "Placeholder for a new password."
+  },
+  "confirmPassword": "Confirm password",
+  "@confirmPassword": {
+    "description": "Label for the password confirmation field."
+  },
+  "confirmPasswordHint": "Re-enter your password",
+  "@confirmPasswordHint": {
+    "description": "Placeholder for the registration confirmation field."
+  },
+  "confirmNewPasswordHint": "Re-enter your new password",
+  "@confirmNewPasswordHint": {
+    "description": "Placeholder for the new-password confirmation field."
+  },
+  "passwordsDoNotMatch": "Passwords do not match.",
+  "@passwordsDoNotMatch": {
+    "description": "Shown when the confirmation does not match the password."
+  },
+  "forgotPassword": "Forgot password?",
+  "@forgotPassword": {
+    "description": "Link from login to the reset screen."
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Semantic label for revealing a password."
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Semantic label for hiding a password."
+  },
+  "newToBoson": "New to BOSON?",
+  "@newToBoson": {
+    "description": "Prompt above the create-account link on login."
+  },
+  "createAccount": "Create account",
+  "@createAccount": {
+    "description": "Registration heading and primary action."
+  },
+  "joinBoson": "Join BOSON",
+  "@joinBoson": {
+    "description": "Heading on the registration screen."
+  },
+  "registerSubtitle": "Create an account to save favorites and track Cash-on-Delivery orders.",
+  "@registerSubtitle": {
+    "description": "Supporting line on the registration screen."
+  },
+  "alreadyHaveAccount": "Already have an account?",
+  "@alreadyHaveAccount": {
+    "description": "Prompt above the sign-in link on registration."
+  },
+  "signingIn": "Signing in…",
+  "@signingIn": {
+    "description": "Login button label while sign-in is in progress."
+  },
+  "creatingAccount": "Creating account…",
+  "@creatingAccount": {
+    "description": "Registration button label while sign-up is in progress."
+  },
+  "incorrectCredentials": "Incorrect email or password. Check your details and try again.",
+  "@incorrectCredentials": {
+    "description": "Shown when sign-in is rejected."
+  },
+  "couldNotCreateAccount": "Could not create the account. Check your details and try again.",
+  "@couldNotCreateAccount": {
+    "description": "Shown when registration is rejected."
+  },
+  "couldNotSendResetLink": "Could not send the reset link. Check the email and try again.",
+  "@couldNotSendResetLink": {
+    "description": "Shown when the reset email is rejected."
+  },
+  "authRequestFailed": "Could not complete the request. Try again.",
+  "@authRequestFailed": {
+    "description": "Shown when an auth request fails because of the network or the server."
+  },
+  "checkYourEmail": "Check your email",
+  "@checkYourEmail": {
+    "description": "Heading on the email confirmation screen."
+  },
+  "confirmEmailBody": "We sent a confirmation link to activate your account. Open the link in your inbox to continue.",
+  "@confirmEmailBody": {
+    "description": "Body of the email confirmation screen. There is no code to type."
+  },
+  "returnToSignIn": "Return to sign in",
+  "@returnToSignIn": {
+    "description": "Leaves the email confirmation screen for login."
+  },
+  "resetPassword": "Reset password",
+  "@resetPassword": {
+    "description": "Title of the reset-email screen."
+  },
+  "forgotPasswordHeading": "Forgot your password?",
+  "@forgotPasswordHeading": {
+    "description": "Heading on the reset-email screen."
+  },
+  "resetPasswordBody": "Enter your email address and we'll send you a password reset link.",
+  "@resetPasswordBody": {
+    "description": "Supporting line on the reset-email screen."
+  },
+  "sendResetLink": "Send reset link",
+  "@sendResetLink": {
+    "description": "Primary action on the reset-email screen."
+  },
+  "sendingResetLink": "Sending reset link…",
+  "@sendingResetLink": {
+    "description": "Reset button label while the email is being sent."
+  },
+  "resetLinkRequested": "Reset link requested",
+  "@resetLinkRequested": {
+    "description": "Heading after a reset email is accepted."
+  },
+  "resetLinkSentBody": "If an account exists for that email, a reset link has been sent.",
+  "@resetLinkSentBody": {
+    "description": "Body after a reset email is accepted. The app does not open the new-password screen from here."
+  },
+  "newPassword": "New password",
+  "@newPassword": {
+    "description": "Title and field label on the new-password screen."
+  },
+  "chooseNewPassword": "Choose a new password",
+  "@chooseNewPassword": {
+    "description": "Heading on the new-password screen."
+  },
+  "newPasswordBody": "Enter a new password for your BOSON account.",
+  "@newPasswordBody": {
+    "description": "Supporting line on the new-password screen."
+  },
+  "updatePassword": "Update password",
+  "@updatePassword": {
+    "description": "Primary action on the new-password screen."
+  },
+  "updatingPassword": "Updating password…",
+  "@updatingPassword": {
+    "description": "New-password button label while the update is in progress."
+  },
+  "passwordNotAccepted": "That password was not accepted. Choose a different one.",
+  "@passwordNotAccepted": {
+    "description": "Shown when the recovery session is still valid but the new password was rejected."
   }
 }

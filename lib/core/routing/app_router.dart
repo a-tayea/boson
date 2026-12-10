@@ -4,9 +4,13 @@ import 'package:boson/core/routing/auth_redirect.dart';
 import 'package:boson/core/routing/foundation_page.dart';
 import 'package:boson/core/routing/placeholder_page.dart';
 import 'package:boson/core/routing/profile_placeholder_page.dart';
-import 'package:boson/core/routing/recovery_placeholder_page.dart';
 import 'package:boson/core/routing/splash_page.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
+import 'package:boson/features/auth/presentation/pages/confirm_email_page.dart';
+import 'package:boson/features/auth/presentation/pages/login_page.dart';
+import 'package:boson/features/auth/presentation/pages/new_password_page.dart';
+import 'package:boson/features/auth/presentation/pages/register_page.dart';
+import 'package:boson/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -49,30 +53,23 @@ GoRouter buildAppRouter({
     },
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/register',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
+        builder: (context, state) => const RegisterPage(),
       ),
       GoRoute(
         path: '/confirm-email',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
+        builder: (context, state) => const ConfirmEmailPage(),
       ),
       GoRoute(
         path: '/reset',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
+        builder: (context, state) => const ResetPasswordPage(),
       ),
       GoRoute(
         path: '/reset/new',
         onExit: (_, _) => leaveRecovery(),
-        builder: (context, state) => const RecoveryPlaceholderPage(),
+        builder: (context, state) => const NewPasswordPage(),
       ),
       GoRoute(
         path: '/login-callback',

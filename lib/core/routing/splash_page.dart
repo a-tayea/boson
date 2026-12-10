@@ -8,7 +8,7 @@ import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Session restore. The native splash is a later task.
+/// Session restore. The native splash is the Android launch background.
 ///
 /// The timer is cancelled in [dispose], including when a session arrives
 /// first and the router leaves this page.

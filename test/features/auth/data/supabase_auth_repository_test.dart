@@ -282,6 +282,67 @@ void main() {
         expect(result, isA<Err<AppUser>>());
         expect((result as Err<AppUser>).failure, isA<AuthFailure>());
       });
+
+      test('maps a weak password to a validation failure', () async {
+        source.error = AuthWeakPasswordException(
+          message: 'weak',
+          statusCode: '422',
+          reasons: const ['length'],
+        );
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<ValidationFailure>());
+      });
+
+      test('maps same_password to a validation failure', () async {
+        source.error = const AuthApiException(
+          'same',
+          statusCode: '422',
+          code: 'same_password',
+        );
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<ValidationFailure>());
+      });
+
+      test('maps an expired session to an auth failure', () async {
+        source.error = const AuthApiException(
+          'expired',
+          statusCode: '401',
+          code: 'session_expired',
+        );
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<AuthFailure>());
+      });
+
+      test('maps validation_failed to an auth failure', () async {
+        source.error = const AuthApiException(
+          'invalid',
+          statusCode: '400',
+          code: 'validation_failed',
+        );
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<AuthFailure>());
+      });
+
+      test('maps a retryable auth fetch to a network failure', () async {
+        source.error = AuthRetryableFetchException();
+
+        final result = await repository.updatePassword(password: 'pw-12345678');
+
+        expect(result, isA<Err<AppUser>>());
+        expect((result as Err<AppUser>).failure, isA<NetworkFailure>());
+      });
     });
 
     group('getCurrentUser', () {
