@@ -1,0 +1,85 @@
+import 'package:boson/core/error/failure.dart';
+import 'package:boson/core/error/result.dart';
+import 'package:boson/features/catalog/domain/entities/category.dart';
+import 'package:boson/features/catalog/domain/entities/product.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/product_list_query.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const categories = Ok<List<Category>>(<Category>[]);
+  const listings = Ok<List<ProductListing>>(<ProductListing>[]);
+  const missing = Err<Product>(NotFoundFailure());
+
+  group('GetCategories', () {
+    test('forwards the call', () async {
+      final repository = _FakeCatalogRepository(categoriesResult: categories);
+
+      final actual = await GetCategories(repository).call();
+
+      expect(actual, same(categories));
+      expect(repository.categoryCalls, 1);
+    });
+  });
+
+  group('GetProducts', () {
+    test('forwards the query', () async {
+      final repository = _FakeCatalogRepository(productsResult: listings);
+      final query = ProductListQuery(
+        categoryId: 'a1000000-0000-4000-8000-000000000001',
+        limit: 8,
+      );
+
+      final actual = await GetProducts(repository).call(query);
+
+      expect(actual, same(listings));
+      expect(repository.query, same(query));
+    });
+  });
+
+  group('GetProductDetails', () {
+    test('forwards the id', () async {
+      final repository = _FakeCatalogRepository(detailsResult: missing);
+
+      final actual = await GetProductDetails(repository).call('product-1');
+
+      expect(actual, same(missing));
+      expect(repository.productId, 'product-1');
+    });
+  });
+}
+
+final class _FakeCatalogRepository implements CatalogRepository {
+  _FakeCatalogRepository({
+    this.categoriesResult = const Ok(<Category>[]),
+    this.productsResult = const Ok(<ProductListing>[]),
+    this.detailsResult = const Err(NotFoundFailure()),
+  });
+
+  final Result<List<Category>> categoriesResult;
+  final Result<List<ProductListing>> productsResult;
+  final Result<Product> detailsResult;
+  int categoryCalls = 0;
+  ProductListQuery? query;
+  String? productId;
+
+  @override
+  Future<Result<List<Category>>> getCategories() {
+    categoryCalls++;
+    return Future<Result<List<Category>>>.value(categoriesResult);
+  }
+
+  @override
+  Future<Result<List<ProductListing>>> getProducts(ProductListQuery query) {
+    this.query = query;
+    return Future<Result<List<ProductListing>>>.value(productsResult);
+  }
+
+  @override
+  Future<Result<Product>> getProductDetails(String id) {
+    productId = id;
+    return Future<Result<Product>>.value(detailsResult);
+  }
+}

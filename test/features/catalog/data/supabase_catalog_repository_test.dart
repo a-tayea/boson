@@ -1,0 +1,242 @@
+import 'dart:io';
+
+import 'package:boson/core/error/failure.dart';
+import 'package:boson/core/error/result.dart';
+import 'package:boson/features/catalog/data/datasources/catalog_remote_data_source.dart';
+import 'package:boson/features/catalog/data/repositories/supabase_catalog_repository.dart';
+import 'package:boson/features/catalog/domain/entities/category.dart';
+import 'package:boson/features/catalog/domain/entities/product.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/product_list_query.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const _phonesId = 'a1000000-0000-4000-8000-000000000001';
+const _productId = 'a2000000-0000-4000-8000-000000000001';
+
+void main() {
+  late _FakeCatalogRemoteDataSource source;
+  late SupabaseCatalogRepository repository;
+
+  setUp(() {
+    source = _FakeCatalogRemoteDataSource();
+    repository = SupabaseCatalogRepository(source);
+  });
+
+  group('getCategories', () {
+    test('returns categories in source order', () async {
+      source.categories = [
+        _categoryRow(name: 'Phones', slug: 'phones'),
+        _categoryRow(
+          id: 'a1000000-0000-4000-8000-000000000002',
+          name: 'Tablets',
+          slug: 'tablets',
+          createdAt: '2026-01-01T00:00:01Z',
+        ),
+      ];
+
+      final result = await repository.getCategories();
+
+      expect(result, isA<Ok<List<Category>>>());
+      final categories = (result as Ok<List<Category>>).value;
+      expect(categories.map((category) => category.slug), [
+        'phones',
+        'tablets',
+      ]);
+    });
+
+    test('maps a postgrest exception to a server failure', () async {
+      source.error = const PostgrestException(message: 'db error', code: '500');
+
+      final result = await repository.getCategories();
+
+      expect(result, isA<Err<List<Category>>>());
+      expect((result as Err<List<Category>>).failure, isA<ServerFailure>());
+    });
+
+    test('maps a socket exception to a network failure', () async {
+      source.error = const SocketException('failed');
+
+      final result = await repository.getCategories();
+
+      expect(result, isA<Err<List<Category>>>());
+      expect((result as Err<List<Category>>).failure, isA<NetworkFailure>());
+    });
+
+    test('programming errors propagate', () {
+      source.error = ArgumentError('bug');
+
+      expect(repository.getCategories(), throwsArgumentError);
+    });
+  });
+
+  group('getProducts', () {
+    test('forwards category, limit, and offset', () async {
+      source.listings = [_listingRow()];
+
+      final result = await repository.getProducts(
+        ProductListQuery(categoryId: _phonesId, limit: 8, offset: 8),
+      );
+
+      expect(source.categoryId, _phonesId);
+      expect(source.limit, 8);
+      expect(source.offset, 8);
+      expect(result, isA<Ok<List<ProductListing>>>());
+      expect((result as Ok<List<ProductListing>>).value.single.name, 'Nokia');
+    });
+
+    test('asks for the whole result when limit is null', () async {
+      await repository.getProducts(ProductListQuery());
+
+      expect(source.categoryId, isNull);
+      expect(source.limit, isNull);
+      expect(source.offset, 0);
+    });
+
+    test('maps a bad row to an unexpected failure', () async {
+      source.listings = [_listingRow(createdAt: '2026-06-17T17:00:00')];
+
+      final result = await repository.getProducts(ProductListQuery());
+
+      expect(result, isA<Err<List<ProductListing>>>());
+      expect(
+        (result as Err<List<ProductListing>>).failure,
+        isA<UnexpectedFailure>(),
+      );
+    });
+  });
+
+  group('getProductDetails', () {
+    test('returns the product when a row is visible', () async {
+      source.product = _productRow();
+
+      final result = await repository.getProductDetails(_productId);
+
+      expect(result, isA<Ok<Product>>());
+      final product = (result as Ok<Product>).value;
+      expect(product.variants.single.color, isNull);
+      expect(product.variants.single.thumbnailPath, 'appliances/kettle/1.png');
+    });
+
+    test('a missing row is not found', () async {
+      final result = await repository.getProductDetails(_productId);
+
+      expect(result, isA<Err<Product>>());
+      expect((result as Err<Product>).failure, isA<NotFoundFailure>());
+      expect(source.productCalls, 1);
+    });
+
+    test('a malformed id is not found and does not query', () async {
+      final result = await repository.getProductDetails('not-a-uuid');
+
+      expect(result, isA<Err<Product>>());
+      expect((result as Err<Product>).failure, isA<NotFoundFailure>());
+      expect(source.productCalls, 0);
+    });
+
+    test('trims the id before querying', () async {
+      source.product = _productRow();
+
+      await repository.getProductDetails('  $_productId  ');
+
+      expect(source.productId, _productId);
+    });
+  });
+}
+
+Map<String, dynamic> _categoryRow({
+  String id = _phonesId,
+  required String name,
+  required String slug,
+  String createdAt = '2026-01-01T00:00:00Z',
+}) {
+  return {'id': id, 'name': name, 'slug': slug, 'created_at': createdAt};
+}
+
+Map<String, dynamic> _listingRow({
+  String createdAt = '2026-06-17T17:00:00+00:00',
+}) {
+  return {
+    'id': _productId,
+    'category_id': _phonesId,
+    'name': 'Nokia',
+    'description': null,
+    'created_at': createdAt,
+    'rating_avg': null,
+    'rating_count': 0,
+    'min_price_piasters': 399900,
+    'in_stock': true,
+    'thumbnail_path': 'phones/nokia-g22/blue/1.png',
+  };
+}
+
+Map<String, dynamic> _productRow() {
+  return {
+    'id': _productId,
+    'category_id': _phonesId,
+    'name': 'Kettle',
+    'description': null,
+    'specs': null,
+    'rating_avg': null,
+    'rating_count': 0,
+    'created_at': '2026-06-17T02:00:00+00:00',
+    'product_variants': [
+      {
+        'id': 'a3000000-0000-4000-8000-000000000001',
+        'product_id': _productId,
+        'color': null,
+        'storage_or_size': null,
+        'price_piasters': 89900,
+        'stock': 6,
+        'thumbnail_path': 'appliances/kettle/1.png',
+        'image_paths': ['appliances/kettle/1.png'],
+      },
+    ],
+  };
+}
+
+final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
+  List<Map<String, dynamic>> categories = const [];
+  List<Map<String, dynamic>> listings = const [];
+  Map<String, dynamic>? product;
+  Object? error;
+  String? categoryId;
+  int? limit;
+  int? offset;
+  String? productId;
+  int productCalls = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchCategories() {
+    _throwIfNeeded();
+    return Future<List<Map<String, dynamic>>>.value(categories);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchListings({
+    String? categoryId,
+    int? limit,
+    required int offset,
+  }) {
+    _throwIfNeeded();
+    this.categoryId = categoryId;
+    this.limit = limit;
+    this.offset = offset;
+    return Future<List<Map<String, dynamic>>>.value(listings);
+  }
+
+  @override
+  Future<Map<String, dynamic>?> fetchProduct(String id) {
+    _throwIfNeeded();
+    productId = id;
+    productCalls++;
+    return Future<Map<String, dynamic>?>.value(product);
+  }
+
+  void _throwIfNeeded() {
+    final thrown = error;
+    if (thrown != null) {
+      throw thrown;
+    }
+  }
+}

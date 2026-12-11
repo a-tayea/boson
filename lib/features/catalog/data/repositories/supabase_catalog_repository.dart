@@ -1,0 +1,67 @@
+import 'package:boson/core/error/failure.dart';
+import 'package:boson/core/error/failure_mapper.dart';
+import 'package:boson/core/error/result.dart';
+import 'package:boson/features/catalog/data/datasources/catalog_remote_data_source.dart';
+import 'package:boson/features/catalog/data/models/catalog_rows.dart';
+import 'package:boson/features/catalog/domain/catalog_id.dart';
+import 'package:boson/features/catalog/domain/entities/category.dart';
+import 'package:boson/features/catalog/domain/entities/product.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/product_list_query.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+
+/// Maps catalog rows and PostgREST errors into [Result].
+final class SupabaseCatalogRepository implements CatalogRepository {
+  /// [dataSource] performs the queries. Parsers run in this class so a bad
+  /// row becomes [UnexpectedFailure] at the repository boundary.
+  const SupabaseCatalogRepository(this._dataSource);
+
+  final CatalogRemoteDataSource _dataSource;
+
+  @override
+  Future<Result<List<Category>>> getCategories() {
+    return _run(() async {
+      final rows = await _dataSource.fetchCategories();
+      return Ok(rows.map(parseCategory).toList(growable: false));
+    });
+  }
+
+  @override
+  Future<Result<List<ProductListing>>> getProducts(ProductListQuery query) {
+    return _run(() async {
+      final rows = await _dataSource.fetchListings(
+        categoryId: query.categoryId,
+        limit: query.limit,
+        offset: query.offset,
+      );
+      return Ok(rows.map(parseProductListing).toList(growable: false));
+    });
+  }
+
+  @override
+  Future<Result<Product>> getProductDetails(String id) {
+    final trimmed = id.trim();
+    // An invalid uuid is `22P02` from Postgres, and that becomes
+    // [ServerFailure]. A route id that is not a uuid is not found.
+    if (!isCatalogId(trimmed)) {
+      return Future<Result<Product>>.value(const Err(NotFoundFailure()));
+    }
+    return _run(() async {
+      final row = await _dataSource.fetchProduct(trimmed);
+      if (row == null) {
+        return const Err(NotFoundFailure());
+      }
+      return Ok(parseProduct(row));
+    });
+  }
+
+  Future<Result<T>> _run<T>(Future<Result<T>> Function() action) async {
+    try {
+      return await action();
+    } on Object catch (error) {
+      // Programming errors propagate. SDK and transport errors become
+      // a Failure. [FormatException] from a parser is [UnexpectedFailure].
+      return Err(mapException(error));
+    }
+  }
+}
