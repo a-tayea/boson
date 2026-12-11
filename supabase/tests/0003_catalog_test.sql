@@ -6,6 +6,11 @@ SELECT plan(84);
 -- same statements would raise 42501 instead of 23514 or 23505.
 -- Probe rows are removed before the listing fixtures: they are active
 -- products with active variants, and would change every view result.
+-- supabase start loads seed.sql before this file. These checks expect an
+-- empty catalog, so the demo rows are removed here. ROLLBACK restores them.
+
+DELETE FROM public.products;
+DELETE FROM public.categories;
 
 SELECT has_index(
   'public',

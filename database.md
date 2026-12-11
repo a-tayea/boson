@@ -953,11 +953,11 @@ objects_path = "./buckets/product-images"
 
 `objects_path` is relative to the `supabase` directory. Commit the seed images under `supabase/buckets/product-images/`.
 
-Official docs (`Local database migrations`): `supabase start` and `supabase db reset` create the buckets declared in config in the local stack. They do not document re-uploading objects on `db reset`. Seed objects with `supabase seed buckets` after a reset. For the hosted project, `supabase seed buckets --remote` creates the bucket and uploads the files.
+Official docs (`Local database migrations`): `supabase start` and `supabase db reset` create the buckets declared in config in the local stack. They do not document re-uploading objects on `db reset`. On CLI 3.5.0, both commands upload the objects configured by `objects_path` when Storage is running. Run `supabase seed buckets` only when that Storage seeding was skipped, or when the image files changed without a reset or start. For the hosted project, `supabase seed buckets --remote` creates the bucket and uploads the files.
 
 The migration's idempotent `INSERT ... ON CONFLICT` keeps the bucket present even before images are uploaded. It coexists with the config entry: the migration creates the row; the config entry drives the CLI seed. Keep both.
 
-`supabase/README.md` documents: put images in `supabase/buckets/product-images/`, run `supabase seed buckets` locally, and `supabase seed buckets --remote` for the hosted project. Official CLI reference (v3): the flag is `--remote` (or `--remote=<ref|branch>`). `--linked` is the v2 name and is deprecated. I did not run the CLI. Verify once with `supabase seed buckets --help` on the chosen version.
+`supabase/README.md` documents: put images in `supabase/buckets/product-images/`, run `supabase seed buckets` locally only when Storage seeding was skipped or the image files changed without a reset or start, and `supabase seed buckets --remote` for the hosted project. Official CLI reference (v3): the flag is `--remote` (or `--remote=<ref|branch>`). `--linked` is the v2 name and is deprecated. The v3 `--remote` flag was verified against CLI 3.5.0.
 
 ## Function contracts
 
