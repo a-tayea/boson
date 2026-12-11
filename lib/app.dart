@@ -1,24 +1,34 @@
 import 'package:boson/core/theme/boson_theme.dart';
+import 'package:boson/features/auth/presentation/sign_out_reset.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 /// Light theme and English localizations around [router].
+///
+/// [onSignedOut] sits above the navigator so a route change cannot drop it.
 class BosonApp extends StatelessWidget {
-  const BosonApp({required this.router, super.key});
+  /// Creates the app. [router] is created once in bootstrap.
+  const BosonApp({required this.router, required this.onSignedOut, super.key});
 
   /// Created once in bootstrap and kept for the process lifetime.
   final GoRouter router;
 
+  /// Clears user-scoped blocs. Empty until those blocs exist.
+  final VoidCallback onSignedOut;
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      theme: bosonTheme,
-      themeMode: ThemeMode.light,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      routerConfig: router,
+    return SignOutResetListener(
+      onSignedOut: onSignedOut,
+      child: MaterialApp.router(
+        theme: bosonTheme,
+        themeMode: ThemeMode.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        routerConfig: router,
+      ),
     );
   }
 }

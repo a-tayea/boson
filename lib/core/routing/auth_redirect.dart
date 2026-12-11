@@ -1,0 +1,154 @@
+import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
+
+/// Where the router should go for [authState] and [location].
+///
+/// Returns null to stay. The same location is never returned. This function
+/// does not read the session and does not dispatch events. [AuthInitial] only
+/// means "keep the splash up".
+String? resolveAuthRedirect({
+  required AuthState authState,
+  required Uri location,
+}) {
+  final path = location.path.isEmpty ? '/' : location.path;
+  final kind = _kindOf(path);
+  final target = _target(
+    authState: authState,
+    location: location,
+    path: path,
+    kind: kind,
+  );
+  if (target == null || target == _canonical(location)) {
+    return null;
+  }
+  return target;
+}
+
+const _splashPath = '/splash';
+const _homePath = '/';
+const _searchPath = '/search';
+const _loginPath = '/login';
+const _registerPath = '/register';
+const _confirmEmailPath = '/confirm-email';
+const _resetPath = '/reset';
+const _resetNewPath = '/reset/new';
+const _callbackPath = '/login-callback';
+
+const _protectedPaths = <String>{
+  '/cart',
+  '/orders',
+  '/profile',
+  '/profile/edit',
+  '/checkout',
+  '/wishlist',
+};
+
+/// Paths a signed-in user may be sent back to. Anything else is dropped.
+const _safeReturnPaths = <String>{_homePath, _searchPath, ..._protectedPaths};
+
+enum _LocationKind {
+  splash,
+  publicShell,
+  protected,
+  authScreen,
+  recovery,
+  callback,
+  unknown,
+}
+
+_LocationKind _kindOf(String path) {
+  if (path == _splashPath) {
+    return _LocationKind.splash;
+  }
+  if (path == _homePath || path == _searchPath) {
+    return _LocationKind.publicShell;
+  }
+  if (_protectedPaths.contains(path)) {
+    return _LocationKind.protected;
+  }
+  if (path == _loginPath ||
+      path == _registerPath ||
+      path == _confirmEmailPath ||
+      path == _resetPath) {
+    return _LocationKind.authScreen;
+  }
+  if (path == _resetNewPath) {
+    return _LocationKind.recovery;
+  }
+  if (path == _callbackPath) {
+    return _LocationKind.callback;
+  }
+  return _LocationKind.unknown;
+}
+
+String? _target({
+  required AuthState authState,
+  required Uri location,
+  required String path,
+  required _LocationKind kind,
+}) {
+  return switch (authState) {
+    AuthInitial() => kind == _LocationKind.splash ? null : _splashPath,
+    AuthLoading() => switch (kind) {
+      _LocationKind.protected ||
+      _LocationKind.callback => _loginWithReturn(path),
+      _ => null,
+    },
+    AuthError() => switch (kind) {
+      _LocationKind.publicShell ||
+      _LocationKind.authScreen ||
+      _LocationKind.unknown => null,
+      _LocationKind.protected => _loginWithReturn(path),
+      _LocationKind.splash ||
+      _LocationKind.recovery ||
+      _LocationKind.callback => _loginPath,
+    },
+    Unauthenticated() => switch (kind) {
+      _LocationKind.publicShell ||
+      _LocationKind.authScreen ||
+      _LocationKind.unknown => null,
+      _LocationKind.protected => _loginWithReturn(path),
+      _LocationKind.splash ||
+      _LocationKind.callback ||
+      _LocationKind.recovery => _homePath,
+    },
+    Authenticated() => switch (kind) {
+      _LocationKind.publicShell ||
+      _LocationKind.protected ||
+      _LocationKind.unknown => null,
+      _LocationKind.splash ||
+      _LocationKind.authScreen ||
+      _LocationKind.recovery ||
+      _LocationKind.callback => _signedInEntry(location),
+    },
+    PasswordRecovery() => switch (kind) {
+      _LocationKind.unknown || _LocationKind.recovery => null,
+      _ => _resetNewPath,
+    },
+    EmailConfirmationPending() => switch (kind) {
+      _LocationKind.unknown => null,
+      _ when path == _confirmEmailPath => null,
+      _ => _confirmEmailPath,
+    },
+  };
+}
+
+String _loginWithReturn(String path) {
+  return Uri(path: _loginPath, queryParameters: {'redirect': path}).toString();
+}
+
+/// A return path is accepted only when it is one of the app's own routes.
+String _signedInEntry(Uri location) {
+  final requested = location.queryParameters['redirect'];
+  if (requested != null && _safeReturnPaths.contains(requested)) {
+    return requested;
+  }
+  return _homePath;
+}
+
+String _canonical(Uri uri) {
+  final path = uri.path.isEmpty ? '/' : uri.path;
+  if (uri.queryParameters.isEmpty) {
+    return path;
+  }
+  return Uri(path: path, queryParameters: uri.queryParameters).toString();
+}
