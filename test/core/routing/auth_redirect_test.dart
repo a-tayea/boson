@@ -40,6 +40,8 @@ void main() {
     for (final path in [
       '/',
       '/search',
+      '/category/phones',
+      '/product/abc',
       '/cart',
       '/login',
       '/reset/new',
@@ -50,10 +52,12 @@ void main() {
     }
   });
 
-  test('loading and errors stay on home and search', () {
+  test('loading and errors stay on home, search, and catalog routes', () {
     for (final state in [loading, failure, unauthenticated, authenticated]) {
       expectStay(state, at('/'));
       expectStay(state, at('/search'));
+      expectStay(state, at('/category/phones'));
+      expectStay(state, at('/product/abc'));
     }
   });
 
@@ -173,6 +177,8 @@ void main() {
       '/splash',
       '/login',
       '/missing',
+      '/category/phones',
+      '/product/abc',
     ]) {
       expectGo(
         authenticated,
@@ -185,9 +191,13 @@ void main() {
   test('recovery can stay only on the new-password route', () {
     expectStay(recovery, at('/reset/new'));
     expectStay(recovery, at('/missing'));
+    expectStay(recovery, at('/category'));
+    expectStay(recovery, at('/product'));
     for (final path in [
       '/',
       '/search',
+      '/category/phones',
+      '/product/abc',
       '/login',
       '/cart',
       '/splash',
@@ -200,7 +210,15 @@ void main() {
   test('email confirmation can stay only on its screen', () {
     expectStay(pending, at('/confirm-email'));
     expectStay(pending, at('/missing'));
-    for (final path in ['/', '/search', '/login', '/cart', '/splash']) {
+    for (final path in [
+      '/',
+      '/search',
+      '/category/phones',
+      '/product/abc',
+      '/login',
+      '/cart',
+      '/splash',
+    ]) {
       expectGo(pending, at(path), '/confirm-email');
     }
   });

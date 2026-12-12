@@ -5,7 +5,6 @@ import 'package:boson/core/config/app_env.dart';
 import 'package:boson/core/logging/app_logger.dart';
 import 'package:boson/core/routing/app_router.dart';
 import 'package:boson/core/routing/auth_router_refresh.dart';
-import 'package:boson/core/supabase/supabase_health.dart';
 import 'package:app_links/app_links.dart';
 import 'package:boson/features/auth/data/auth_link_exchange.dart';
 import 'package:boson/features/auth/data/datasources/supabase_auth_data_source.dart';
@@ -20,6 +19,7 @@ import 'package:boson/features/catalog/data/repositories/supabase_catalog_reposi
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
+import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -56,11 +56,6 @@ Future<void> bootstrap() async {
     ),
   );
 
-  final healthCheck = SupabaseHealthCheck.dartIo(
-    supabaseUrl: env.supabaseUrl,
-    publishableKey: env.supabasePublishableKey,
-    logger: logger,
-  );
   final client = Supabase.instance.client;
   // Built after initialize so the in-memory session is already restored.
   final authRepository = SupabaseAuthRepository(
@@ -94,7 +89,6 @@ Future<void> bootstrap() async {
   ).start();
   final refresh = AuthRouterRefresh(authBloc.stream);
   final router = buildAppRouter(
-    checkHealth: healthCheck.check,
     refreshListenable: refresh,
     readAuthState: () => authBloc.state,
     requestSignOut: () => authBloc.add(const SignOutRequested()),
@@ -108,11 +102,14 @@ Future<void> bootstrap() async {
           value: client,
           child: RepositoryProvider<CatalogRepository>.value(
             value: catalogRepository,
-            child: BlocProvider<HomeProductListBloc>.value(
-              value: homeProductListBloc,
-              // The catalog list is not user-scoped, so it stays across
-              // sign-out. Cart, wishlist, orders, and profile reset here.
-              child: BosonApp(router: router, onSignedOut: () {}),
+            child: RepositoryProvider<CatalogImageUrls>.value(
+              value: CatalogImageUrls(env.supabaseUrl),
+              child: BlocProvider<HomeProductListBloc>.value(
+                value: homeProductListBloc,
+                // The catalog list is not user-scoped, so it stays across
+                // sign-out. Cart, wishlist, orders, and profile reset here.
+                child: BosonApp(router: router, onSignedOut: () {}),
+              ),
             ),
           ),
         ),

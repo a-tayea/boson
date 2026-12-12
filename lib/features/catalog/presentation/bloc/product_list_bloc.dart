@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
@@ -10,9 +11,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///
 /// Home and a category share one instance. The slug arrives on
 /// [ProductListRequested], so the constructor cannot start the query.
-/// Two of those events can run at the same time, and a slower response can
-/// replace a newer one. Search adds the generation id that discards it.
-/// This class does not.
+/// A newer request drops the previous handler's later emits. The call
+/// already in flight still finishes. Load more racing a filter change is
+/// a different event, and that generation id stays with search.
 class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   /// Creates a list bloc that starts idle.
   ProductListBloc({
@@ -21,7 +22,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   }) : super(const ProductListInitial()) {
     _getCategories = getCategories;
     _getProducts = getProducts;
-    on<ProductListRequested>(_onRequested);
+    on<ProductListRequested>(_onRequested, transformer: restartable());
     on<ProductListRetried>(_onRetried);
   }
 
@@ -35,15 +36,13 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     return _load(emit, categorySlug: event.categorySlug);
   }
 
-  Future<void> _onRetried(
-    ProductListRetried event,
-    Emitter<ProductListState> emit,
-  ) {
+  void _onRetried(ProductListRetried _, Emitter<ProductListState> _) {
     final current = state;
     if (current is! ProductListFailure) {
-      return Future<void>.value();
+      return;
     }
-    return _load(emit, categorySlug: current.categorySlug);
+    // Same stream as a destination change, so a newer request cancels it.
+    add(ProductListRequested(categorySlug: current.categorySlug));
   }
 
   Future<void> _load(
@@ -55,7 +54,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     }
     emit(const ProductListLoading());
     final categoriesResult = await _getCategories();
-    if (isClosed) {
+    if (isClosed || emit.isDone) {
       return;
     }
     switch (categoriesResult) {
@@ -75,7 +74,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
         final productsResult = await _getProducts(
           ProductListQuery(categoryId: category?.id),
         );
-        if (isClosed) {
+        if (isClosed || emit.isDone) {
           return;
         }
         switch (productsResult) {

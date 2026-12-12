@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/core/routing/app_router.dart';
 import 'package:boson/core/routing/auth_router_refresh.dart';
@@ -12,6 +13,14 @@ import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/auth/presentation/sign_out_reset.dart';
+import 'package:boson/features/catalog/domain/entities/category.dart';
+import 'package:boson/features/catalog/domain/entities/product.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/product_list_query.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
+import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -64,7 +73,6 @@ void main() {
     );
     refresh = AuthRouterRefresh(bloc.stream);
     router = buildAppRouter(
-      checkHealth: () async => const Ok<void>(null),
       refreshListenable: refresh,
       readAuthState: () => bloc.state,
       requestSignOut: () => bloc.add(const SignOutRequested()),
@@ -81,15 +89,24 @@ void main() {
 
   Future<void> pumpRouter(WidgetTester tester) {
     return tester.pumpWidget(
-      BlocProvider.value(
-        value: bloc,
-        child: SignOutResetListener(
-          onSignedOut: scope.reset,
-          child: MaterialApp.router(
-            theme: bosonTheme,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: router,
+      RepositoryProvider<CatalogImageUrls>.value(
+        value: const CatalogImageUrls('http://10.0.2.2:54321'),
+        child: BlocProvider(
+          create: (_) => HomeProductListBloc(
+            getCategories: GetCategories(const _IdleCatalog()),
+            getProducts: GetProducts(const _IdleCatalog()),
+          ),
+          child: BlocProvider.value(
+            value: bloc,
+            child: SignOutResetListener(
+              onSignedOut: scope.reset,
+              child: MaterialApp.router(
+                theme: bosonTheme,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                routerConfig: router,
+              ),
+            ),
           ),
         ),
       ),
@@ -198,4 +215,24 @@ void main() {
     expect(scope.state, 0);
     verifyNever(repository.signOut);
   });
+}
+
+/// Empty catalog so Home can build when recovery ends on `/`.
+final class _IdleCatalog implements CatalogRepository {
+  const _IdleCatalog();
+
+  @override
+  Future<Result<List<Category>>> getCategories() {
+    return Future.value(const Ok<List<Category>>([]));
+  }
+
+  @override
+  Future<Result<List<ProductListing>>> getProducts(ProductListQuery query) {
+    return Future.value(const Ok<List<ProductListing>>([]));
+  }
+
+  @override
+  Future<Result<Product>> getProductDetails(String id) {
+    return Future.value(const Err(NotFoundFailure()));
+  }
 }

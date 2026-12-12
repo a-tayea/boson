@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
@@ -195,6 +197,139 @@ void main() {
       verifyNever(() => repository.getProducts(any()));
     },
   );
+
+  test('a slower home response does not replace a newer category', () async {
+    final gates = _Gates();
+    gates.stub(repository);
+    final bloc = buildBloc();
+    final states = <ProductListState>[];
+    final subscription = bloc.stream.listen(states.add);
+    addTearDown(() async {
+      await subscription.cancel();
+      await bloc.close();
+    });
+
+    bloc.add(const ProductListRequested());
+    await _flush();
+    bloc.add(const ProductListRequested(categorySlug: 'phones'));
+    await _flush();
+
+    gates.categories[1].complete(Ok([_phones()]));
+    await _flush();
+    gates.products.single.complete(Ok([_listing()]));
+    await _flush();
+
+    gates.categories.first.complete(Ok([_phones()]));
+    await _flush();
+
+    expect(
+      states.whereType<ProductListLoaded>().map((state) => state.categorySlug),
+      ['phones'],
+    );
+    expect(gates.products, hasLength(1));
+  });
+
+  test('a slower product query does not replace a newer destination', () async {
+    final gates = _Gates();
+    gates.stub(repository);
+    final bloc = buildBloc();
+    final states = <ProductListState>[];
+    final subscription = bloc.stream.listen(states.add);
+    addTearDown(() async {
+      await subscription.cancel();
+      await bloc.close();
+    });
+
+    bloc.add(const ProductListRequested());
+    await _flush();
+    gates.categories.single.complete(Ok([_phones()]));
+    await _flush();
+    expect(gates.products, hasLength(1));
+
+    bloc.add(const ProductListRequested(categorySlug: 'phones'));
+    await _flush();
+    gates.categories[1].complete(Ok([_phones()]));
+    await _flush();
+    gates.products[1].complete(Ok([_listing()]));
+    await _flush();
+
+    final loaded = ProductListLoaded(
+      categories: [_phones()],
+      products: [_listing()],
+      categorySlug: 'phones',
+    );
+    expect(bloc.state, loaded);
+    final count = states.length;
+
+    gates.products.first.complete(Ok([_listing()]));
+    await _flush();
+
+    expect(states, hasLength(count));
+    expect(bloc.state, loaded);
+  });
+
+  test('a newer destination replaces an in-flight retry', () async {
+    when(repository.getCategories)
+        .thenAnswer((_) async => const Err(NetworkFailure()));
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    bloc.add(const ProductListRequested(categorySlug: 'phones'));
+    await _flush();
+    expect(
+      bloc.state,
+      const ProductListFailure(NetworkFailure(), categorySlug: 'phones'),
+    );
+
+    final gates = _Gates();
+    gates.stub(repository);
+    bloc.add(const ProductListRetried());
+    await _flush();
+    bloc.add(const ProductListRequested());
+    await _flush();
+
+    gates.categories[1].complete(Ok([_phones()]));
+    await _flush();
+    gates.products.single.complete(Ok([_listing()]));
+    await _flush();
+    gates.categories.first.complete(Ok([_phones()]));
+    await _flush();
+
+    expect(
+      bloc.state,
+      ProductListLoaded(
+        categories: [_phones()],
+        products: [_listing()],
+        categorySlug: null,
+      ),
+    );
+    expect(gates.products, hasLength(1));
+  });
+}
+
+Future<void> _flush() async {
+  await Future<void>.delayed(Duration.zero);
+  await Future<void>.delayed(Duration.zero);
+  await Future<void>.delayed(Duration.zero);
+  await Future<void>.delayed(Duration.zero);
+}
+
+/// Completers in call order, so a test can finish the newer request first.
+final class _Gates {
+  final List<Completer<Result<List<Category>>>> categories = [];
+  final List<Completer<Result<List<ProductListing>>>> products = [];
+
+  void stub(_MockCatalogRepository repository) {
+    when(repository.getCategories).thenAnswer((_) {
+      final gate = Completer<Result<List<Category>>>();
+      categories.add(gate);
+      return gate.future;
+    });
+    when(() => repository.getProducts(any())).thenAnswer((_) {
+      final gate = Completer<Result<List<ProductListing>>>();
+      products.add(gate);
+      return gate.future;
+    });
+  }
 }
 
 Category _phones() {

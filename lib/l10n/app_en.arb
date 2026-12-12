@@ -4,14 +4,6 @@
   "@appTitle": {
     "description": "Application title shown on the placeholder."
   },
-  "connectionLoading": "Checking the connection",
-  "@connectionLoading": {
-    "description": "Shown while the foundation page checks the server connection."
-  },
-  "connectionFailure": "Could not reach the server",
-  "@connectionFailure": {
-    "description": "Shown when the foundation page cannot reach the server."
-  },
   "retry": "Retry",
   "@retry": {
     "description": "Action that runs the connection check again."
@@ -231,5 +223,78 @@
   "passwordNotAccepted": "That password was not accepted. Choose a different one.",
   "@passwordNotAccepted": {
     "description": "Shown when the recovery session is still valid but the new password was rejected."
+  },
+  "searchCatalogHint": "Search phones, tablets, appliances…",
+  "@searchCatalogHint": {
+    "description": "Hint on the home search bar. It does not open search yet."
+  },
+  "shopByCategory": "Shop by category",
+  "@shopByCategory": {
+    "description": "Heading above the category cards on Home."
+  },
+  "newestProducts": "Newest products",
+  "@newestProducts": {
+    "description": "Heading above the newest-first product grid. The grid is the whole catalog."
+  },
+  "productCount": "{count, plural, =1{1 product} other{{count} products}}",
+  "@productCount": {
+    "description": "How many products the current category is showing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inStock": "In stock",
+  "@inStock": {
+    "description": "Stock badge when any active variant has units."
+  },
+  "outOfStock": "Out of stock",
+  "@outOfStock": {
+    "description": "Stock badge when no active variant has units."
+  },
+  "noRatingsYet": "No ratings yet",
+  "@noRatingsYet": {
+    "description": "Shown when a product has a rating count of zero."
+  },
+  "ratingSemantics": "Rated {average} from {count, plural, =1{1 rating} other{{count} ratings}}",
+  "@ratingSemantics": {
+    "description": "Screen-reader label for a product that has ratings.",
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "description": "Description",
+  "@description": {
+    "description": "Heading above a product description."
+  },
+  "specifications": "Specifications",
+  "@specifications": {
+    "description": "Heading above a product's specification rows."
+  },
+  "catalogLoadFailed": "Could not load the catalog",
+  "@catalogLoadFailed": {
+    "description": "Shown when the product list fails to load."
+  },
+  "productLoadFailed": "Could not load this product",
+  "@productLoadFailed": {
+    "description": "Shown when product details fail to load."
+  },
+  "productNotFound": "This product is unavailable",
+  "@productNotFound": {
+    "description": "Shown when a product id is missing or inactive."
+  },
+  "categoryNotFound": "This category is not available",
+  "@categoryNotFound": {
+    "description": "Shown when a category slug matches no category."
+  },
+  "noProducts": "No products available",
+  "@noProducts": {
+    "description": "Shown when a catalog list has no products."
   }
 }

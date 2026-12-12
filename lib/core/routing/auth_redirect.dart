@@ -45,6 +45,19 @@ const _protectedPaths = <String>{
 /// Paths a signed-in user may be sent back to. Anything else is dropped.
 const _safeReturnPaths = <String>{_homePath, _searchPath, ..._protectedPaths};
 
+/// `/category/<slug>` and `/product/<id>` are public catalog routes.
+///
+/// A path with any other shape stays unknown. Recovery and email confirmation
+/// may remain on an unknown path, so these two must not be left unclassified.
+bool _isPublicCatalog(String path) {
+  final segments = path.split('/');
+  if (segments.length != 3 || segments[0].isNotEmpty || segments[2].isEmpty) {
+    return false;
+  }
+  final head = segments[1];
+  return head == 'category' || head == 'product';
+}
+
 enum _LocationKind {
   splash,
   publicShell,
@@ -59,7 +72,7 @@ _LocationKind _kindOf(String path) {
   if (path == _splashPath) {
     return _LocationKind.splash;
   }
-  if (path == _homePath || path == _searchPath) {
+  if (path == _homePath || path == _searchPath || _isPublicCatalog(path)) {
     return _LocationKind.publicShell;
   }
   if (_protectedPaths.contains(path)) {

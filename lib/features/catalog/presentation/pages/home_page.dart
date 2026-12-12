@@ -1,0 +1,200 @@
+import 'package:boson/core/theme/boson_spacing.dart';
+import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/features/catalog/domain/entities/category.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
+import 'package:boson/features/catalog/presentation/bloc/product_list_event.dart';
+import 'package:boson/features/catalog/presentation/bloc/product_list_state.dart';
+import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
+import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
+import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dart';
+import 'package:boson/features/catalog/presentation/widgets/category_card.dart';
+import 'package:boson/features/catalog/presentation/widgets/product_grid.dart';
+import 'package:boson/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+/// Home. The search bar is visible and does not open the placeholder tab.
+class HomePage extends StatelessWidget {
+  /// Creates the home screen.
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: BlocBuilder<HomeProductListBloc, ProductListState>(
+          builder: (context, state) {
+            return switch (state) {
+              ProductListLoaded(:final categorySlug)
+                  when categorySlug == null =>
+                _HomeContent(
+                  categories: state.categories,
+                  products: state.products,
+                ),
+              ProductListEmpty(:final categorySlug) when categorySlug == null =>
+                _HomeContent(categories: state.categories, products: const []),
+              ProductListFailure(:final categorySlug)
+                  when categorySlug == null =>
+                CatalogFeedback(
+                  title: AppLocalizations.of(context).catalogLoadFailed,
+                  icon: Icons.error_outline,
+                  actionLabel: AppLocalizations.of(context).retry,
+                  onAction: () {
+                    context.read<HomeProductListBloc>().add(
+                      const ProductListRetried(),
+                    );
+                  },
+                ),
+              _ => const CatalogListSkeleton(showsCategories: true),
+            };
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeContent extends StatelessWidget {
+  const _HomeContent({required this.categories, required this.products});
+
+  final List<Category> categories;
+  final List<ProductListing> products;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final type = BosonTypeScale.of(context);
+    final wordmark = type.titleLg.copyWith(
+      letterSpacing: (type.titleLg.fontSize ?? 0) * 0.06,
+      color: scheme.primary,
+    );
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              BosonSpacing.pageMargin,
+              BosonSpacing.lg,
+              BosonSpacing.pageMargin,
+              BosonSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.appTitle, style: wordmark),
+                const SizedBox(height: BosonSpacing.lg),
+                const _SearchEntry(),
+                if (categories.isNotEmpty) ...[
+                  const SizedBox(height: BosonSpacing.xl),
+                  Text(
+                    l10n.shopByCategory,
+                    style: type.headlineSm.copyWith(color: scheme.onSurface),
+                  ),
+                  const SizedBox(height: BosonSpacing.md),
+                  _CategoryRow(categories: categories),
+                ],
+                const SizedBox(height: BosonSpacing.xl),
+                Text(
+                  l10n.newestProducts,
+                  style: type.headlineSm.copyWith(color: scheme.onSurface),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (products.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: CatalogFeedback(title: l10n.noProducts),
+          )
+        else
+          ProductGrid(
+            products: products,
+            imageUrlFor: context.read<CatalogImageUrls>().urlFor,
+            onOpen: (id) => context.push('/product/$id'),
+          ),
+      ],
+    );
+  }
+}
+
+class _SearchEntry extends StatelessWidget {
+  const _SearchEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final type = BosonTypeScale.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(BosonRadii.full),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: BosonSpacing.touchTarget),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: BosonSpacing.md,
+            vertical: BosonSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              ExcludeSemantics(
+                child: Icon(Icons.search, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: BosonSpacing.sm),
+              Expanded(
+                child: Text(
+                  AppLocalizations.of(context).searchCatalogHint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({required this.categories});
+
+  final List<Category> categories;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const columns = 3;
+        const gap = BosonSpacing.md;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final category in categories)
+              SizedBox(
+                width: width,
+                child: CategoryCard(
+                  category: category,
+                  onOpen: () {
+                    context.go(
+                      '/category/${Uri.encodeComponent(category.slug)}',
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

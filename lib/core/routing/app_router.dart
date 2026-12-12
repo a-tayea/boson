@@ -1,7 +1,5 @@
-import 'package:boson/core/error/result.dart';
 import 'package:boson/core/routing/app_shell.dart';
 import 'package:boson/core/routing/auth_redirect.dart';
-import 'package:boson/core/routing/foundation_page.dart';
 import 'package:boson/core/routing/placeholder_page.dart';
 import 'package:boson/core/routing/profile_placeholder_page.dart';
 import 'package:boson/core/routing/splash_page.dart';
@@ -11,18 +9,25 @@ import 'package:boson/features/auth/presentation/pages/login_page.dart';
 import 'package:boson/features/auth/presentation/pages/new_password_page.dart';
 import 'package:boson/features/auth/presentation/pages/register_page.dart';
 import 'package:boson/features/auth/presentation/pages/reset_password_page.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:boson/features/catalog/presentation/catalog_list_sync.dart';
+import 'package:boson/features/catalog/presentation/pages/category_page.dart';
+import 'package:boson/features/catalog/presentation/pages/home_page.dart';
+import 'package:boson/features/catalog/presentation/pages/product_details_page.dart';
+import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// Shell, splash, and the milestone 2 guards.
+/// Shell, splash, catalog, and the auth guards.
 ///
 /// [readAuthState] is read from the redirect. Sign-out runs only from the
 /// new-password route's `onExit`, and only while the state is still recovery.
 /// System Back on that root route is forwarded into the same callback.
 /// The redirect itself never dispatches.
 GoRouter buildAppRouter({
-  required Future<Result<void>> Function() checkHealth,
   required Listenable refreshListenable,
   required AuthState Function() readAuthState,
   required void Function() requestSignOut,
@@ -90,17 +95,38 @@ GoRouter buildAppRouter({
         builder: (context, state) =>
             PlaceholderPage(title: AppLocalizations.of(context).appTitle),
       ),
+      GoRoute(
+        path: '/product/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return BlocProvider(
+            create: (context) => ProductDetailsCubit(
+              GetProductDetails(context.read<CatalogRepository>()),
+              productId: id,
+            ),
+            child: const ProductDetailsPage(),
+          );
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return AppShell(navigationShell: navigationShell);
+          return CatalogListSync(
+            key: const ValueKey('catalog-list-sync'),
+            child: AppShell(navigationShell: navigationShell),
+          );
         },
         branches: [
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/',
-                builder: (context, state) =>
-                    FoundationPage(checkHealth: checkHealth),
+                builder: (context, state) => const HomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'category/:slug',
+                    builder: (context, state) => const CategoryPage(),
+                  ),
+                ],
               ),
             ],
           ),

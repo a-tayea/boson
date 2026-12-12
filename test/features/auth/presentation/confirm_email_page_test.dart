@@ -55,7 +55,6 @@ void main() {
     );
     refresh = AuthRouterRefresh(bloc.stream);
     router = buildAppRouter(
-      checkHealth: () async => const Ok<void>(null),
       refreshListenable: refresh,
       readAuthState: () => bloc.state,
       requestSignOut: () => bloc.add(const SignOutRequested()),
