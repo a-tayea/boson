@@ -7,7 +7,9 @@ import 'package:boson/features/catalog/data/repositories/supabase_catalog_reposi
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
+import 'package:boson/features/catalog/domain/product_list_sort.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -81,8 +83,49 @@ void main() {
       expect(source.categoryId, _phonesId);
       expect(source.limit, 8);
       expect(source.offset, 8);
+      expect(source.namePattern, isNull);
+      expect(source.inStockOnly, isFalse);
+      expect(source.sort, ProductListSort.newest);
       expect(result, isA<Ok<List<ProductListing>>>());
       expect((result as Ok<List<ProductListing>>).value.single.name, 'Nokia');
+    });
+
+    test('forwards search, price, availability, and sort', () async {
+      const tabletsId = 'a1000000-0000-4000-8000-000000000002';
+
+      await repository.getProducts(
+        ProductListQuery(
+          namePattern: '%100\\%%',
+          sort: ProductListSort.priceDescending,
+          filters: CatalogFilters(
+            categoryId: tabletsId,
+            minPricePiasters: 100000,
+            maxPricePiasters: 500000,
+            inStockOnly: true,
+          ),
+          limit: 9,
+        ),
+      );
+
+      expect(source.categoryId, tabletsId);
+      expect(source.namePattern, '%100\\%%');
+      expect(source.minPricePiasters, 100000);
+      expect(source.maxPricePiasters, 500000);
+      expect(source.inStockOnly, isTrue);
+      expect(source.sort, ProductListSort.priceDescending);
+    });
+
+    test('a route category wins over the filter category', () async {
+      const tabletsId = 'a1000000-0000-4000-8000-000000000002';
+
+      await repository.getProducts(
+        ProductListQuery(
+          categoryId: _phonesId,
+          filters: CatalogFilters(categoryId: tabletsId),
+        ),
+      );
+
+      expect(source.categoryId, _phonesId);
     });
 
     test('asks for the whole result when limit is null', () async {
@@ -201,6 +244,11 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   Map<String, dynamic>? product;
   Object? error;
   String? categoryId;
+  String? namePattern;
+  int? minPricePiasters;
+  int? maxPricePiasters;
+  bool inStockOnly = false;
+  ProductListSort sort = ProductListSort.newest;
   int? limit;
   int? offset;
   String? productId;
@@ -215,11 +263,21 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   @override
   Future<List<Map<String, dynamic>>> fetchListings({
     String? categoryId,
+    String? namePattern,
+    int? minPricePiasters,
+    int? maxPricePiasters,
+    bool inStockOnly = false,
+    ProductListSort sort = ProductListSort.newest,
     int? limit,
     required int offset,
   }) {
     _throwIfNeeded();
     this.categoryId = categoryId;
+    this.namePattern = namePattern;
+    this.minPricePiasters = minPricePiasters;
+    this.maxPricePiasters = maxPricePiasters;
+    this.inStockOnly = inStockOnly;
+    this.sort = sort;
     this.limit = limit;
     this.offset = offset;
     return Future<List<Map<String, dynamic>>>.value(listings);

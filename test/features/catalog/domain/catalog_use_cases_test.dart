@@ -25,17 +25,45 @@ void main() {
   });
 
   group('GetProducts', () {
-    test('forwards the query', () async {
+    test('a blank search keeps the query and sends no name pattern', () async {
       final repository = _FakeCatalogRepository(productsResult: listings);
       final query = ProductListQuery(
         categoryId: 'a1000000-0000-4000-8000-000000000001',
         limit: 8,
+        searchText: '  ',
       );
 
       final actual = await GetProducts(repository).call(query);
 
       expect(actual, same(listings));
-      expect(repository.query, same(query));
+      expect(repository.query, isNot(same(query)));
+      expect(
+        repository.query,
+        ProductListQuery(
+          categoryId: 'a1000000-0000-4000-8000-000000000001',
+          limit: 8,
+        ),
+      );
+      expect(repository.query?.namePattern, isNull);
+    });
+
+    test('one character does not send a name pattern', () async {
+      final repository = _FakeCatalogRepository(productsResult: listings);
+
+      await GetProducts(repository).call(ProductListQuery(searchText: ' a '));
+
+      expect(repository.query?.searchText, 'a');
+      expect(repository.query?.namePattern, isNull);
+    });
+
+    test('two characters send an escaped contains pattern', () async {
+      final repository = _FakeCatalogRepository(productsResult: listings);
+
+      await GetProducts(repository)
+          .call(ProductListQuery(searchText: ' 100%_a\\ '));
+
+      expect(repository.query?.searchText, '100%_a\\');
+      expect(repository.query?.namePattern, '%100\\%\\_a\\\\%');
     });
   });
 

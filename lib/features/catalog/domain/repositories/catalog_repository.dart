@@ -13,10 +13,11 @@ abstract interface class CatalogRepository {
   /// Categories in insert order (`created_at`, then `id`).
   Future<Result<List<Category>>> getCategories();
 
-  /// Newest-first listings for [query].
+  /// Listings for [query].
   ///
   /// Reads `product_listing` only. A category id that matches nothing is an
-  /// empty list.
+  /// empty list. [ProductListQuery.namePattern] is applied as given; this
+  /// method does not trim or escape the search text.
   Future<Result<List<ProductListing>>> getProducts(ProductListQuery query);
 
   /// One active product and its active variants.

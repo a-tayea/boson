@@ -2,6 +2,7 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/ilike_pattern.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 
@@ -18,20 +19,33 @@ final class GetCategories {
   Future<Result<List<Category>>> call() => _repository.getCategories();
 }
 
-/// Loads a newest-first product listing.
+/// Loads one page of the product listing.
 ///
-/// Forwards [query]. Search trimming belongs in this use case, so a widget
-/// cannot skip the two-character rule. That rule arrives with search, when
-/// [query] grows a search string.
+/// Trims [ProductListQuery.searchText] and applies the two-character rule
+/// here, so a widget cannot skip it. Shorter text still loads the list and
+/// sends no name pattern. Two or more characters send a contains pattern
+/// with `\`, `%`, and `_` escaped.
 final class GetProducts {
   /// Creates a use case that calls [repository].
   const GetProducts(this._repository);
 
   final CatalogRepository _repository;
 
-  /// Returns the repository result for [query].
+  /// Returns the repository result for [query] after search normalization.
   Future<Result<List<ProductListing>>> call(ProductListQuery query) {
-    return _repository.getProducts(query);
+    final trimmed = query.searchText.trim();
+    final namePattern = trimmed.length < 2 ? null : '%${escapeIlike(trimmed)}%';
+    return _repository.getProducts(
+      ProductListQuery(
+        categoryId: query.categoryId,
+        limit: query.limit,
+        offset: query.offset,
+        searchText: trimmed,
+        namePattern: namePattern,
+        filters: query.filters,
+        sort: query.sort,
+      ),
+    );
   }
 }
 

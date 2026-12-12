@@ -29,8 +29,15 @@ final class SupabaseCatalogRepository implements CatalogRepository {
   @override
   Future<Result<List<ProductListing>>> getProducts(ProductListQuery query) {
     return _run(() async {
+      // The route category wins. Search stores its category on the filters
+      // and leaves the route id null.
       final rows = await _dataSource.fetchListings(
-        categoryId: query.categoryId,
+        categoryId: query.categoryId ?? query.filters.categoryId,
+        namePattern: query.namePattern,
+        minPricePiasters: query.filters.minPricePiasters,
+        maxPricePiasters: query.filters.maxPricePiasters,
+        inStockOnly: query.filters.inStockOnly,
+        sort: query.sort,
         limit: query.limit,
         offset: query.offset,
       );

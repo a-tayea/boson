@@ -1,4 +1,5 @@
 import 'package:boson/features/catalog/data/datasources/catalog_remote_data_source.dart';
+import 'package:boson/features/catalog/domain/product_list_sort.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Reads the catalog through PostgREST.
@@ -33,22 +34,50 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
   @override
   Future<List<Map<String, dynamic>>> fetchListings({
     String? categoryId,
+    String? namePattern,
+    int? minPricePiasters,
+    int? maxPricePiasters,
+    bool inStockOnly = false,
+    ProductListSort sort = ProductListSort.newest,
     int? limit,
     required int offset,
   }) {
-    // `eq` stays before `order`. After `order` the builder is a transform
+    // Filters stay before `order`. After `order` the builder is a transform
     // builder and no longer has `eq`.
-    final selected = _client.from('product_listing').select(_listingColumns);
-    final filtered = categoryId == null
-        ? selected
-        : selected.eq('category_id', categoryId);
-    var page = filtered
-        .order('created_at', ascending: false)
-        .order('id', ascending: true);
-    if (limit != null) {
-      page = page.range(offset, offset + limit - 1);
+    var filtered = _client.from('product_listing').select(_listingColumns);
+    if (categoryId != null) {
+      filtered = filtered.eq('category_id', categoryId);
     }
-    return page;
+    if (namePattern != null) {
+      filtered = filtered.ilike('name', namePattern);
+    }
+    if (minPricePiasters != null) {
+      filtered = filtered.gte('min_price_piasters', minPricePiasters);
+    }
+    if (maxPricePiasters != null) {
+      filtered = filtered.lte('min_price_piasters', maxPricePiasters);
+    }
+    if (inStockOnly) {
+      filtered = filtered.eq('in_stock', true);
+    }
+    final ordered = switch (sort) {
+      ProductListSort.newest =>
+        filtered
+            .order('created_at', ascending: false)
+            .order('id', ascending: true),
+      ProductListSort.priceAscending =>
+        filtered
+            .order('min_price_piasters', ascending: true)
+            .order('id', ascending: true),
+      ProductListSort.priceDescending =>
+        filtered
+            .order('min_price_piasters', ascending: false)
+            .order('id', ascending: true),
+    };
+    if (limit == null) {
+      return ordered;
+    }
+    return ordered.range(offset, offset + limit - 1);
   }
 
   @override

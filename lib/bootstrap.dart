@@ -19,6 +19,7 @@ import 'package:boson/features/catalog/data/repositories/supabase_catalog_reposi
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
+import 'package:boson/features/catalog/presentation/bloc/search_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -65,9 +66,15 @@ Future<void> bootstrap() async {
   final catalogRepository = SupabaseCatalogRepository(
     SupabaseCatalogDataSource(client),
   );
+  final getCategories = GetCategories(catalogRepository);
+  final getProducts = GetProducts(catalogRepository);
   final homeProductListBloc = HomeProductListBloc(
-    getCategories: GetCategories(catalogRepository),
-    getProducts: GetProducts(catalogRepository),
+    getCategories: getCategories,
+    getProducts: getProducts,
+  );
+  final searchProductListBloc = SearchProductListBloc(
+    getCategories: getCategories,
+    getProducts: getProducts,
   );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
@@ -106,9 +113,13 @@ Future<void> bootstrap() async {
               value: CatalogImageUrls(env.supabaseUrl),
               child: BlocProvider<HomeProductListBloc>.value(
                 value: homeProductListBloc,
-                // The catalog list is not user-scoped, so it stays across
-                // sign-out. Cart, wishlist, orders, and profile reset here.
-                child: BosonApp(router: router, onSignedOut: () {}),
+                child: BlocProvider<SearchProductListBloc>.value(
+                  value: searchProductListBloc,
+                  // The catalog lists are not user-scoped, so they stay
+                  // across sign-out. Cart, wishlist, orders, and profile
+                  // reset here. Search stays idle until its screen loads.
+                  child: BosonApp(router: router, onSignedOut: () {}),
+                ),
               ),
             ),
           ),
