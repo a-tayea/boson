@@ -15,6 +15,7 @@ import 'package:boson/features/catalog/presentation/catalog_list_sync.dart';
 import 'package:boson/features/catalog/presentation/pages/category_page.dart';
 import 'package:boson/features/catalog/presentation/pages/home_page.dart';
 import 'package:boson/features/catalog/presentation/pages/product_details_page.dart';
+import 'package:boson/features/catalog/presentation/pages/search_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -134,9 +135,7 @@ GoRouter buildAppRouter({
             routes: [
               GoRoute(
                 path: '/search',
-                builder: (context, state) => PlaceholderPage(
-                  title: AppLocalizations.of(context).tabSearch,
-                ),
+                builder: (context, state) => const SearchPage(),
               ),
             ],
           ),

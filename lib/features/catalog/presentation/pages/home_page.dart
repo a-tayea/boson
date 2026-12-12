@@ -1,12 +1,13 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
-import 'package:boson/features/catalog/domain/entities/product_listing.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/bloc/product_list_event.dart';
 import 'package:boson/features/catalog/presentation/bloc/product_list_state.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
+import 'package:boson/features/catalog/presentation/catalog_list_body.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
+import 'package:boson/features/catalog/presentation/widgets/catalog_paged_view.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dart';
 import 'package:boson/features/catalog/presentation/widgets/category_card.dart';
 import 'package:boson/features/catalog/presentation/widgets/product_grid.dart';
@@ -15,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// Home. The search bar is visible and does not open the placeholder tab.
+/// Home. The search bar opens the Search tab.
 class HomePage extends StatelessWidget {
   /// Creates the home screen.
   const HomePage({super.key});
@@ -27,29 +28,23 @@ class HomePage extends StatelessWidget {
         bottom: false,
         child: BlocBuilder<HomeProductListBloc, ProductListState>(
           builder: (context, state) {
-            return switch (state) {
-              ProductListLoaded(:final categorySlug)
-                  when categorySlug == null =>
-                _HomeContent(
-                  categories: state.categories,
-                  products: state.products,
-                ),
-              ProductListEmpty(:final categorySlug) when categorySlug == null =>
-                _HomeContent(categories: state.categories, products: const []),
-              ProductListFailure(:final categorySlug)
-                  when categorySlug == null =>
-                CatalogFeedback(
-                  title: AppLocalizations.of(context).catalogLoadFailed,
-                  icon: Icons.error_outline,
-                  actionLabel: AppLocalizations.of(context).retry,
-                  onAction: () {
-                    context.read<HomeProductListBloc>().add(
-                      const ProductListRetried(),
-                    );
-                  },
-                ),
-              _ => const CatalogListSkeleton(showsCategories: true),
-            };
+            final body = catalogListBody(state);
+            if (state is ProductListFailure && state.categorySlug == null) {
+              return CatalogFeedback(
+                title: AppLocalizations.of(context).catalogLoadFailed,
+                icon: Icons.error_outline,
+                actionLabel: AppLocalizations.of(context).retry,
+                onAction: () {
+                  context.read<HomeProductListBloc>().add(
+                    const ProductListRetried(),
+                  );
+                },
+              );
+            }
+            if (body != null && body.categorySlug == null) {
+              return _HomeContent(body: body);
+            }
+            return const CatalogListSkeleton(showsCategories: true);
           },
         ),
       ),
@@ -58,21 +53,33 @@ class HomePage extends StatelessWidget {
 }
 
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.categories, required this.products});
+  const _HomeContent({required this.body});
 
-  final List<Category> categories;
-  final List<ProductListing> products;
+  final CatalogListBody body;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
+    final categories = body.categories;
+    final products = body.products;
     final wordmark = type.titleLg.copyWith(
       letterSpacing: (type.titleLg.fontSize ?? 0) * 0.06,
       color: scheme.primary,
     );
-    return CustomScrollView(
+    return CatalogPagedView(
+      itemCount: products.length,
+      generation: body.generation,
+      hasMore: body.hasMore,
+      canRequest: body.canRequest,
+      footer: body.footer,
+      onLoadMore: () {
+        context.read<HomeProductListBloc>().add(const ProductListLoadMore());
+      },
+      onRetry: () {
+        context.read<HomeProductListBloc>().add(const ProductListRetried());
+      },
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
@@ -129,34 +136,44 @@ class _SearchEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(BosonRadii.full),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: BosonSpacing.touchTarget),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.md,
-            vertical: BosonSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(Icons.search, color: scheme.onSurfaceVariant),
+    final hint = AppLocalizations.of(context).searchCatalogHint;
+    return Semantics(
+      button: true,
+      label: hint,
+      child: ExcludeSemantics(
+        child: Material(
+          color: scheme.surfaceContainer,
+          shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => context.go('/search'),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: BosonSpacing.touchTarget,
               ),
-              const SizedBox(width: BosonSpacing.sm),
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context).searchCatalogHint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: BosonSpacing.md,
+                  vertical: BosonSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.search, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: BosonSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.bodyMd.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
