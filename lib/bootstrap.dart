@@ -15,11 +15,16 @@ import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
+import 'package:boson/features/catalog/data/datasources/supabase_catalog_data_source.dart';
+import 'package:boson/features/catalog/data/repositories/supabase_catalog_repository.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Builds the Supabase client, the auth repository, and starts the app.
+/// Builds the Supabase client, the repositories, and starts the app.
 ///
 /// Missing defines throw before initialization. That is a bad build, so it is
 /// not turned into an ordinary failure. Supabase is initialized once, with
@@ -62,6 +67,13 @@ Future<void> bootstrap() async {
     SupabaseAuthDataSource(client.auth),
     recoveryAttempts,
   );
+  final catalogRepository = SupabaseCatalogRepository(
+    SupabaseCatalogDataSource(client),
+  );
+  final homeProductListBloc = HomeProductListBloc(
+    getCategories: GetCategories(catalogRepository),
+    getProducts: GetProducts(catalogRepository),
+  );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
     signUp: SignUp(authRepository),
@@ -94,8 +106,15 @@ Future<void> bootstrap() async {
         value: authBloc,
         child: RepositoryProvider<SupabaseClient>.value(
           value: client,
-          // No user-scoped blocs exist yet. Later milestones reset them here.
-          child: BosonApp(router: router, onSignedOut: () {}),
+          child: RepositoryProvider<CatalogRepository>.value(
+            value: catalogRepository,
+            child: BlocProvider<HomeProductListBloc>.value(
+              value: homeProductListBloc,
+              // The catalog list is not user-scoped, so it stays across
+              // sign-out. Cart, wishlist, orders, and profile reset here.
+              child: BosonApp(router: router, onSignedOut: () {}),
+            ),
+          ),
         ),
       ),
     ),
