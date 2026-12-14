@@ -68,3 +68,6 @@ supabase/.env.*
 *.keystore
 key.properties
 **/key.properties
+
+# Local editor files.
+.cursor/
