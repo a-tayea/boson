@@ -1,0 +1,63 @@
+import 'package:boson/core/error/result.dart';
+import 'package:boson/features/catalog/domain/entities/category.dart';
+import 'package:boson/features/catalog/domain/entities/product.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/ilike_pattern.dart';
+import 'package:boson/features/catalog/domain/product_list_query.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+
+/// Loads categories in insert order.
+///
+/// Forwards to [CatalogRepository]. The bloc calls this instead of Supabase.
+final class GetCategories {
+  /// Creates a use case that calls [repository].
+  const GetCategories(this._repository);
+
+  final CatalogRepository _repository;
+
+  /// Returns the repository result.
+  Future<Result<List<Category>>> call() => _repository.getCategories();
+}
+
+/// Loads one page of the product listing.
+///
+/// Trims [ProductListQuery.searchText] and applies the two-character rule
+/// here, so a widget cannot skip it. Shorter text still loads the list and
+/// sends no name pattern. Two or more characters send a contains pattern
+/// with `\`, `%`, and `_` escaped.
+final class GetProducts {
+  /// Creates a use case that calls [repository].
+  const GetProducts(this._repository);
+
+  final CatalogRepository _repository;
+
+  /// Returns the repository result for [query] after search normalization.
+  Future<Result<List<ProductListing>>> call(ProductListQuery query) {
+    final trimmed = query.searchText.trim();
+    final namePattern = trimmed.length < 2 ? null : '%${escapeIlike(trimmed)}%';
+    return _repository.getProducts(
+      ProductListQuery(
+        categoryId: query.categoryId,
+        limit: query.limit,
+        offset: query.offset,
+        searchText: trimmed,
+        namePattern: namePattern,
+        filters: query.filters,
+        sort: query.sort,
+      ),
+    );
+  }
+}
+
+/// Loads one product and its active variants.
+///
+/// Forwards to [CatalogRepository].
+final class GetProductDetails {
+  /// Creates a use case that calls [repository].
+  const GetProductDetails(this._repository);
+
+  final CatalogRepository _repository;
+
+  /// Returns the repository result for [id].
+  Future<Result<Product>> call(String id) => _repository.getProductDetails(id);
+}
