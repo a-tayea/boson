@@ -177,6 +177,7 @@ void main() {
       '/splash',
       '/login',
       '/missing',
+      '/search',
       '/category/phones',
       '/product/abc',
     ]) {

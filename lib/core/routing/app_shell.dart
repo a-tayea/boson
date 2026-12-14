@@ -2,7 +2,7 @@ import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The five tabs. Catalog, search, cart, and orders are not implemented here.
+/// The five tabs. Cart, orders, and profile are still placeholders.
 class AppShell extends StatelessWidget {
   /// Creates the shell around [navigationShell].
   const AppShell({required this.navigationShell, super.key});

@@ -36,9 +36,10 @@ final class ProductListRetried extends ProductListEvent {
 
 /// Commits a new search string.
 ///
-/// The handler captures the generation when this event is delivered, then
-/// waits 350ms when the trimmed text has two or more characters. A later
-/// replacement moves the generation and that wait does not load.
+/// The trimmed text is stored when this event is delivered. The handler then
+/// waits 350ms when that text has two or more characters before its own
+/// reload. A later replacement moves the generation and skips that reload.
+/// The replacement loads the text stored here.
 final class ProductListSearchChanged extends ProductListEvent {
   /// Creates a search for [query].
   const ProductListSearchChanged(this.query, {this.seenGeneration});

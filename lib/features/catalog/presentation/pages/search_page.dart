@@ -37,7 +37,6 @@ class _SearchPageState extends State<SearchPage> {
   final _query = TextEditingController();
   var _sort = ProductListSort.newest;
   var _filters = CatalogFilters.empty;
-  var _searchQuery = '';
   List<Category> _categories = const [];
 
   @override
@@ -66,7 +65,6 @@ class _SearchPageState extends State<SearchPage> {
     }
     _sort = body.sort;
     _filters = body.filters;
-    _searchQuery = body.searchQuery;
     _categories = body.categories;
   }
 
@@ -82,7 +80,7 @@ class _SearchPageState extends State<SearchPage> {
       applied: _filters,
       categories: _categories,
       includeCategory: true,
-      searchText: _searchQuery,
+      searchText: _query.text,
       lockedCategoryId: null,
       onApply: (filters) {
         if (!mounted) {

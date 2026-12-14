@@ -402,9 +402,12 @@ void main() {
           .captured
           .cast<ProductListQuery>();
       expect(queries, hasLength(1));
-      expect(queries.single.namePattern, isNull);
+      expect(queries.single.searchText, 'ga');
+      expect(queries.single.namePattern, '%ga%');
+      expect(queries.single.offset, 0);
+      expect(queries.single.filters.inStockOnly, isTrue);
       final state = bloc.state as ProductListLoaded;
-      expect(state.searchQuery, isEmpty);
+      expect(state.searchQuery, 'ga');
       expect(state.filters.inStockOnly, isTrue);
       _finish(bloc, async);
     });
@@ -429,15 +432,53 @@ void main() {
             .captured
             .cast<ProductListQuery>();
         expect(queries, hasLength(1));
-        expect(queries.single.namePattern, isNull);
+        expect(queries.single.searchText, 'ga');
+        expect(queries.single.namePattern, '%ga%');
+        expect(queries.single.offset, 0);
         expect(queries.single.sort, ProductListSort.priceAscending);
         final state = bloc.state as ProductListLoaded;
-        expect(state.searchQuery, isEmpty);
+        expect(state.searchQuery, 'ga');
         expect(state.sort, ProductListSort.priceAscending);
         _finish(bloc, async);
       });
     },
   );
+
+  test('clear filters during the search wait keeps the pending query', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = buildBloc();
+
+      bloc.add(const ProductListSortChanged(ProductListSort.priceDescending));
+      _settle(async);
+      bloc.add(ProductListFiltersChanged(CatalogFilters(inStockOnly: true)));
+      _settle(async);
+      clearInteractions(repository);
+
+      bloc.add(const ProductListSearchChanged('ga'));
+      async.elapse(const Duration(milliseconds: 100));
+      bloc.add(const ProductListFiltersCleared());
+      _settle(async);
+      async.elapse(catalogSearchDebounce);
+      _settle(async);
+
+      final queries = verify(() => repository.getProducts(captureAny()))
+          .captured
+          .cast<ProductListQuery>();
+      expect(queries, hasLength(1));
+      expect(queries.single.searchText, 'ga');
+      expect(queries.single.namePattern, '%ga%');
+      expect(queries.single.offset, 0);
+      expect(queries.single.filters, CatalogFilters.empty);
+      expect(queries.single.sort, ProductListSort.priceDescending);
+      final state = bloc.state as ProductListLoaded;
+      expect(state.searchQuery, 'ga');
+      expect(state.filters, CatalogFilters.empty);
+      expect(state.sort, ProductListSort.priceDescending);
+      _finish(bloc, async);
+    });
+  });
 
   test('a home request during the search wait clears the query', () {
     fakeAsync((async) {

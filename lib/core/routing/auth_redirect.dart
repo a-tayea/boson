@@ -43,7 +43,7 @@ const _protectedPaths = <String>{
 };
 
 /// Paths a signed-in user may be sent back to. Anything else is dropped.
-const _safeReturnPaths = <String>{_homePath, _searchPath, ..._protectedPaths};
+const _safeReturnPaths = <String>{_homePath, ..._protectedPaths};
 
 /// `/category/<slug>` and `/product/<id>` are public catalog routes.
 ///

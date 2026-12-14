@@ -15,11 +15,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Rows kept from one fetch. The read asks for one more row than this.
 const catalogPageSize = 8;
 
-/// How long a search of two or more characters waits.
+/// How long a search of two or more characters waits before its own reload.
 ///
-/// Shorter text does not wait. A newer search cancels this wait. A filter,
-/// sort, clear, or category request makes the wait stale by moving the
-/// generation, and the search then does not run.
+/// The trimmed text is stored when the event is delivered. Shorter text does
+/// not wait. A newer search cancels this wait. A filter, sort, clear, or
+/// category request moves the generation and skips this reload. That request
+/// loads the text already stored.
 const catalogSearchDebounce = Duration(milliseconds: 350);
 
 /// Search, filters, sort, and paging for one catalog list.
@@ -141,6 +142,10 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   ) async {
     _releaseSearchWait();
     final trimmed = event.query.trim();
+    // Store before the wait. A filter, sort, or clear during the wait loads
+    // this text instead of the previous query. The wait still gates this
+    // handler's own reload.
+    _searchQuery = trimmed;
     final seen = event.seenGeneration ?? _generation;
     if (trimmed.length >= 2) {
       final gate = Completer<void>();
@@ -163,7 +168,6 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     if (emit.isDone || seen != _generation) {
       return;
     }
-    _searchQuery = trimmed;
     await _loadReplacing(emit);
   }
 
