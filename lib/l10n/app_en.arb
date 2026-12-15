@@ -4,14 +4,6 @@
   "@appTitle": {
     "description": "Application title shown on the placeholder."
   },
-  "connectionLoading": "Checking the connection",
-  "@connectionLoading": {
-    "description": "Shown while the foundation page checks the server connection."
-  },
-  "connectionFailure": "Could not reach the server",
-  "@connectionFailure": {
-    "description": "Shown when the foundation page cannot reach the server."
-  },
   "retry": "Retry",
   "@retry": {
     "description": "Action that runs the connection check again."
@@ -231,5 +223,167 @@
   "passwordNotAccepted": "That password was not accepted. Choose a different one.",
   "@passwordNotAccepted": {
     "description": "Shown when the recovery session is still valid but the new password was rejected."
+  },
+  "searchCatalogHint": "Search phones, tablets, appliances…",
+  "@searchCatalogHint": {
+    "description": "Hint on the home search bar and the search field. The home bar opens Search."
+  },
+  "shopByCategory": "Shop by category",
+  "@shopByCategory": {
+    "description": "Heading above the category cards on Home."
+  },
+  "newestProducts": "Newest products",
+  "@newestProducts": {
+    "description": "Heading above the newest-first product grid. The grid is the whole catalog."
+  },
+  "productCount": "{count, plural, =1{1 product} other{{count} products}}",
+  "@productCount": {
+    "description": "How many products the current category is showing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inStock": "In stock",
+  "@inStock": {
+    "description": "Stock badge when any active variant has units."
+  },
+  "outOfStock": "Out of stock",
+  "@outOfStock": {
+    "description": "Stock badge when no active variant has units."
+  },
+  "noRatingsYet": "No ratings yet",
+  "@noRatingsYet": {
+    "description": "Shown when a product has a rating count of zero."
+  },
+  "ratingSemantics": "Rated {average} from {count, plural, =1{1 rating} other{{count} ratings}}",
+  "@ratingSemantics": {
+    "description": "Screen-reader label for a product that has ratings.",
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "description": "Description",
+  "@description": {
+    "description": "Heading above a product description."
+  },
+  "specifications": "Specifications",
+  "@specifications": {
+    "description": "Heading above a product's specification rows."
+  },
+  "catalogLoadFailed": "Could not load the catalog",
+  "@catalogLoadFailed": {
+    "description": "Shown when the product list fails to load."
+  },
+  "productLoadFailed": "Could not load this product",
+  "@productLoadFailed": {
+    "description": "Shown when product details fail to load."
+  },
+  "productNotFound": "This product is unavailable",
+  "@productNotFound": {
+    "description": "Shown when a product id is missing or inactive."
+  },
+  "categoryNotFound": "This category is not available",
+  "@categoryNotFound": {
+    "description": "Shown when a category slug matches no category."
+  },
+  "noProducts": "No products available",
+  "@noProducts": {
+    "description": "Shown when a catalog list has no products."
+  },
+  "filters": "Filters",
+  "@filters": {
+    "description": "Button and sheet title for catalog filters."
+  },
+  "clearFilters": "Clear filters",
+  "@clearFilters": {
+    "description": "Clears category, price, and availability. Does not clear the search text or the sort."
+  },
+  "apply": "Apply",
+  "@apply": {
+    "description": "Applies the filter sheet draft."
+  },
+  "closeFilters": "Close filters",
+  "@closeFilters": {
+    "description": "Closes the filter sheet without applying the draft."
+  },
+  "sortBy": "Sort by",
+  "@sortBy": {
+    "description": "Tooltip on the sort menu."
+  },
+  "sortNewest": "Newest",
+  "@sortNewest": {
+    "description": "Sort products by newest first."
+  },
+  "sortPriceLowToHigh": "Price: low to high",
+  "@sortPriceLowToHigh": {
+    "description": "Sort products by from-price, lowest first."
+  },
+  "sortPriceHighToLow": "Price: high to low",
+  "@sortPriceHighToLow": {
+    "description": "Sort products by from-price, highest first."
+  },
+  "category": "Category",
+  "@category": {
+    "description": "Label for the single-select category filter on Search."
+  },
+  "priceRange": "Price range",
+  "@priceRange": {
+    "description": "Label for the from-price slider."
+  },
+  "priceSpanLabel": "{minimum} – {maximum}",
+  "@priceSpanLabel": {
+    "description": "Selected price range. Both values are already formatted as money.",
+    "placeholders": {
+      "minimum": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "availability": "Availability",
+  "@availability": {
+    "description": "Label above the in-stock filter."
+  },
+  "inStockOnly": "In stock only",
+  "@inStockOnly": {
+    "description": "Filter that hides out-of-stock products when it is on."
+  },
+  "appliedFilters": "{count, plural, =1{1 filter applied} other{{count} filters applied}}",
+  "@appliedFilters": {
+    "description": "Screen-reader label for the Filters button when filters are applied.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noMatchingProducts": "No matching products",
+  "@noMatchingProducts": {
+    "description": "Shown when search or filters match nothing."
+  },
+  "couldNotLoadMore": "Couldn't load more products.",
+  "@couldNotLoadMore": {
+    "description": "Shown under the list when the next page fails. The products already loaded stay."
+  },
+  "loadingMoreResults": "Loading more results",
+  "@loadingMoreResults": {
+    "description": "Screen-reader label for the load-more skeleton."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Clears the search field."
+  },
+  "priceRangeUnavailable": "Couldn't load the price range.",
+  "@priceRangeUnavailable": {
+    "description": "Shown in the filter sheet when the slider domain fails to load."
   }
 }

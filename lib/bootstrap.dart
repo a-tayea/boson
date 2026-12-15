@@ -5,7 +5,6 @@ import 'package:boson/core/config/app_env.dart';
 import 'package:boson/core/logging/app_logger.dart';
 import 'package:boson/core/routing/app_router.dart';
 import 'package:boson/core/routing/auth_router_refresh.dart';
-import 'package:boson/core/supabase/supabase_health.dart';
 import 'package:app_links/app_links.dart';
 import 'package:boson/features/auth/data/auth_link_exchange.dart';
 import 'package:boson/features/auth/data/datasources/supabase_auth_data_source.dart';
@@ -15,11 +14,18 @@ import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
+import 'package:boson/features/catalog/data/datasources/supabase_catalog_data_source.dart';
+import 'package:boson/features/catalog/data/repositories/supabase_catalog_repository.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
+import 'package:boson/features/catalog/presentation/bloc/search_product_list_bloc.dart';
+import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Builds the Supabase client, the auth repository, and starts the app.
+/// Builds the Supabase client, the repositories, and starts the app.
 ///
 /// Missing defines throw before initialization. That is a bad build, so it is
 /// not turned into an ordinary failure. Supabase is initialized once, with
@@ -51,16 +57,24 @@ Future<void> bootstrap() async {
     ),
   );
 
-  final healthCheck = SupabaseHealthCheck.dartIo(
-    supabaseUrl: env.supabaseUrl,
-    publishableKey: env.supabasePublishableKey,
-    logger: logger,
-  );
   final client = Supabase.instance.client;
   // Built after initialize so the in-memory session is already restored.
   final authRepository = SupabaseAuthRepository(
     SupabaseAuthDataSource(client.auth),
     recoveryAttempts,
+  );
+  final catalogRepository = SupabaseCatalogRepository(
+    SupabaseCatalogDataSource(client),
+  );
+  final getCategories = GetCategories(catalogRepository);
+  final getProducts = GetProducts(catalogRepository);
+  final homeProductListBloc = HomeProductListBloc(
+    getCategories: getCategories,
+    getProducts: getProducts,
+  );
+  final searchProductListBloc = SearchProductListBloc(
+    getCategories: getCategories,
+    getProducts: getProducts,
   );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
@@ -82,7 +96,6 @@ Future<void> bootstrap() async {
   ).start();
   final refresh = AuthRouterRefresh(authBloc.stream);
   final router = buildAppRouter(
-    checkHealth: healthCheck.check,
     refreshListenable: refresh,
     readAuthState: () => authBloc.state,
     requestSignOut: () => authBloc.add(const SignOutRequested()),
@@ -94,8 +107,22 @@ Future<void> bootstrap() async {
         value: authBloc,
         child: RepositoryProvider<SupabaseClient>.value(
           value: client,
-          // No user-scoped blocs exist yet. Later milestones reset them here.
-          child: BosonApp(router: router, onSignedOut: () {}),
+          child: RepositoryProvider<CatalogRepository>.value(
+            value: catalogRepository,
+            child: RepositoryProvider<CatalogImageUrls>.value(
+              value: CatalogImageUrls(env.supabaseUrl),
+              child: BlocProvider<HomeProductListBloc>.value(
+                value: homeProductListBloc,
+                child: BlocProvider<SearchProductListBloc>.value(
+                  value: searchProductListBloc,
+                  // The catalog lists are not user-scoped, so they stay
+                  // across sign-out. Cart, wishlist, orders, and profile
+                  // reset here. Search stays idle until its screen loads.
+                  child: BosonApp(router: router, onSignedOut: () {}),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     ),
