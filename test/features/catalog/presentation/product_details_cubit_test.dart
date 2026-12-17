@@ -4,6 +4,7 @@ import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_rating.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
@@ -39,6 +40,18 @@ void main() {
     );
     cubit = created;
     return created;
+  }
+
+  Future<void> expectNoEmission(
+    ProductDetailsCubit details,
+    void Function() select,
+  ) async {
+    final emitted = <ProductDetailsState>[];
+    final subscription = details.stream.listen(emitted.add);
+    select();
+    await pumpEventQueue();
+    await subscription.cancel();
+    expect(emitted, isEmpty);
   }
 
   test('a found product ends loaded', () async {
@@ -155,9 +168,95 @@ void main() {
     gates.single.complete(Ok(product));
     await expectLater(details.stream, emits(ProductDetailsLoaded(product)));
   });
+
+  test('the cheaper in-stock pair is selected, selectColor moves the size, '
+      'and a disabled option emits nothing', () async {
+    final midnight = _variant(
+      id: 'a',
+      color: 'Midnight',
+      storageOrSize: '8 kg',
+      pricePiasters: 50,
+      stock: 0,
+    );
+    final white = _variant(
+      id: 'b',
+      color: 'White',
+      storageOrSize: '8 kg',
+      pricePiasters: 100,
+      stock: 8,
+    );
+    final silver = _variant(
+      id: 'c',
+      color: 'Silver',
+      storageOrSize: '7 kg',
+      pricePiasters: 150,
+      stock: 7,
+    );
+    final silverLater = _variant(
+      id: 'd',
+      color: 'Silver',
+      storageOrSize: '9 kg',
+      pricePiasters: 180,
+      stock: 4,
+    );
+    final product = _product(variants: [silverLater, silver, white, midnight]);
+    when(() => repository.getProductDetails(_productId))
+        .thenAnswer((_) async => Ok(product));
+
+    final details = openCubit();
+
+    await expectLater(
+      details.stream,
+      emits(
+        ProductDetailsLoaded(
+          product,
+          selectedColor: 'White',
+          selectedStorageOrSize: '8 kg',
+        ),
+      ),
+    );
+    final opened = details.state as ProductDetailsLoaded;
+    expect(opened.selection.variant, white);
+    expect(opened.selection.color, opened.selectedColor);
+    expect(opened.selection.storageOrSize, opened.selectedStorageOrSize);
+
+    final moved = expectLater(
+      details.stream,
+      emits(
+        ProductDetailsLoaded(
+          product,
+          selectedColor: 'Silver',
+          selectedStorageOrSize: '7 kg',
+        ),
+      ),
+    );
+    details.selectColor('Silver');
+    await moved;
+    final selected = details.state as ProductDetailsLoaded;
+    expect(selected.selection.variant, silver);
+    expect(selected.selection.color, selected.selectedColor);
+    expect(selected.selection.storageOrSize, selected.selectedStorageOrSize);
+
+    await expectNoEmission(details, () => details.selectColor('Midnight'));
+
+    final laterSize = expectLater(
+      details.stream,
+      emits(
+        ProductDetailsLoaded(
+          product,
+          selectedColor: 'Silver',
+          selectedStorageOrSize: '9 kg',
+        ),
+      ),
+    );
+    details.selectSize('9 kg');
+    await laterSize;
+
+    await expectNoEmission(details, () => details.selectSize('8 kg'));
+  });
 }
 
-Product _product() {
+Product _product({List<ProductVariant> variants = const []}) {
   return Product(
     id: _productId,
     categoryId: _phonesId,
@@ -166,6 +265,25 @@ Product _product() {
     specs: null,
     rating: const ProductRating(average: null, count: 0),
     createdAt: DateTime.utc(2026, 6, 17, 17),
-    variants: const [],
+    variants: variants,
+  );
+}
+
+ProductVariant _variant({
+  required String id,
+  required String color,
+  required String storageOrSize,
+  required int pricePiasters,
+  required int stock,
+}) {
+  return ProductVariant(
+    id: id,
+    productId: _productId,
+    color: color,
+    storageOrSize: storageOrSize,
+    pricePiasters: pricePiasters,
+    stock: stock,
+    thumbnailPath: null,
+    imagePaths: const [],
   );
 }

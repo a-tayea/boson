@@ -385,5 +385,38 @@
   "priceRangeUnavailable": "Couldn't load the price range.",
   "@priceRangeUnavailable": {
     "description": "Shown in the filter sheet when the slider domain fails to load."
+  },
+  "productDetails": "Product details",
+  "@productDetails": {
+    "description": "Title of the product details screen."
+  },
+  "variantColor": "Color",
+  "@variantColor": {
+    "description": "Heading for the color chips on product details."
+  },
+  "variantStorage": "Storage",
+  "@variantStorage": {
+    "description": "Heading for the storage or size chips on product details."
+  },
+  "addToCart": "Add to cart",
+  "@addToCart": {
+    "description": "Primary action on product details. It reports the selection and does not write a cart."
+  },
+  "onlyLeft": "{count, plural, =1{Only 1 left} other{Only {count} left}}",
+  "@onlyLeft": {
+    "description": "Low-stock badge for the selected variant. Used from 1 through 5 units.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "decreaseQuantity": "Decrease quantity",
+  "@decreaseQuantity": {
+    "description": "Screen-reader label for the quantity stepper minus button."
+  },
+  "increaseQuantity": "Increase quantity",
+  "@increaseQuantity": {
+    "description": "Screen-reader label for the quantity stepper plus button."
   }
 }
