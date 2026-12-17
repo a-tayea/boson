@@ -47,7 +47,7 @@ class SignOutResetListener extends StatefulWidget {
     super.key,
   });
 
-  /// Clears user-scoped blocs. Empty until those blocs exist.
+  /// Clears user-scoped blocs.
   final VoidCallback onSignedOut;
 
   /// The app below the listener. The listener survives route changes.

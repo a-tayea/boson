@@ -1,5 +1,6 @@
 import 'package:boson/core/theme/boson_theme.dart';
 import 'package:boson/features/auth/presentation/sign_out_reset.dart';
+import 'package:boson/features/cart/presentation/cart_auth_binding.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -14,20 +15,22 @@ class BosonApp extends StatelessWidget {
   /// Created once in bootstrap and kept for the process lifetime.
   final GoRouter router;
 
-  /// Clears user-scoped blocs. Empty until those blocs exist.
+  /// Clears user-scoped blocs.
   final VoidCallback onSignedOut;
 
   @override
   Widget build(BuildContext context) {
     return SignOutResetListener(
       onSignedOut: onSignedOut,
-      child: MaterialApp.router(
-        theme: bosonTheme,
-        themeMode: ThemeMode.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-        routerConfig: router,
+      child: CartAuthBinding(
+        child: MaterialApp.router(
+          theme: bosonTheme,
+          themeMode: ThemeMode.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          routerConfig: router,
+        ),
       ),
     );
   }
