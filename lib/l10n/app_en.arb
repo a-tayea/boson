@@ -418,5 +418,89 @@
   "increaseQuantity": "Increase quantity",
   "@increaseQuantity": {
     "description": "Screen-reader label for the quantity stepper plus button."
+  },
+  "cartItemCount": "{count, plural, =0{0 items} =1{1 item} other{{count} items}}",
+  "@cartItemCount": {
+    "description": "Header count on the cart screen. The sum of displayed quantities.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartBadgeLabel": "{count, plural, =1{1 item in cart} other{{count} items in cart}}",
+  "@cartBadgeLabel": {
+    "description": "Screen-reader label for the cart tab badge. Hidden when the count is zero.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "estimatedSubtotal": "Estimated subtotal",
+  "@estimatedSubtotal": {
+    "description": "Label for the sum of displayed cart lines. Not the payable total."
+  },
+  "subtotalDisclaimer": "Estimate only. Shipping and the final payable total are calculated at checkout.",
+  "@subtotalDisclaimer": {
+    "description": "Shown under the estimated subtotal. Checkout calculates shipping and the payable total."
+  },
+  "proceedToCheckout": "Proceed to checkout",
+  "@proceedToCheckout": {
+    "description": "Opens the checkout screen. It does not place an order."
+  },
+  "cartEmptyTitle": "Your cart is empty",
+  "@cartEmptyTitle": {
+    "description": "Heading when the signed-in cart has no lines."
+  },
+  "cartEmptyBody": "Explore phones, tablets, and appliances to add items to your cart.",
+  "@cartEmptyBody": {
+    "description": "Supporting line under the empty-cart heading."
+  },
+  "continueShopping": "Continue shopping",
+  "@continueShopping": {
+    "description": "Returns to Home from an empty cart."
+  },
+  "unavailable": "Unavailable",
+  "@unavailable": {
+    "description": "Label on a cart line whose product or variant is inactive. The line has no quantity stepper."
+  },
+  "removeCartItem": "Remove {name}",
+  "@removeCartItem": {
+    "description": "Screen-reader label for removing one cart line.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityFor": "Quantity for {name}",
+  "@quantityFor": {
+    "description": "Screen-reader label for a cart line's quantity stepper.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cartLoadFailed": "Could not load your cart",
+  "@cartLoadFailed": {
+    "description": "Full-screen heading when the first cart load fails."
+  },
+  "cartChangeNotSaved": "That change could not be saved.",
+  "@cartChangeNotSaved": {
+    "description": "Banner when a cart change fails for a reason other than stock or quantity."
+  },
+  "cartStockRejected": "That change was not saved because of stock or availability.",
+  "@cartStockRejected": {
+    "description": "Banner when a cart change is rejected for stock or an unavailable item."
+  },
+  "cartQuantityRejected": "That quantity is not allowed.",
+  "@cartQuantityRejected": {
+    "description": "Banner when a cart change is rejected because the quantity is outside 1 to 10."
+  },
+  "cartRefreshFailed": "Could not refresh your cart.",
+  "@cartRefreshFailed": {
+    "description": "Banner when a failed cart change cannot be reconciled. Retry loads the cart again."
   }
 }

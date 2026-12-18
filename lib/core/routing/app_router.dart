@@ -9,6 +9,7 @@ import 'package:boson/features/auth/presentation/pages/login_page.dart';
 import 'package:boson/features/auth/presentation/pages/new_password_page.dart';
 import 'package:boson/features/auth/presentation/pages/register_page.dart';
 import 'package:boson/features/auth/presentation/pages/reset_password_page.dart';
+import 'package:boson/features/cart/presentation/pages/cart_page.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/catalog_list_sync.dart';
@@ -143,9 +144,7 @@ GoRouter buildAppRouter({
             routes: [
               GoRoute(
                 path: '/cart',
-                builder: (context, state) => PlaceholderPage(
-                  title: AppLocalizations.of(context).tabCart,
-                ),
+                builder: (context, state) => const CartPage(),
               ),
             ],
           ),

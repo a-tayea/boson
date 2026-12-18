@@ -13,6 +13,9 @@ import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/auth/presentation/sign_out_reset.dart';
+import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
+import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
@@ -30,6 +33,8 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 
+class _MockCartRepository extends Mock implements CartRepository {}
+
 class _Scope extends Cubit<int> {
   _Scope() : super(0);
 
@@ -45,6 +50,7 @@ void main() {
   late AuthBloc bloc;
   late AuthRouterRefresh refresh;
   late GoRouter router;
+  late CartBloc cartBloc;
   late _Scope scope;
 
   setUp(() {
@@ -72,6 +78,12 @@ void main() {
       watchAuthChanges: WatchAuthChanges(repository),
     );
     refresh = AuthRouterRefresh(bloc.stream);
+    final cartRepository = _MockCartRepository();
+    cartBloc = CartBloc(
+      getCart: GetCart(cartRepository),
+      setCartQuantity: SetCartQuantity(cartRepository),
+      removeCartItem: RemoveCartItem(cartRepository),
+    );
     router = buildAppRouter(
       refreshListenable: refresh,
       readAuthState: () => bloc.state,
@@ -83,6 +95,7 @@ void main() {
     router.dispose();
     refresh.dispose();
     await bloc.close();
+    await cartBloc.close();
     await changes.close();
     await scope.close();
   });
@@ -91,20 +104,24 @@ void main() {
     return tester.pumpWidget(
       RepositoryProvider<CatalogImageUrls>.value(
         value: const CatalogImageUrls('http://10.0.2.2:54321'),
-        child: BlocProvider(
-          create: (_) => HomeProductListBloc(
-            getCategories: GetCategories(const _IdleCatalog()),
-            getProducts: GetProducts(const _IdleCatalog()),
-          ),
-          child: BlocProvider.value(
-            value: bloc,
-            child: SignOutResetListener(
-              onSignedOut: scope.reset,
-              child: MaterialApp.router(
-                theme: bosonTheme,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                routerConfig: router,
+        child: BlocProvider<CartBloc>.value(
+          value: cartBloc,
+          child: BlocProvider(
+            create: (_) => HomeProductListBloc(
+              getCategories: GetCategories(const _IdleCatalog()),
+              getProducts: GetProducts(const _IdleCatalog()),
+            ),
+            child: BlocProvider.value(
+              value: bloc,
+              child: SignOutResetListener(
+                onSignedOut: scope.reset,
+                child: MaterialApp.router(
+                  theme: bosonTheme,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  routerConfig: router,
+                ),
               ),
             ),
           ),
