@@ -76,6 +76,58 @@ void main() {
     expectStay(unauthenticated, at('/missing'));
   });
 
+  test('guests on order confirmation get a return path', () {
+    const orderId = 'a6000000-0000-4000-8000-000000000001';
+    for (final path in [
+      '/order-confirmation/$orderId',
+      '/order-confirmation/not-a-uuid',
+    ]) {
+      expectGo(
+        unauthenticated,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        loading,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        failure,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectStay(authenticated, at(path));
+    }
+    expectGo(
+      authenticated,
+      Uri(
+        path: '/login',
+        queryParameters: {'redirect': '/order-confirmation/$orderId'},
+      ),
+      '/order-confirmation/$orderId',
+    );
+    expectGo(
+      authenticated,
+      Uri(
+        path: '/login',
+        queryParameters: {'redirect': '/order-confirmation/not-a-uuid'},
+      ),
+      '/order-confirmation/not-a-uuid',
+    );
+  });
+
+  test('an order details path stays public until that route exists', () {
+    const orderId = 'a6000000-0000-4000-8000-000000000001';
+    expectStay(unauthenticated, at('/orders/$orderId'));
+    expectStay(authenticated, at('/orders/$orderId'));
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: {'redirect': '/orders/$orderId'}),
+      '/',
+    );
+  });
+
   test('guests on protected routes get a return path and then stay', () {
     for (final path in [
       '/cart',

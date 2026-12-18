@@ -17,6 +17,11 @@ import 'package:boson/features/catalog/presentation/pages/category_page.dart';
 import 'package:boson/features/catalog/presentation/pages/home_page.dart';
 import 'package:boson/core/routing/product_details_entry.dart';
 import 'package:boson/features/catalog/presentation/pages/search_page.dart';
+import 'package:boson/features/orders/domain/repositories/order_repository.dart';
+import 'package:boson/features/orders/domain/use_cases/order_use_cases.dart';
+import 'package:boson/features/orders/presentation/order_confirmation_cubit.dart';
+import 'package:boson/features/orders/presentation/pages/checkout_page.dart';
+import 'package:boson/features/orders/presentation/pages/order_confirmation_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -84,8 +89,20 @@ GoRouter buildAppRouter({
       ),
       GoRoute(
         path: '/checkout',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
+        builder: (context, state) => const CheckoutPage(),
+      ),
+      GoRoute(
+        path: '/order-confirmation/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return BlocProvider(
+            create: (context) => OrderConfirmationCubit(
+              GetOrderDetails(context.read<OrderRepository>()),
+              orderId: id,
+            ),
+            child: const OrderConfirmationPage(),
+          );
+        },
       ),
       GoRoute(
         path: '/wishlist',

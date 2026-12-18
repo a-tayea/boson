@@ -76,7 +76,7 @@ _LocationKind _kindOf(String path) {
   if (path == _homePath || path == _searchPath || _isPublicCatalog(path)) {
     return _LocationKind.publicShell;
   }
-  if (_protectedPaths.contains(path)) {
+  if (_protectedPaths.contains(path) || _isOrderConfirmation(path)) {
     return _LocationKind.protected;
   }
   if (path == _loginPath ||
@@ -159,9 +159,9 @@ String _signedInEntry(Uri location) {
   return _homePath;
 }
 
-/// Protected paths plus `/product/<catalog id>` for guest add-to-cart return.
+/// Protected paths, `/product/<catalog id>`, and `/order-confirmation/<id>`.
 bool _isSafeReturnPath(String path) {
-  if (_safeReturnPaths.contains(path)) {
+  if (_safeReturnPaths.contains(path) || _isOrderConfirmation(path)) {
     return true;
   }
   final segments = path.split('/');
@@ -172,6 +172,18 @@ bool _isSafeReturnPath(String path) {
   }
   final id = segments[2];
   return id.isNotEmpty && isCatalogId(id);
+}
+
+/// `/order-confirmation/<id>`, including an id that is not a uuid.
+///
+/// The confirmation page treats a bad id as not found. The route is still
+/// protected so a guest cannot open it.
+bool _isOrderConfirmation(String path) {
+  final segments = path.split('/');
+  if (segments.length != 3 || segments[0].isNotEmpty || segments[2].isEmpty) {
+    return false;
+  }
+  return segments[1] == 'order-confirmation';
 }
 
 String _canonical(Uri uri) {

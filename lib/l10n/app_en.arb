@@ -502,5 +502,249 @@
   "cartRefreshFailed": "Could not refresh your cart.",
   "@cartRefreshFailed": {
     "description": "Banner when a failed cart change cannot be reconciled. Retry loads the cart again."
+  },
+  "checkoutTitle": "Checkout",
+  "@checkoutTitle": {
+    "description": "Title of the checkout screen."
+  },
+  "checkoutCodChip": "COD · EGP",
+  "@checkoutCodChip": {
+    "description": "Header chip on checkout. Cash on delivery, priced in Egyptian pounds."
+  },
+  "contactAndDelivery": "Contact & delivery",
+  "@contactAndDelivery": {
+    "description": "Heading for the phone and address fields on checkout."
+  },
+  "savedAddress": "Saved address",
+  "@savedAddress": {
+    "description": "Shown when checkout is prefilled from the saved profile."
+  },
+  "phoneNumber": "Phone number",
+  "@phoneNumber": {
+    "description": "Label for the checkout phone field."
+  },
+  "phoneHint": "010xxxxxxxx",
+  "@phoneHint": {
+    "description": "Placeholder for an Egyptian mobile number."
+  },
+  "invalidEgyptianPhone": "Enter a valid Egyptian mobile number.",
+  "@invalidEgyptianPhone": {
+    "description": "Shown when checkout phone is not a local or +20 mobile."
+  },
+  "addressLine": "Address line",
+  "@addressLine": {
+    "description": "Label for the required delivery address line."
+  },
+  "addressLineRequired": "Address line is required.",
+  "@addressLineRequired": {
+    "description": "Shown when the address line is blank."
+  },
+  "city": "City",
+  "@city": {
+    "description": "Label for the required delivery city."
+  },
+  "cityRequired": "City is required.",
+  "@cityRequired": {
+    "description": "Shown when the city is blank."
+  },
+  "areaOptional": "Area (optional)",
+  "@areaOptional": {
+    "description": "Label for the optional delivery area."
+  },
+  "areaHint": "Neighborhood or landmark",
+  "@areaHint": {
+    "description": "Placeholder for the optional area."
+  },
+  "fieldTooLong": "That is too long.",
+  "@fieldTooLong": {
+    "description": "Shown when a checkout field exceeds its maximum length."
+  },
+  "paymentMethod": "Payment method",
+  "@paymentMethod": {
+    "description": "Heading for the locked cash-on-delivery card."
+  },
+  "cashOnDelivery": "Cash on Delivery",
+  "@cashOnDelivery": {
+    "description": "The only payment method in v1."
+  },
+  "payOnArrival": "Pay in EGP when your order arrives",
+  "@payOnArrival": {
+    "description": "Subtitle on the cash-on-delivery card."
+  },
+  "orderSummary": "Order summary",
+  "@orderSummary": {
+    "description": "Heading for checkout lines and the server total."
+  },
+  "subtotal": "Subtotal",
+  "@subtotal": {
+    "description": "Server line sum before shipping."
+  },
+  "shippingFee": "Shipping fee",
+  "@shippingFee": {
+    "description": "Server shipping fee."
+  },
+  "finalPayableTotal": "Final payable total",
+  "@finalPayableTotal": {
+    "description": "Server subtotal plus shipping on checkout."
+  },
+  "placeOrderWithTotal": "Place order · {amount}",
+  "@placeOrderWithTotal": {
+    "description": "Primary checkout button. Amount is the formatted server total.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "placingOrder": "Placing order…",
+  "@placingOrder": {
+    "description": "Button label while the order is being created."
+  },
+  "retryPlaceOrder": "Try placing again",
+  "@retryPlaceOrder": {
+    "description": "Retries a place that may have succeeded without a response. Uses the same idempotency key."
+  },
+  "checkoutCartEmpty": "Your cart is empty",
+  "@checkoutCartEmpty": {
+    "description": "Shown in the checkout summary when there are no lines. Normal place stays disabled."
+  },
+  "itemUnavailableTitle": "An item in your cart is unavailable",
+  "@itemUnavailableTitle": {
+    "description": "Checkout notice when a line cannot be ordered."
+  },
+  "itemUnavailableBody": "Return to your cart and remove the unavailable item before ordering.",
+  "@itemUnavailableBody": {
+    "description": "Tells the shopper to fix an unavailable line in the cart."
+  },
+  "insufficientStockTitle": "Not enough stock",
+  "@insufficientStockTitle": {
+    "description": "Checkout notice when a line asks for more than the available stock."
+  },
+  "insufficientStockBody": "Only {count} units remain. Update the quantity in your cart before ordering.",
+  "@insufficientStockBody": {
+    "description": "Stock left on the first short line.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lineQuantity": "Qty {count}",
+  "@lineQuantity": {
+    "description": "Quantity shown on a checkout or confirmation line.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "priceChangedTitle": "Price updated before placement",
+  "@priceChangedTitle": {
+    "description": "Shown when the server total changed and the order was not placed."
+  },
+  "priceChangedBody": "Order summary refreshed. Review the new total before placing your order.",
+  "@priceChangedBody": {
+    "description": "Asks the shopper to review the recalculated total."
+  },
+  "orderUncertainTitle": "Verifying your order status…",
+  "@orderUncertainTitle": {
+    "description": "Shown after a place request may have succeeded without a response."
+  },
+  "orderUncertainBody": "Connection interrupted. Your cart was refreshed. Try placing again with the same attempt.",
+  "@orderUncertainBody": {
+    "description": "Does not look up recent orders. The retry reuses the original idempotency key."
+  },
+  "checkoutValidationFailed": "Check your phone and address, then try again.",
+  "@checkoutValidationFailed": {
+    "description": "Shown when the server rejects the place for a validation hint."
+  },
+  "checkoutAuthFailed": "Sign in again to place this order.",
+  "@checkoutAuthFailed": {
+    "description": "Shown when placing an order is rejected because the session is missing."
+  },
+  "checkoutPlaceFailed": "Could not place your order",
+  "@checkoutPlaceFailed": {
+    "description": "Heading when place fails for a reason other than stock, price, or a lost response."
+  },
+  "checkoutStockRejected": "An item is unavailable or does not have enough stock. Update your cart and try again.",
+  "@checkoutStockRejected": {
+    "description": "Shown when the server rejects the place for stock after checkout already checked the cart."
+  },
+  "checkoutTotalFailed": "Could not load your total",
+  "@checkoutTotalFailed": {
+    "description": "Full-screen heading when the server total fails to load."
+  },
+  "profileLoadFailed": "Could not load your delivery details",
+  "@profileLoadFailed": {
+    "description": "Full-screen heading when checkout cannot load the profile."
+  },
+  "orderPlacedTitle": "Order placed successfully",
+  "@orderPlacedTitle": {
+    "description": "Confirmation heading after an order is created."
+  },
+  "orderPlacedBody": "We've received your order. It's awaiting confirmation.",
+  "@orderPlacedBody": {
+    "description": "Confirmation subtitle. The order is pending."
+  },
+  "orderNumberLabel": "Order #BOS-{number}",
+  "@orderNumberLabel": {
+    "description": "Customer-facing order label. The number is unpadded.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmationDetails": "Confirmation details",
+  "@confirmationDetails": {
+    "description": "Heading for payment, status, and the stored price breakdown."
+  },
+  "orderStatus": "Status",
+  "@orderStatus": {
+    "description": "Label beside the order status badge."
+  },
+  "orderStatusPending": "Pending",
+  "@orderStatusPending": {
+    "description": "Order status pending."
+  },
+  "orderStatusConfirmed": "Confirmed",
+  "@orderStatusConfirmed": {
+    "description": "Order status confirmed."
+  },
+  "orderStatusShipped": "Shipped",
+  "@orderStatusShipped": {
+    "description": "Order status shipped."
+  },
+  "orderStatusDelivered": "Delivered",
+  "@orderStatusDelivered": {
+    "description": "Order status delivered."
+  },
+  "orderStatusCancelled": "Cancelled",
+  "@orderStatusCancelled": {
+    "description": "Order status cancelled."
+  },
+  "orderTotal": "Order total",
+  "@orderTotal": {
+    "description": "Payable total stored on the order."
+  },
+  "purchasedProducts": "Purchased products",
+  "@purchasedProducts": {
+    "description": "Heading for snapshot lines on confirmation."
+  },
+  "noOrderItems": "No items on this order.",
+  "@noOrderItems": {
+    "description": "Empty purchased-products state. A placed order normally has lines."
+  },
+  "viewOrder": "View order",
+  "@viewOrder": {
+    "description": "Opens the orders tab until order details exist."
+  },
+  "orderNotFound": "Order not found",
+  "@orderNotFound": {
+    "description": "Shown when the confirmation id is missing or belongs to someone else."
+  },
+  "orderLoadFailed": "Could not load this order",
+  "@orderLoadFailed": {
+    "description": "Shown when confirmation fails to load. Retry tries again."
   }
 }

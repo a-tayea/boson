@@ -28,6 +28,7 @@ import 'package:boson/features/catalog/presentation/bloc/search_product_list_blo
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/orders/data/datasources/supabase_order_data_source.dart';
 import 'package:boson/features/orders/data/repositories/supabase_order_repository.dart';
+import 'package:boson/features/orders/domain/repositories/order_repository.dart';
 import 'package:boson/features/orders/domain/use_cases/order_use_cases.dart';
 import 'package:boson/features/orders/presentation/bloc/order_bloc.dart';
 import 'package:boson/features/orders/presentation/bloc/order_event.dart';
@@ -159,15 +160,18 @@ Future<void> bootstrap() async {
                     value: cartBloc,
                     child: BlocProvider<ProfileCubit>.value(
                       value: profileCubit,
-                      child: BlocProvider<OrderBloc>.value(
-                        value: orderBloc,
-                        child: BosonApp(
-                          router: router,
-                          onSignedOut: () {
-                            cartBloc.add(const CartResetRequested());
-                            profileCubit.reset();
-                            orderBloc.add(const OrderResetRequested());
-                          },
+                      child: RepositoryProvider<OrderRepository>.value(
+                        value: orderRepository,
+                        child: BlocProvider<OrderBloc>.value(
+                          value: orderBloc,
+                          child: BosonApp(
+                            router: router,
+                            onSignedOut: () {
+                              cartBloc.add(const CartResetRequested());
+                              profileCubit.reset();
+                              orderBloc.add(const OrderResetRequested());
+                            },
+                          ),
                         ),
                       ),
                     ),
