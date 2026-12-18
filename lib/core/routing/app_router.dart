@@ -15,7 +15,7 @@ import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/catalog_list_sync.dart';
 import 'package:boson/features/catalog/presentation/pages/category_page.dart';
 import 'package:boson/features/catalog/presentation/pages/home_page.dart';
-import 'package:boson/features/catalog/presentation/pages/product_details_page.dart';
+import 'package:boson/core/routing/product_details_entry.dart';
 import 'package:boson/features/catalog/presentation/pages/search_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/l10n/app_localizations.dart';
@@ -106,7 +106,7 @@ GoRouter buildAppRouter({
               GetProductDetails(context.read<CatalogRepository>()),
               productId: id,
             ),
-            child: const ProductDetailsPage(),
+            child: ProductDetailsEntry(productId: id),
           );
         },
       ),

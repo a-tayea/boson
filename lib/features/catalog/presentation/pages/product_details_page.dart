@@ -20,7 +20,7 @@ import 'package:go_router/go_router.dart';
 class ProductDetailsPage extends StatelessWidget {
   /// Creates the details screen. The cubit is owned by the route.
   ///
-  /// [onAddToCart] runs for an in-stock selection. The route leaves it null.
+  /// [onAddToCart] runs for an in-stock selection. The product route supplies it.
   const ProductDetailsPage({this.onAddToCart, super.key});
 
   /// Called with the resolved variant id and the stepper quantity.
