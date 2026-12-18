@@ -26,6 +26,10 @@ import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/bloc/search_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
+import 'package:boson/features/profile/data/datasources/supabase_profile_data_source.dart';
+import 'package:boson/features/profile/data/repositories/supabase_profile_repository.dart';
+import 'package:boson/features/profile/domain/use_cases/profile_use_cases.dart';
+import 'package:boson/features/profile/presentation/profile_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -87,6 +91,13 @@ Future<void> bootstrap() async {
     setCartQuantity: SetCartQuantity(cartRepository),
     removeCartItem: RemoveCartItem(cartRepository),
   );
+  final profileRepository = SupabaseProfileRepository(
+    SupabaseProfileDataSource(client),
+  );
+  final profileCubit = ProfileCubit(
+    getProfile: GetProfile(profileRepository),
+    updateProfile: UpdateProfile(profileRepository),
+  );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
     signUp: SignUp(authRepository),
@@ -131,10 +142,15 @@ Future<void> bootstrap() async {
                   // reset here. Search stays idle until its screen loads.
                   child: BlocProvider<CartBloc>.value(
                     value: cartBloc,
-                    child: BosonApp(
-                      router: router,
-                      onSignedOut: () =>
-                          cartBloc.add(const CartResetRequested()),
+                    child: BlocProvider<ProfileCubit>.value(
+                      value: profileCubit,
+                      child: BosonApp(
+                        router: router,
+                        onSignedOut: () {
+                          cartBloc.add(const CartResetRequested());
+                          profileCubit.reset();
+                        },
+                      ),
                     ),
                   ),
                 ),
