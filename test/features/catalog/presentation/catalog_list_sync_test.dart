@@ -3,6 +3,9 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/core/routing/app_router.dart';
 import 'package:boson/core/theme/boson_theme.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
+import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
+import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
@@ -17,6 +20,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockCartRepository extends Mock implements CartRepository {}
 
 const _phonesId = 'a1000000-0000-4000-8000-000000000001';
 const _productId = 'a2000000-0000-4000-8000-000000000001';
@@ -43,6 +49,7 @@ final _listing = ProductListing(
 void main() {
   late _RecordingCatalog catalog;
   late HomeProductListBloc bloc;
+  late CartBloc cartBloc;
   late GoRouter router;
   late _QuietRefresh refresh;
 
@@ -59,6 +66,7 @@ void main() {
   tearDown(() async {
     router.dispose();
     await bloc.close();
+    await cartBloc.close();
     refresh.dispose();
   });
 
@@ -71,18 +79,28 @@ void main() {
         getCategories: GetCategories(catalog),
         getProducts: GetProducts(catalog),
       );
+      final cartRepository = _MockCartRepository();
+      cartBloc = CartBloc(
+        getCart: GetCart(cartRepository),
+        setCartQuantity: SetCartQuantity(cartRepository),
+        removeCartItem: RemoveCartItem(cartRepository),
+      );
       await tester.pumpWidget(
         RepositoryProvider<CatalogRepository>.value(
           value: catalog,
           child: RepositoryProvider<CatalogImageUrls>.value(
             value: const CatalogImageUrls('http://10.0.2.2:54321'),
-            child: BlocProvider<HomeProductListBloc>.value(
-              value: bloc,
-              child: MaterialApp.router(
-                theme: bosonTheme,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                routerConfig: router,
+            child: BlocProvider<CartBloc>.value(
+              value: cartBloc,
+              child: BlocProvider<HomeProductListBloc>.value(
+                value: bloc,
+                child: MaterialApp.router(
+                  theme: bosonTheme,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  routerConfig: router,
+                ),
               ),
             ),
           ),

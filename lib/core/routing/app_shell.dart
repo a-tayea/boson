@@ -1,8 +1,9 @@
+import 'package:boson/features/cart/presentation/widgets/cart_count_badge.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The five tabs. Cart, orders, and profile are still placeholders.
+/// The five tabs. Orders and profile are still placeholders.
 class AppShell extends StatelessWidget {
   /// Creates the shell around [navigationShell].
   const AppShell({required this.navigationShell, super.key});
@@ -29,8 +30,10 @@ class AppShell extends StatelessWidget {
             label: l10n.tabSearch,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.shopping_cart_outlined),
-            selectedIcon: const Icon(Icons.shopping_cart),
+            icon: const CartCountBadge(
+              icon: Icon(Icons.shopping_cart_outlined),
+            ),
+            selectedIcon: const CartCountBadge(icon: Icon(Icons.shopping_cart)),
             label: l10n.tabCart,
           ),
           NavigationDestination(

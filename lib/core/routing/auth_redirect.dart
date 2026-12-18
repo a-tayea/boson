@@ -1,4 +1,5 @@
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
+import 'package:boson/features/catalog/domain/catalog_id.dart';
 
 /// Where the router should go for [authState] and [location].
 ///
@@ -152,10 +153,25 @@ String _loginWithReturn(String path) {
 /// A return path is accepted only when it is one of the app's own routes.
 String _signedInEntry(Uri location) {
   final requested = location.queryParameters['redirect'];
-  if (requested != null && _safeReturnPaths.contains(requested)) {
+  if (requested != null && _isSafeReturnPath(requested)) {
     return requested;
   }
   return _homePath;
+}
+
+/// Protected paths plus `/product/<catalog id>` for guest add-to-cart return.
+bool _isSafeReturnPath(String path) {
+  if (_safeReturnPaths.contains(path)) {
+    return true;
+  }
+  final segments = path.split('/');
+  if (segments.length != 3 ||
+      segments[0].isNotEmpty ||
+      segments[1] != 'product') {
+    return false;
+  }
+  final id = segments[2];
+  return id.isNotEmpty && isCatalogId(id);
 }
 
 String _canonical(Uri uri) {

@@ -1,0 +1,277 @@
+import 'dart:async';
+
+import 'package:boson/core/error/result.dart';
+import 'package:boson/core/routing/product_details_entry.dart';
+import 'package:boson/core/theme/boson_theme.dart';
+import 'package:boson/features/auth/domain/entities/app_user.dart';
+import 'package:boson/features/auth/domain/entities/auth_change.dart';
+import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
+import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
+import 'package:boson/features/cart/domain/entities/cart_line.dart';
+import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
+import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
+import 'package:boson/features/catalog/domain/entities/product.dart';
+import 'package:boson/features/catalog/domain/entities/product_rating.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
+import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
+import 'package:boson/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockAuthRepository extends Mock implements AuthRepository {}
+
+class _MockCartRepository extends Mock implements CartRepository {}
+
+class _MockCatalogRepository extends Mock implements CatalogRepository {}
+
+const _user = AppUser(id: 'alice', email: 'alice@example.com');
+const _categoryId = 'a1000000-0000-4000-8000-000000000001';
+const _productId = 'a2000000-0000-4000-8000-000000000001';
+const _variantId = 'a3000000-0000-4000-8000-000000000001';
+const _thumbPath = 'phones/thumb.png';
+const _heroPath = 'phones/hero.png';
+
+void main() {
+  late _MockAuthRepository authRepository;
+  late _MockCartRepository cartRepository;
+  late _MockCatalogRepository catalogRepository;
+  late StreamController<AuthChange> authChanges;
+  late AuthBloc authBloc;
+  late CartBloc cartBloc;
+  final cubits = <ProductDetailsCubit>[];
+
+  setUp(() {
+    authRepository = _MockAuthRepository();
+    cartRepository = _MockCartRepository();
+    catalogRepository = _MockCatalogRepository();
+    authChanges = StreamController<AuthChange>.broadcast();
+    when(authRepository.watchAuthChanges).thenAnswer((_) => authChanges.stream);
+    when(authRepository.getCurrentUser).thenAnswer((_) => const Ok(null));
+    when(authRepository.signOut).thenAnswer((_) async => const Ok<void>(null));
+    when(authRepository.captureSignOutFence).thenReturn(0);
+    when(() => authRepository.discardRecoveryAttempt(any())).thenReturn(null);
+    when(() => authRepository.signOutRecoveryIfCurrent(any()))
+        .thenAnswer((_) async => const Ok(false));
+    when(cartRepository.getCart)
+        .thenAnswer((_) async => const Ok(<CartLine>[]));
+    when(
+      () => cartRepository.setQuantity(
+        variantId: any(named: 'variantId'),
+        quantity: any(named: 'quantity'),
+      ),
+    ).thenAnswer((_) async => const Ok(<CartLine>[]));
+    authBloc = AuthBloc(
+      signIn: SignIn(authRepository),
+      signUp: SignUp(authRepository),
+      signOut: SignOut(authRepository),
+      captureSignOutFence: CaptureSignOutFence(authRepository),
+      discardRecoveryAttempt: DiscardRecoveryAttempt(authRepository),
+      signOutRecoveryIfCurrent: SignOutRecoveryIfCurrent(authRepository),
+      updatePassword: UpdatePassword(authRepository),
+      getCurrentUser: GetCurrentUser(authRepository),
+      watchAuthChanges: WatchAuthChanges(authRepository),
+    );
+    cartBloc = CartBloc(
+      getCart: GetCart(cartRepository),
+      setCartQuantity: SetCartQuantity(cartRepository),
+      removeCartItem: RemoveCartItem(cartRepository),
+    );
+  });
+
+  tearDown(() async {
+    for (final cubit in cubits) {
+      if (!cubit.isClosed) {
+        await cubit.close();
+      }
+    }
+    cubits.clear();
+    await cartBloc.close();
+    await authBloc.close();
+    await authChanges.close();
+  });
+
+  Product catalogProduct() {
+    return Product(
+      id: _productId,
+      categoryId: _categoryId,
+      name: 'Galaxy Phone',
+      description: null,
+      specs: null,
+      rating: const ProductRating(average: null, count: 0),
+      createdAt: DateTime.utc(2026, 6, 17),
+      variants: [
+        ProductVariant(
+          id: _variantId,
+          productId: _productId,
+          color: 'Gray',
+          storageOrSize: '256 GB',
+          pricePiasters: 4899000,
+          stock: 8,
+          thumbnailPath: _thumbPath,
+          imagePaths: [_heroPath],
+        ),
+      ],
+    );
+  }
+
+  Future<void> signIn(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      authChanges.add(const AuthChangeSignedIn(_user));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+    });
+    expect(authBloc.state, const Authenticated(_user));
+  }
+
+  Future<void> loadEmptyCart(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      cartBloc.add(const CartLoadRequested());
+      await cartBloc.stream.firstWhere((state) => state is CartReady);
+    });
+  }
+
+  ProductDetailsCubit createCubit() {
+    when(() => catalogRepository.getProductDetails(_productId))
+        .thenAnswer((_) async => Ok(catalogProduct()));
+    final cubit = ProductDetailsCubit(
+      GetProductDetails(catalogRepository),
+      productId: _productId,
+    );
+    cubits.add(cubit);
+    return cubit;
+  }
+
+  Future<void> pumpEntry(
+    WidgetTester tester, {
+    required ProductDetailsCubit cubit,
+    GoRouter? router,
+  }) async {
+    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final child = RepositoryProvider<CatalogImageUrls>.value(
+      value: const CatalogImageUrls('https://example.test'),
+      child: BlocProvider<AuthBloc>.value(
+        value: authBloc,
+        child: BlocProvider<CartBloc>.value(
+          value: cartBloc,
+          child: BlocProvider<ProductDetailsCubit>.value(
+            value: cubit,
+            child: ProductDetailsEntry(productId: _productId),
+          ),
+        ),
+      ),
+    );
+    if (router != null) {
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: bosonTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      );
+    } else {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: bosonTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: child,
+        ),
+      );
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  testWidgets('a signed-in add enqueues the variant, quantity, and seed', (
+    tester,
+  ) async {
+    await signIn(tester);
+    await loadEmptyCart(tester);
+    final cubit = createCubit();
+    await pumpEntry(tester, cubit: cubit);
+
+    await tester.tap(find.byTooltip('Increase quantity'));
+    await tester.pump();
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    await tester.pump();
+
+    final ready = cartBloc.state as CartReady;
+    expect(ready.displayed, hasLength(1));
+    expect(ready.displayed.single.variantId, _variantId);
+    expect(ready.displayed.single.quantity, 2);
+    expect(ready.displayed.single.thumbnailPath, _thumbPath);
+    expect(ready.displayed.single.unitPricePiasters, 4899000);
+    expect(ready.displayed.single.name, 'Galaxy Phone');
+  });
+
+  testWidgets('a guest add opens login and does not change the cart', (
+    tester,
+  ) async {
+    await loadEmptyCart(tester);
+    final cubit = createCubit();
+    final router = GoRouter(
+      initialLocation: '/product/$_productId',
+      routes: [
+        GoRoute(
+          path: '/product/:id',
+          builder: (context, state) {
+            final id = state.pathParameters['id']!;
+            return RepositoryProvider<CatalogImageUrls>.value(
+              value: const CatalogImageUrls('https://example.test'),
+              child: BlocProvider<AuthBloc>.value(
+                value: authBloc,
+                child: BlocProvider<CartBloc>.value(
+                  value: cartBloc,
+                  child: BlocProvider<ProductDetailsCubit>.value(
+                    value: cubit,
+                    child: ProductDetailsEntry(productId: id),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/login',
+          builder: (context, state) =>
+              Text('Login ${state.uri.queryParameters['redirect'] ?? ''}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await pumpEntry(tester, cubit: cubit, router: router);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Login /product/$_productId'), findsOneWidget);
+    final state = cartBloc.state as CartReady;
+    expect(state.displayed, isEmpty);
+    verifyNever(
+      () => cartRepository.setQuantity(
+        variantId: any(named: 'variantId'),
+        quantity: any(named: 'quantity'),
+      ),
+    );
+  });
+}

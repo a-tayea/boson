@@ -14,6 +14,11 @@ import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
+import 'package:boson/features/cart/data/datasources/supabase_cart_data_source.dart';
+import 'package:boson/features/cart/data/repositories/supabase_cart_repository.dart';
+import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
 import 'package:boson/features/catalog/data/datasources/supabase_catalog_data_source.dart';
 import 'package:boson/features/catalog/data/repositories/supabase_catalog_repository.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
@@ -76,6 +81,12 @@ Future<void> bootstrap() async {
     getCategories: getCategories,
     getProducts: getProducts,
   );
+  final cartRepository = SupabaseCartRepository(SupabaseCartDataSource(client));
+  final cartBloc = CartBloc(
+    getCart: GetCart(cartRepository),
+    setCartQuantity: SetCartQuantity(cartRepository),
+    removeCartItem: RemoveCartItem(cartRepository),
+  );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
     signUp: SignUp(authRepository),
@@ -118,7 +129,14 @@ Future<void> bootstrap() async {
                   // The catalog lists are not user-scoped, so they stay
                   // across sign-out. Cart, wishlist, orders, and profile
                   // reset here. Search stays idle until its screen loads.
-                  child: BosonApp(router: router, onSignedOut: () {}),
+                  child: BlocProvider<CartBloc>.value(
+                    value: cartBloc,
+                    child: BosonApp(
+                      router: router,
+                      onSignedOut: () =>
+                          cartBloc.add(const CartResetRequested()),
+                    ),
+                  ),
                 ),
               ),
             ),

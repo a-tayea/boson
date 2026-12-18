@@ -161,6 +161,22 @@ void main() {
       Uri(path: '/login', queryParameters: const {'redirect': '/checkout'}),
       '/checkout',
     );
+    const productId = 'a2000000-0000-4000-8000-000000000001';
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: {'redirect': '/product/$productId'}),
+      '/product/$productId',
+    );
+    expectGo(
+      authenticated,
+      Uri(
+        path: '/login',
+        queryParameters: {
+          'redirect': '/product/A2000000-0000-4000-8000-000000000001',
+        },
+      ),
+      '/product/A2000000-0000-4000-8000-000000000001',
+    );
     expectGo(authenticated, at('/splash'), '/');
     expectGo(authenticated, at('/register'), '/');
     expectGo(authenticated, at('/confirm-email'), '/');
