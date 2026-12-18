@@ -26,6 +26,11 @@ import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/bloc/search_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
+import 'package:boson/features/orders/data/datasources/supabase_order_data_source.dart';
+import 'package:boson/features/orders/data/repositories/supabase_order_repository.dart';
+import 'package:boson/features/orders/domain/use_cases/order_use_cases.dart';
+import 'package:boson/features/orders/presentation/bloc/order_bloc.dart';
+import 'package:boson/features/orders/presentation/bloc/order_event.dart';
 import 'package:boson/features/profile/data/datasources/supabase_profile_data_source.dart';
 import 'package:boson/features/profile/data/repositories/supabase_profile_repository.dart';
 import 'package:boson/features/profile/domain/use_cases/profile_use_cases.dart';
@@ -33,6 +38,7 @@ import 'package:boson/features/profile/presentation/profile_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 /// Builds the Supabase client, the repositories, and starts the app.
 ///
@@ -98,6 +104,14 @@ Future<void> bootstrap() async {
     getProfile: GetProfile(profileRepository),
     updateProfile: UpdateProfile(profileRepository),
   );
+  final orderRepository = SupabaseOrderRepository(
+    SupabaseOrderDataSource(client),
+  );
+  final orderBloc = OrderBloc(
+    getCartTotal: GetCartTotal(orderRepository),
+    placeOrder: PlaceOrder(orderRepository),
+    createIdempotencyKey: () => const Uuid().v4(),
+  );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
     signUp: SignUp(authRepository),
@@ -138,18 +152,23 @@ Future<void> bootstrap() async {
                 child: BlocProvider<SearchProductListBloc>.value(
                   value: searchProductListBloc,
                   // The catalog lists are not user-scoped, so they stay
-                  // across sign-out. Cart, wishlist, orders, and profile
-                  // reset here. Search stays idle until its screen loads.
+                  // across sign-out. Cart, orders, and profile reset here.
+                  // Search stays idle until its screen loads. Checkout
+                  // loads when that page opens, not on login.
                   child: BlocProvider<CartBloc>.value(
                     value: cartBloc,
                     child: BlocProvider<ProfileCubit>.value(
                       value: profileCubit,
-                      child: BosonApp(
-                        router: router,
-                        onSignedOut: () {
-                          cartBloc.add(const CartResetRequested());
-                          profileCubit.reset();
-                        },
+                      child: BlocProvider<OrderBloc>.value(
+                        value: orderBloc,
+                        child: BosonApp(
+                          router: router,
+                          onSignedOut: () {
+                            cartBloc.add(const CartResetRequested());
+                            profileCubit.reset();
+                            orderBloc.add(const OrderResetRequested());
+                          },
+                        ),
                       ),
                     ),
                   ),
