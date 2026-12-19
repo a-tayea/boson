@@ -3,7 +3,7 @@ import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The five tabs. Profile is still a placeholder.
+/// The five tabs.
 class AppShell extends StatelessWidget {
   /// Creates the shell around [navigationShell].
   const AppShell({required this.navigationShell, super.key});
