@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/profile/domain/egyptian_phone.dart';
@@ -8,10 +10,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// App-level profile for the signed-in session.
 ///
-/// Auth loads it. Sign-out resets it. [saveDelivery] returns a [Result] so
-/// checkout can await the write without racing a listener. One epoch covers
-/// both [load] and [saveDelivery]: [reset] bumps it so a late response
-/// cannot restore the previous user's profile.
+/// Auth loads it. Sign-out resets it. [saveDelivery] and [saveProfile]
+/// return a [Result] so a caller can await the write without racing a
+/// listener. One in-flight save lock covers both writes. One epoch covers
+/// [load], [saveDelivery], and [saveProfile]: [reset] bumps it so a late
+/// response cannot restore the previous user's profile.
 final class ProfileCubit extends Cubit<ProfileState> {
   /// Starts at [ProfileInitial]. Auth dispatches the load.
   ProfileCubit({
@@ -61,32 +64,50 @@ final class ProfileCubit extends Cubit<ProfileState> {
 
   /// Saves checkout delivery fields and returns the stored profile.
   ///
-  /// A second call while one is running returns that in-flight result.
-  /// Invalid checkout fields return [ValidationFailure] and do not write.
-  /// A save that finishes after [reset] returns [AuthFailure] and does not
-  /// emit.
+  /// Does not write `full_name`. If [saveDelivery] or [saveProfile] is
+  /// already running, returns that in-flight result without validating
+  /// these fields or starting another write. Invalid checkout fields
+  /// return [ValidationFailure] and do not write. A save that finishes
+  /// after [reset] returns [AuthFailure] and does not emit.
   Future<Result<Profile>> saveDelivery({
     required String phone,
     required String addressLine,
     required String city,
     String? area,
   }) {
-    final inFlight = _saveInFlight;
-    if (inFlight != null) {
-      return inFlight;
-    }
-    final future = _saveDelivery(
-      phone: phone,
-      addressLine: addressLine,
-      city: city,
-      area: area,
+    return _runExclusiveSave(
+      () => _saveDelivery(
+        phone: phone,
+        addressLine: addressLine,
+        city: city,
+        area: area,
+      ),
     );
-    _saveInFlight = future;
-    return future.whenComplete(() {
-      if (identical(_saveInFlight, future)) {
-        _saveInFlight = null;
-      }
-    });
+  }
+
+  /// Saves `full_name` and the delivery fields, allowing a partial profile.
+  ///
+  /// If [saveDelivery] or [saveProfile] is already running, returns that
+  /// in-flight result without validating these fields or starting another
+  /// write. A non-empty phone or address field must still pass its rule.
+  /// Invalid fields return [ValidationFailure] and do not write. A save
+  /// that finishes after [reset] returns [AuthFailure] and does not emit.
+  Future<Result<Profile>> saveProfile({
+    required String? fullName,
+    required String? phone,
+    required String? addressLine,
+    required String? city,
+    required String? area,
+  }) {
+    return _runExclusiveSave(
+      () => _saveProfile(
+        fullName: fullName,
+        phone: phone,
+        addressLine: addressLine,
+        city: city,
+        area: area,
+      ),
+    );
   }
 
   /// Clears the profile after sign-out and drops in-flight work.
@@ -96,6 +117,29 @@ final class ProfileCubit extends Cubit<ProfileState> {
     _saveInFlight = null;
     _profile = null;
     emit(const ProfileInitial());
+  }
+
+  /// Runs [save] unless a save is already in flight.
+  ///
+  /// The lock is taken before validation so a second caller cannot receive
+  /// a competing [ValidationFailure] while the first write is running.
+  Future<Result<Profile>> _runExclusiveSave(
+    Future<Result<Profile>> Function() save,
+  ) {
+    final inFlight = _saveInFlight;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final gate = Completer<Result<Profile>>();
+    late final Future<Result<Profile>> locked;
+    locked = gate.future.whenComplete(() {
+      if (identical(_saveInFlight, locked)) {
+        _saveInFlight = null;
+      }
+    });
+    _saveInFlight = locked;
+    save().then(gate.complete, onError: gate.completeError);
+    return locked;
   }
 
   Future<Result<Profile>> _saveDelivery({
@@ -114,13 +158,53 @@ final class ProfileCubit extends Cubit<ProfileState> {
     if (invalid != null) {
       return Err(invalid);
     }
-    emit(ProfileSaving(_profile));
-    final result = await _updateProfile(
+    return _write(
+      epoch: epoch,
+      write: () => _updateProfile(
+        phone: phone,
+        addressLine: addressLine,
+        city: city,
+        area: area,
+      ),
+    );
+  }
+
+  Future<Result<Profile>> _saveProfile({
+    required String? fullName,
+    required String? phone,
+    required String? addressLine,
+    required String? city,
+    required String? area,
+  }) async {
+    final epoch = _epoch;
+    final invalid = _profileFailure(
+      fullName: fullName,
       phone: phone,
       addressLine: addressLine,
       city: city,
       area: area,
     );
+    if (invalid != null) {
+      return Err(invalid);
+    }
+    return _write(
+      epoch: epoch,
+      write: () => _updateProfile.saveProfile(
+        fullName: fullName,
+        phone: phone,
+        addressLine: addressLine,
+        city: city,
+        area: area,
+      ),
+    );
+  }
+
+  Future<Result<Profile>> _write({
+    required int epoch,
+    required Future<Result<Profile>> Function() write,
+  }) async {
+    emit(ProfileSaving(_profile));
+    final result = await write();
     if (_stale(epoch)) {
       return const Err(AuthFailure());
     }
@@ -150,6 +234,39 @@ final class ProfileCubit extends Cubit<ProfileState> {
     }
     if (city.trim().isEmpty ||
         city.trim().length > UpdateProfile.cityMaxLength) {
+      return const ValidationFailure();
+    }
+    final trimmedArea = area?.trim() ?? '';
+    if (trimmedArea.length > UpdateProfile.areaMaxLength) {
+      return const ValidationFailure();
+    }
+    return null;
+  }
+
+  Failure? _profileFailure({
+    required String? fullName,
+    required String? phone,
+    required String? addressLine,
+    required String? city,
+    required String? area,
+  }) {
+    final trimmedName = fullName?.trim() ?? '';
+    if (trimmedName.length > UpdateProfile.fullNameMaxLength) {
+      return const ValidationFailure();
+    }
+    if (phone != null) {
+      final normalized = normalizeEgyptianPhone(phone);
+      if (normalized is! EmptyEgyptianPhone &&
+          normalized is! CanonicalEgyptianPhone) {
+        return const ValidationFailure();
+      }
+    }
+    final trimmedAddress = addressLine?.trim() ?? '';
+    if (trimmedAddress.length > UpdateProfile.addressLineMaxLength) {
+      return const ValidationFailure();
+    }
+    final trimmedCity = city?.trim() ?? '';
+    if (trimmedCity.length > UpdateProfile.cityMaxLength) {
       return const ValidationFailure();
     }
     final trimmedArea = area?.trim() ?? '';

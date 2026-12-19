@@ -43,6 +43,26 @@ final class SupabaseProfileRepository implements ProfileRepository {
     });
   }
 
+  @override
+  Future<Result<Profile>> updateProfile({
+    required String? fullName,
+    required String? phone,
+    required String? addressLine,
+    required String? city,
+    required String? area,
+  }) {
+    return _run(() async {
+      final row = await _dataSource.updateProfile(
+        fullName: _blankToNull(fullName),
+        phone: phone,
+        addressLine: addressLine,
+        city: city,
+        area: _blankToNull(area),
+      );
+      return Ok(parseProfile(row));
+    });
+  }
+
   Future<Result<T>> _run<T>(Future<Result<T>> Function() action) async {
     try {
       return await action();
