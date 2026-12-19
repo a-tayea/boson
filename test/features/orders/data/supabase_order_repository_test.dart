@@ -273,6 +273,119 @@ void main() {
       expect(repository.getOrderDetails(_orderId), throwsArgumentError);
     });
   });
+
+  group('getOrders', () {
+    test('returns the parsed page', () async {
+      source.orderRows = [_orderRow()];
+
+      final result = await repository.getOrders(offset: 0, limit: 9);
+
+      expect(source.listOffset, 0);
+      expect(source.listLimit, 9);
+      expect(result, isA<Ok<List<Order>>>());
+      expect((result as Ok<List<Order>>).value.single.id, _orderId);
+    });
+
+    test('an empty history is an empty list', () async {
+      source.orderRows = const [];
+
+      final result = await repository.getOrders(offset: 0, limit: 9);
+
+      expect(result, isA<Ok<List<Order>>>());
+      expect((result as Ok<List<Order>>).value, isEmpty);
+    });
+
+    test('maps a socket exception to a network failure', () async {
+      source.error = const SocketException('failed');
+
+      final result = await repository.getOrders(offset: 0, limit: 9);
+
+      expect(result, isA<Err<List<Order>>>());
+      expect((result as Err<List<Order>>).failure, isA<NetworkFailure>());
+    });
+
+    test('maps a missing session to an auth failure', () async {
+      await _expectHint(
+        () => repository.getOrders(offset: 0, limit: 9),
+        hint: 'NOT_AUTHENTICATED',
+        source: source,
+        failure: isA<AuthFailure>(),
+      );
+    });
+
+    test('maps a bad row to an unexpected failure', () async {
+      source.orderRows = [_orderRow(id: 'not-a-uuid')];
+
+      final result = await repository.getOrders(offset: 0, limit: 9);
+
+      expect(result, isA<Err<List<Order>>>());
+      expect((result as Err<List<Order>>).failure, isA<UnexpectedFailure>());
+    });
+
+    test('a negative offset is a programming error', () {
+      expect(
+        () => repository.getOrders(offset: -1, limit: 9),
+        throwsArgumentError,
+      );
+    });
+
+    test('a limit below 1 is a programming error', () {
+      expect(
+        () => repository.getOrders(offset: 0, limit: 0),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('cancelOrder', () {
+    test('forwards the order id', () async {
+      final result = await repository.cancelOrder(_orderId);
+
+      expect(source.cancelId, _orderId);
+      expect(result, isA<Ok<void>>());
+    });
+
+    test('a malformed id is not found', () async {
+      final result = await repository.cancelOrder('not-a-uuid');
+
+      expect(source.cancelId, isNull);
+      expect(result, isA<Err<void>>());
+      expect((result as Err<void>).failure, isA<NotFoundFailure>());
+    });
+
+    test('maps cannot-cancel to a validation failure', () async {
+      await _expectHint(
+        () => repository.cancelOrder(_orderId),
+        hint: 'CANNOT_CANCEL',
+        source: source,
+        failure: isA<ValidationFailure>(),
+      );
+    });
+
+    test('maps a missing session to an auth failure', () async {
+      await _expectHint(
+        () => repository.cancelOrder(_orderId),
+        hint: 'NOT_AUTHENTICATED',
+        source: source,
+        failure: isA<AuthFailure>(),
+      );
+    });
+
+    test('maps a socket exception to a network failure', () async {
+      source.error = const SocketException('failed');
+
+      final result = await repository.cancelOrder(_orderId);
+
+      expect(result, isA<Err<void>>());
+      expect((result as Err<void>).failure, isA<NetworkFailure>());
+    });
+
+    test('programming errors propagate', () {
+      source.error = ArgumentError('bug');
+
+      expect(repository.cancelOrder(_orderId), throwsArgumentError);
+    });
+  });
 }
 
 Future<void> _expectPlaceHint(
@@ -346,11 +459,15 @@ final class _FakeOrderRemoteDataSource implements OrderRemoteDataSource {
     'total': 0,
   };
   Map<String, dynamic>? orderRow;
+  List<Map<String, dynamic>> orderRows = const [];
   String placedId = _orderId;
   Object? error;
   int? expectedTotalPiasters;
   String? idempotencyKey;
   String? detailsId;
+  int? listOffset;
+  int? listLimit;
+  String? cancelId;
 
   @override
   Future<Map<String, dynamic>> fetchCartTotal() {
@@ -374,6 +491,24 @@ final class _FakeOrderRemoteDataSource implements OrderRemoteDataSource {
     _throwIfNeeded();
     detailsId = id;
     return Future<Map<String, dynamic>?>.value(orderRow);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOrders({
+    required int offset,
+    required int limit,
+  }) {
+    _throwIfNeeded();
+    listOffset = offset;
+    listLimit = limit;
+    return Future<List<Map<String, dynamic>>>.value(orderRows);
+  }
+
+  @override
+  Future<void> cancelOrder(String id) {
+    _throwIfNeeded();
+    cancelId = id;
+    return Future<void>.value();
   }
 
   void _throwIfNeeded() {

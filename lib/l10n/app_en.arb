@@ -737,7 +737,7 @@
   },
   "viewOrder": "View order",
   "@viewOrder": {
-    "description": "Opens the orders tab until order details exist."
+    "description": "Opens order details for the placed order."
   },
   "orderNotFound": "Order not found",
   "@orderNotFound": {
@@ -746,5 +746,108 @@
   "orderLoadFailed": "Could not load this order",
   "@orderLoadFailed": {
     "description": "Shown when confirmation fails to load. Retry tries again."
+  },
+  "viewDetails": "View Details",
+  "@viewDetails": {
+    "description": "Opens order details from a history card."
+  },
+  "orderItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@orderItemCount": {
+    "description": "Total units on an order, not the line count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderPreviewOverflow": "+{count}",
+  "@orderPreviewOverflow": {
+    "description": "Remaining line count after the three history thumbnails.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOrdersYet": "No orders yet",
+  "@noOrdersYet": {
+    "description": "Heading when the signed-in user has no orders."
+  },
+  "noOrdersBody": "When you place a Cash on Delivery order, it will appear here.",
+  "@noOrdersBody": {
+    "description": "Supporting line under the empty-orders heading."
+  },
+  "startShopping": "Start shopping",
+  "@startShopping": {
+    "description": "Returns to Home from an empty orders list."
+  },
+  "couldNotLoadOrders": "Couldn't load orders",
+  "@couldNotLoadOrders": {
+    "description": "Shown when order history fails to load. Retry tries again."
+  },
+  "couldNotLoadMoreOrders": "Couldn't load more orders.",
+  "@couldNotLoadMoreOrders": {
+    "description": "Shown under the history list when the next page fails."
+  },
+  "loadingMoreOrders": "Loading more orders",
+  "@loadingMoreOrders": {
+    "description": "Screen-reader label for the orders load-more skeleton."
+  },
+  "orderDetails": "Order details",
+  "@orderDetails": {
+    "description": "Title of the order details screen."
+  },
+  "backToOrders": "Back to Orders",
+  "@backToOrders": {
+    "description": "Back action from order details to the orders list."
+  },
+  "orderPlacedOn": "Placed {date} · {count, plural, =1{1 item} other{{count} items}}",
+  "@orderPlacedOn": {
+    "description": "Placement date and unit count on order details.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderProgress": "Order progress",
+  "@orderProgress": {
+    "description": "Screen-reader label for the four-step status stepper."
+  },
+  "orderCancelledNotice": "This order was cancelled. No delivery progress bar is shown, and no Cash on Delivery payment will be collected.",
+  "@orderCancelledNotice": {
+    "description": "Shown on details when the order status is cancelled."
+  },
+  "deliveryInformation": "Delivery information",
+  "@deliveryInformation": {
+    "description": "Heading for the snapshot name, phone, and address."
+  },
+  "cancelOrder": "Cancel order",
+  "@cancelOrder": {
+    "description": "Pending-only action that cancels the order after confirmation."
+  },
+  "keepOrder": "Keep order",
+  "@keepOrder": {
+    "description": "Dismisses the cancel confirmation dialog."
+  },
+  "cancelOrderBody": "Order #BOS-{number} will be cancelled immediately. Only Pending orders can be cancelled.",
+  "@cancelOrderBody": {
+    "description": "Cancel confirmation dialog body. The number is unpadded.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "cannotCancelOrder": "This order can no longer be cancelled.",
+  "@cannotCancelOrder": {
+    "description": "Shown when cancel_order returns CANNOT_CANCEL."
+  },
+  "orderCancelFailed": "Could not cancel this order.",
+  "@orderCancelFailed": {
+    "description": "Shown when cancel fails for a reason other than cannot-cancel."
   }
 }

@@ -111,6 +111,9 @@ Future<void> bootstrap() async {
   final orderBloc = OrderBloc(
     getCartTotal: GetCartTotal(orderRepository),
     placeOrder: PlaceOrder(orderRepository),
+    getOrders: GetOrders(orderRepository),
+    getOrderDetails: GetOrderDetails(orderRepository),
+    cancelOrder: CancelOrder(orderRepository),
     createIdempotencyKey: () => const Uuid().v4(),
   );
   final authBloc = AuthBloc(

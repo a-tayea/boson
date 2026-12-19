@@ -1,12 +1,13 @@
 import 'package:boson/core/error/failure.dart';
 import 'package:boson/features/orders/domain/entities/cart_total.dart';
+import 'package:boson/features/orders/domain/entities/order.dart';
 import 'package:equatable/equatable.dart';
 
-/// What checkout can show.
+/// What checkout, history, or details can show.
 ///
-/// List and details states are not part of this checkout session. Task 6
-/// opens with [OrderCheckoutOpened], leaves with [OrderCheckoutClosed],
-/// and reloads the total after the cart refetch.
+/// These are sealed alternatives, not a combined object. Opening the list
+/// or details loads again. The idempotency key lives only in the checkout
+/// states.
 sealed class OrderState extends Equatable {
   const OrderState();
 
@@ -14,7 +15,7 @@ sealed class OrderState extends Equatable {
   List<Object?> get props => const [];
 }
 
-/// No checkout session.
+/// No checkout session, list, or details.
 final class OrderInitial extends OrderState {
   /// Creates the idle state.
   const OrderInitial();
@@ -175,4 +176,149 @@ final class OrderPlaceFailure extends OrderState {
     reloadCart,
     reloadTotal,
   ];
+}
+
+/// The first history page is in flight.
+final class OrderListLoading extends OrderState {
+  /// Creates the list loading state.
+  const OrderListLoading();
+}
+
+/// History loaded. An empty [orders] list is the empty state.
+final class OrderListReady extends OrderState {
+  /// Creates a ready history page.
+  const OrderListReady({
+    required this.orders,
+    required this.hasMore,
+    required this.generation,
+    this.refreshing = false,
+    this.loadingMore = false,
+  });
+
+  /// Snapshot orders loaded so far, newest first.
+  final List<Order> orders;
+
+  /// True when another page may exist.
+  final bool hasMore;
+
+  /// Bumped on every first-page load so a stale load-more is dropped.
+  final int generation;
+
+  /// True while pull-to-refresh is in flight.
+  final bool refreshing;
+
+  /// True while the next page is in flight.
+  final bool loadingMore;
+
+  @override
+  List<Object?> get props => [
+    orders,
+    hasMore,
+    generation,
+    refreshing,
+    loadingMore,
+  ];
+}
+
+/// The next history page failed. Orders already loaded stay on screen.
+final class OrderListLoadMoreFailure extends OrderState {
+  /// Creates a load-more failure.
+  const OrderListLoadMoreFailure({
+    required this.orders,
+    required this.hasMore,
+    required this.generation,
+    required this.failure,
+  });
+
+  /// Snapshot orders loaded so far.
+  final List<Order> orders;
+
+  /// True when another page may exist.
+  final bool hasMore;
+
+  /// Generation of the first-page load that owns this list.
+  final int generation;
+
+  /// Typed failure from `GetOrders`.
+  final Failure failure;
+
+  @override
+  List<Object?> get props => [orders, hasMore, generation, failure];
+}
+
+/// The first history page failed.
+final class OrderListFailure extends OrderState {
+  /// Creates a list failure.
+  const OrderListFailure(this.failure);
+
+  /// Typed failure from `GetOrders`.
+  final Failure failure;
+
+  @override
+  List<Object?> get props => [failure];
+}
+
+/// Details for [orderId] are in flight.
+final class OrderDetailsLoading extends OrderState {
+  /// Creates a details loading state.
+  const OrderDetailsLoading(this.orderId);
+
+  /// Order uuid from the route.
+  final String orderId;
+
+  @override
+  List<Object?> get props => [orderId];
+}
+
+/// One order is on screen.
+final class OrderDetailsReady extends OrderState {
+  /// Creates ready details.
+  const OrderDetailsReady({
+    required this.order,
+    this.cancelling = false,
+    this.refreshing = false,
+    this.cancelFailure,
+  });
+
+  /// Snapshot order.
+  final Order order;
+
+  /// True while `cancel_order` is in flight.
+  final bool cancelling;
+
+  /// True while pull-to-refresh is in flight.
+  final bool refreshing;
+
+  /// Last cancel failure, if the order is still on screen.
+  final Failure? cancelFailure;
+
+  @override
+  List<Object?> get props => [order, cancelling, refreshing, cancelFailure];
+}
+
+/// The details id is missing, belongs to someone else, or is not a uuid.
+final class OrderDetailsNotFound extends OrderState {
+  /// Creates not-found for [orderId].
+  const OrderDetailsNotFound(this.orderId);
+
+  /// Route id that could not be loaded.
+  final String orderId;
+
+  @override
+  List<Object?> get props => [orderId];
+}
+
+/// Details failed for a reason other than not found.
+final class OrderDetailsFailure extends OrderState {
+  /// Creates a details failure.
+  const OrderDetailsFailure({required this.orderId, required this.failure});
+
+  /// Order uuid from the route.
+  final String orderId;
+
+  /// Typed failure from `GetOrderDetails`.
+  final Failure failure;
+
+  @override
+  List<Object?> get props => [orderId, failure];
 }

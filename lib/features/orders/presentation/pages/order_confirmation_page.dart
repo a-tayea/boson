@@ -74,7 +74,7 @@ class _LoadedOrder extends StatelessWidget {
         _PurchasedCard(order: order),
         const SizedBox(height: BosonSpacing.lg),
         FilledButton(
-          onPressed: () => context.go('/orders'),
+          onPressed: () => context.go('/orders/${order.id}'),
           child: Text(l10n.viewOrder),
         ),
         const SizedBox(height: BosonSpacing.sm),

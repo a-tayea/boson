@@ -117,14 +117,35 @@ void main() {
     );
   });
 
-  test('an order details path stays public until that route exists', () {
+  test('guests on order details get a return path', () {
     const orderId = 'a6000000-0000-4000-8000-000000000001';
-    expectStay(unauthenticated, at('/orders/$orderId'));
-    expectStay(authenticated, at('/orders/$orderId'));
+    for (final path in ['/orders/$orderId', '/orders/not-a-uuid']) {
+      expectGo(
+        unauthenticated,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        loading,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        failure,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectStay(authenticated, at(path));
+    }
     expectGo(
       authenticated,
       Uri(path: '/login', queryParameters: {'redirect': '/orders/$orderId'}),
-      '/',
+      '/orders/$orderId',
+    );
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: {'redirect': '/orders/not-a-uuid'}),
+      '/orders/not-a-uuid',
     );
   });
 

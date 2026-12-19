@@ -76,7 +76,9 @@ _LocationKind _kindOf(String path) {
   if (path == _homePath || path == _searchPath || _isPublicCatalog(path)) {
     return _LocationKind.publicShell;
   }
-  if (_protectedPaths.contains(path) || _isOrderConfirmation(path)) {
+  if (_protectedPaths.contains(path) ||
+      _isOrderConfirmation(path) ||
+      _isOrderDetails(path)) {
     return _LocationKind.protected;
   }
   if (path == _loginPath ||
@@ -159,9 +161,12 @@ String _signedInEntry(Uri location) {
   return _homePath;
 }
 
-/// Protected paths, `/product/<catalog id>`, and `/order-confirmation/<id>`.
+/// Protected paths, `/product/<catalog id>`, `/order-confirmation/<id>`,
+/// and `/orders/<id>`.
 bool _isSafeReturnPath(String path) {
-  if (_safeReturnPaths.contains(path) || _isOrderConfirmation(path)) {
+  if (_safeReturnPaths.contains(path) ||
+      _isOrderConfirmation(path) ||
+      _isOrderDetails(path)) {
     return true;
   }
   final segments = path.split('/');
@@ -184,6 +189,18 @@ bool _isOrderConfirmation(String path) {
     return false;
   }
   return segments[1] == 'order-confirmation';
+}
+
+/// `/orders/<id>`, including an id that is not a uuid.
+///
+/// The details page treats a bad id as not found. The route is still
+/// protected so a guest cannot open it.
+bool _isOrderDetails(String path) {
+  final segments = path.split('/');
+  if (segments.length != 3 || segments[0].isNotEmpty || segments[2].isEmpty) {
+    return false;
+  }
+  return segments[1] == 'orders';
 }
 
 String _canonical(Uri uri) {

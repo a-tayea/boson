@@ -22,6 +22,8 @@ import 'package:boson/features/orders/domain/use_cases/order_use_cases.dart';
 import 'package:boson/features/orders/presentation/order_confirmation_cubit.dart';
 import 'package:boson/features/orders/presentation/pages/checkout_page.dart';
 import 'package:boson/features/orders/presentation/pages/order_confirmation_page.dart';
+import 'package:boson/features/orders/presentation/pages/order_details_page.dart';
+import 'package:boson/features/orders/presentation/pages/orders_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -105,6 +107,13 @@ GoRouter buildAppRouter({
         },
       ),
       GoRoute(
+        path: '/orders/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return OrderDetailsPage(orderId: id);
+        },
+      ),
+      GoRoute(
         path: '/wishlist',
         builder: (context, state) =>
             PlaceholderPage(title: AppLocalizations.of(context).appTitle),
@@ -169,9 +178,7 @@ GoRouter buildAppRouter({
             routes: [
               GoRoute(
                 path: '/orders',
-                builder: (context, state) => PlaceholderPage(
-                  title: AppLocalizations.of(context).tabOrders,
-                ),
+                builder: (context, state) => const OrdersPage(),
               ),
             ],
           ),

@@ -55,6 +55,35 @@ final class SupabaseOrderRepository implements OrderRepository {
     });
   }
 
+  @override
+  Future<Result<List<Order>>> getOrders({
+    required int offset,
+    required int limit,
+  }) {
+    if (offset < 0) {
+      throw ArgumentError.value(offset, 'offset', 'Offset cannot be negative.');
+    }
+    if (limit < 1) {
+      throw ArgumentError.value(limit, 'limit', 'Limit must be at least 1.');
+    }
+    return _run(() async {
+      final rows = await _dataSource.fetchOrders(offset: offset, limit: limit);
+      return Ok([for (final row in rows) parseOrder(row)]);
+    });
+  }
+
+  @override
+  Future<Result<void>> cancelOrder(String id) {
+    final trimmed = id.trim();
+    if (!isOrderId(trimmed)) {
+      return Future<Result<void>>.value(const Err(NotFoundFailure()));
+    }
+    return _run(() async {
+      await _dataSource.cancelOrder(trimmed);
+      return const Ok(null);
+    });
+  }
+
   Future<Result<T>> _run<T>(Future<Result<T>> Function() action) async {
     try {
       return await action();

@@ -50,3 +50,32 @@ final class GetOrderDetails {
   /// Returns the repository result for [id].
   Future<Result<Order>> call(String id) => _repository.getOrderDetails(id);
 }
+
+/// Loads one page of the signed-in user's orders.
+///
+/// Forwards to [OrderRepository]. Ordering and snapshots stay in the
+/// repository.
+final class GetOrders {
+  /// Creates a use case that calls [repository].
+  const GetOrders(this._repository);
+
+  final OrderRepository _repository;
+
+  /// Returns the repository result for [offset] and [limit].
+  Future<Result<List<Order>>> call({required int offset, required int limit}) {
+    return _repository.getOrders(offset: offset, limit: limit);
+  }
+}
+
+/// Cancels one pending order.
+///
+/// Forwards to [OrderRepository]. Stock restoration stays on the server.
+final class CancelOrder {
+  /// Creates a use case that calls [repository].
+  const CancelOrder(this._repository);
+
+  final OrderRepository _repository;
+
+  /// Returns the repository result for [id].
+  Future<Result<void>> call(String id) => _repository.cancelOrder(id);
+}

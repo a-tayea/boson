@@ -3,11 +3,11 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/features/orders/domain/entities/cart_total.dart';
 import 'package:boson/features/orders/domain/entities/order.dart';
 
-/// Authenticated checkout totals, placement, and order details, mapped to
-/// [Result].
+/// Authenticated checkout totals, placement, history, details, and cancel,
+/// mapped to [Result].
 ///
-/// Implementations catch database exceptions at this boundary. Details read
-/// snapshots. This interface does not list orders or cancel them.
+/// Implementations catch database exceptions at this boundary. List and
+/// details read snapshots. This interface does not return `idempotency_key`.
 abstract interface class OrderRepository {
   /// Server breakdown for the signed-in user's cart.
   ///
@@ -31,4 +31,22 @@ abstract interface class OrderRepository {
   /// A missing order, another user's order, and a malformed id are
   /// [NotFoundFailure].
   Future<Result<Order>> getOrderDetails(String id);
+
+  /// The signed-in user's orders, newest first.
+  ///
+  /// [offset] is the number of rows to skip. [limit] is the number of rows
+  /// to return. Ordering is `created_at DESC`, then `id ASC`, so offset
+  /// pages stay stable when two orders share a timestamp. An empty history
+  /// is an empty list.
+  Future<Result<List<Order>>> getOrders({
+    required int offset,
+    required int limit,
+  });
+
+  /// Cancels [id] while it is still pending.
+  ///
+  /// Stock restoration is owned by `cancel_order`. A malformed id is
+  /// [NotFoundFailure]. A non-owner or non-pending order is
+  /// [ValidationFailure].
+  Future<Result<void>> cancelOrder(String id);
 }

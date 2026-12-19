@@ -88,6 +88,40 @@ void main() {
       expect(actual, same(missing));
     });
   });
+
+  group('GetOrders', () {
+    test('forwards the offset and limit', () async {
+      final listed = Ok<List<Order>>([_order]);
+      final repository = _FakeOrderRepository(listed: listed);
+
+      final actual = await GetOrders(repository).call(offset: 8, limit: 9);
+
+      expect(actual, same(listed));
+      expect(repository.listOffset, 8);
+      expect(repository.listLimit, 9);
+    });
+  });
+
+  group('CancelOrder', () {
+    test('forwards the order id', () async {
+      const cancelled = Ok<void>(null);
+      final repository = _FakeOrderRepository(cancelled: cancelled);
+
+      final actual = await CancelOrder(repository).call(_orderId);
+
+      expect(actual, same(cancelled));
+      expect(repository.cancelId, _orderId);
+    });
+
+    test('forwards a cannot-cancel failure', () async {
+      const blocked = Err<void>(ValidationFailure());
+      final repository = _FakeOrderRepository(cancelled: blocked);
+
+      final actual = await CancelOrder(repository).call(_orderId);
+
+      expect(actual, same(blocked));
+    });
+  });
 }
 
 final class _FakeOrderRepository implements OrderRepository {
@@ -95,15 +129,23 @@ final class _FakeOrderRepository implements OrderRepository {
     this.total = const Ok(_total),
     this.placed = const Ok(_orderId),
     Result<Order>? details,
-  }) : details = details ?? Ok(_order);
+    Result<List<Order>>? listed,
+    this.cancelled = const Ok(null),
+  }) : details = details ?? Ok(_order),
+       listed = listed ?? Ok([_order]);
 
   final Result<CartTotal> total;
   final Result<String> placed;
   final Result<Order> details;
+  final Result<List<Order>> listed;
+  final Result<void> cancelled;
   int totalCalls = 0;
   int? expectedTotalPiasters;
   String? idempotencyKey;
   String? detailsId;
+  int? listOffset;
+  int? listLimit;
+  String? cancelId;
 
   @override
   Future<Result<CartTotal>> getCartTotal() {
@@ -125,5 +167,21 @@ final class _FakeOrderRepository implements OrderRepository {
   Future<Result<Order>> getOrderDetails(String id) {
     detailsId = id;
     return Future<Result<Order>>.value(details);
+  }
+
+  @override
+  Future<Result<List<Order>>> getOrders({
+    required int offset,
+    required int limit,
+  }) {
+    listOffset = offset;
+    listLimit = limit;
+    return Future<Result<List<Order>>>.value(listed);
+  }
+
+  @override
+  Future<Result<void>> cancelOrder(String id) {
+    cancelId = id;
+    return Future<Result<void>>.value(cancelled);
   }
 }

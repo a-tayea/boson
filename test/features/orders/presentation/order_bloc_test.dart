@@ -34,6 +34,9 @@ void main() {
     return OrderBloc(
       getCartTotal: GetCartTotal(repository),
       placeOrder: PlaceOrder(repository),
+      getOrders: GetOrders(repository),
+      getOrderDetails: GetOrderDetails(repository),
+      cancelOrder: CancelOrder(repository),
       createIdempotencyKey: () => keys.removeAt(0),
     );
   }

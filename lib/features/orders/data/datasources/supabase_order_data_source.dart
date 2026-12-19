@@ -2,11 +2,12 @@ import 'package:boson/features/orders/data/datasources/order_remote_data_source.
 import 'package:boson/features/orders/domain/order_id.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Checkout totals, placement, and order details through PostgREST.
+/// Checkout totals, placement, history, details, and cancel through PostgREST.
 ///
 /// [client] is the client created during bootstrap. This is the only place
-/// that calls the order RPCs or selects `orders`. Details omit
-/// `idempotency_key` and `user_id`.
+/// that calls the order RPCs or selects `orders`. List and details omit
+/// `idempotency_key` and `user_id`. History is `created_at DESC`, then
+/// `id ASC`.
 final class SupabaseOrderDataSource implements OrderRemoteDataSource {
   /// Creates a data source for [client].
   const SupabaseOrderDataSource(this._client);
@@ -49,6 +50,25 @@ final class SupabaseOrderDataSource implements OrderRemoteDataSource {
         .eq('id', id)
         .order('id', referencedTable: 'order_items', ascending: true)
         .maybeSingle();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOrders({
+    required int offset,
+    required int limit,
+  }) {
+    return _client
+        .from('orders')
+        .select(_orderColumns)
+        .order('created_at', ascending: false)
+        .order('id', ascending: true)
+        .order('id', referencedTable: 'order_items', ascending: true)
+        .range(offset, offset + limit - 1);
+  }
+
+  @override
+  Future<void> cancelOrder(String id) {
+    return _client.rpc<void>('cancel_order', params: {'p_order_id': id});
   }
 }
 

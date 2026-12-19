@@ -26,3 +26,7 @@ supabase stop
 ```
 
 These commands use the local database. The concurrency script needs that stack running. `--remote` is the v3 flag for a hosted project. Hosted setup comes in a later milestone.
+
+## Order status
+
+Dashboard changes may only move `pending → confirmed → shipped → delivered`. A dashboard cancel is blocked by the status trigger. Users cancel only through `cancel_order`, and only while the order is pending.
