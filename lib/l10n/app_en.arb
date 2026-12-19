@@ -894,5 +894,25 @@
   "profileCouldNotLoad": "Could not load your profile",
   "@profileCouldNotLoad": {
     "description": "Full-screen heading when the Profile tab cannot load the profile."
+  },
+  "fullName": "Full name",
+  "@fullName": {
+    "description": "Label for the optional full-name field on Edit profile."
+  },
+  "saveChanges": "Save changes",
+  "@saveChanges": {
+    "description": "Primary action that saves the Edit profile form."
+  },
+  "profileUpdated": "Profile updated.",
+  "@profileUpdated": {
+    "description": "Snackbar after a successful Edit profile save."
+  },
+  "profileSaveFailed": "Couldn't save changes",
+  "@profileSaveFailed": {
+    "description": "Banner when Edit profile cannot save because of a network or server error."
+  },
+  "savingProfile": "Saving…",
+  "@savingProfile": {
+    "description": "Save button label while an Edit profile write is in flight."
   }
 }
