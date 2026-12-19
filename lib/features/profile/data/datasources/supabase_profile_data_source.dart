@@ -4,8 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Profile reads and delivery writes through `profiles`.
 ///
 /// [client] is the client created during bootstrap. RLS limits both calls
-/// to the current user. This is the only place that selects or updates the
-/// table.
+/// to the current user. Updates also filter by that user id, because
+/// PostgREST requires a WHERE clause. This is the only place that selects
+/// or updates the table.
 final class SupabaseProfileDataSource implements ProfileRemoteDataSource {
   /// Creates a data source for [client].
   const SupabaseProfileDataSource(this._client);
@@ -26,8 +27,12 @@ final class SupabaseProfileDataSource implements ProfileRemoteDataSource {
     required String? city,
     required String? area,
   }) {
-    // RLS already limits the update to the current user. The select after
-    // the write returns the stored row, including an unchanged full_name.
+    // PostgREST rejects UPDATE without a WHERE clause, even when RLS would
+    // already limit the write to the current user.
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw const AuthException('Not authenticated');
+    }
     return _client
         .from('profiles')
         .update({
@@ -36,6 +41,7 @@ final class SupabaseProfileDataSource implements ProfileRemoteDataSource {
           'city': city,
           'area': area,
         })
+        .eq('id', userId)
         .select(_columns)
         .single();
   }
