@@ -76,6 +76,79 @@ void main() {
     expectStay(unauthenticated, at('/missing'));
   });
 
+  test('guests on order confirmation get a return path', () {
+    const orderId = 'a6000000-0000-4000-8000-000000000001';
+    for (final path in [
+      '/order-confirmation/$orderId',
+      '/order-confirmation/not-a-uuid',
+    ]) {
+      expectGo(
+        unauthenticated,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        loading,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        failure,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectStay(authenticated, at(path));
+    }
+    expectGo(
+      authenticated,
+      Uri(
+        path: '/login',
+        queryParameters: {'redirect': '/order-confirmation/$orderId'},
+      ),
+      '/order-confirmation/$orderId',
+    );
+    expectGo(
+      authenticated,
+      Uri(
+        path: '/login',
+        queryParameters: {'redirect': '/order-confirmation/not-a-uuid'},
+      ),
+      '/order-confirmation/not-a-uuid',
+    );
+  });
+
+  test('guests on order details get a return path', () {
+    const orderId = 'a6000000-0000-4000-8000-000000000001';
+    for (final path in ['/orders/$orderId', '/orders/not-a-uuid']) {
+      expectGo(
+        unauthenticated,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        loading,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectGo(
+        failure,
+        at(path),
+        Uri(path: '/login', queryParameters: {'redirect': path}).toString(),
+      );
+      expectStay(authenticated, at(path));
+    }
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: {'redirect': '/orders/$orderId'}),
+      '/orders/$orderId',
+    );
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: {'redirect': '/orders/not-a-uuid'}),
+      '/orders/not-a-uuid',
+    );
+  });
+
   test('guests on protected routes get a return path and then stay', () {
     for (final path in [
       '/cart',

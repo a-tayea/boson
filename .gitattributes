@@ -1,2 +1,3 @@
 # Screen mockups, not the app. Kept in the repo, dropped from the language bar.
 design/** linguist-documentation
+*.sh text eol=lf

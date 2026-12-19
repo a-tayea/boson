@@ -418,7 +418,7 @@ SELECT ok(
     JOIN pg_namespace AS namespace ON namespace.oid = proc.pronamespace
     WHERE namespace.nspname = 'public'
       AND has_function_privilege('authenticated', proc.oid, 'EXECUTE')
-  ) = 4
+  ) = 7
   AND (
     SELECT count(*)
     FROM pg_proc AS proc
@@ -428,11 +428,14 @@ SELECT ok(
         'get_cart',
         'set_cart_quantity',
         'remove_cart_item',
-        'merge_guest_cart'
+        'merge_guest_cart',
+        'get_cart_total',
+        'create_order_from_cart',
+        'cancel_order'
       )
       AND has_function_privilege('authenticated', proc.oid, 'EXECUTE')
-  ) = 4,
-  'authenticated can execute only the four cart functions'
+  ) = 7,
+  'authenticated can execute only the seven intended RPCs'
 );
 
 SELECT ok(

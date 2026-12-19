@@ -76,6 +76,9 @@ jobs:
       - name: Run pgTAP tests
         run: supabase test db
 
+      - name: Run concurrency tests
+        run: bash supabase/tests/concurrency.sh
+
       - name: Stop local Supabase
         if: always()
         run: supabase stop --no-backup
