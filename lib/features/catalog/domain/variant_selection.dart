@@ -59,6 +59,23 @@ String? variantHeroPath(ProductVariant variant) {
   return images.isEmpty ? variant.thumbnailPath : images.first;
 }
 
+/// Display keys for the details carousel.
+///
+/// Non-empty [ProductVariant.imagePaths] win, in stored order. An empty
+/// list falls back to the thumbnail as a one-item list. Both missing is
+/// empty, and the carousel then shows one empty well.
+List<String> variantImagePaths(ProductVariant variant) {
+  final images = variant.imagePaths;
+  if (images.isNotEmpty) {
+    return images;
+  }
+  final thumbnail = variant.thumbnailPath;
+  if (thumbnail == null) {
+    return const [];
+  }
+  return [thumbnail];
+}
+
 /// One color or storage chip.
 final class VariantOption {
   /// Creates a chip. [isEnabled] is false when it cannot be tapped.

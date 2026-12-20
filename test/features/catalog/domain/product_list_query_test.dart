@@ -80,6 +80,25 @@ void main() {
       expect(query.sort, ProductListSort.priceAscending);
       expect(query, isNot(ProductListQuery(limit: 9)));
     });
+
+    test('keeps a rating sort and a minimum rating on the value', () {
+      final filters = CatalogFilters(minRating: 4);
+      final query = ProductListQuery(
+        filters: filters,
+        sort: ProductListSort.rating,
+        limit: 8,
+      );
+
+      expect(query.filters, filters);
+      expect(query.filters.minRating, 4);
+      expect(query.sort, ProductListSort.rating);
+      expect(
+        query,
+        isNot(
+          ProductListQuery(filters: CatalogFilters(minRating: 3), limit: 8),
+        ),
+      );
+    });
   });
 
   group('CatalogFilters', () {
@@ -102,6 +121,39 @@ void main() {
       expect(filters.minPricePiasters, 0);
       expect(filters.maxPricePiasters, isNull);
       expect(filters.inStockOnly, isFalse);
+      expect(filters.minRating, isNull);
+    });
+
+    test('rejects a minimum rating other than 3 or 4', () {
+      expect(() => CatalogFilters(minRating: 2), throwsArgumentError);
+      expect(() => CatalogFilters(minRating: 5), throwsArgumentError);
+      expect(() => CatalogFilters(minRating: 0), throwsArgumentError);
+    });
+
+    test('accepts a null minimum rating and the 3 and 4 bounds', () {
+      expect(CatalogFilters().minRating, isNull);
+      expect(CatalogFilters(minRating: 3).minRating, 3);
+      expect(CatalogFilters(minRating: 4).minRating, 4);
+    });
+
+    test('empty filters equal a default value and share a hash code', () {
+      final filters = CatalogFilters();
+
+      expect(filters, CatalogFilters.empty);
+      expect(filters.hashCode, CatalogFilters.empty.hashCode);
+      expect(filters.minRating, isNull);
+    });
+
+    test('a different minimum rating is not equal', () {
+      final unrated = CatalogFilters();
+      final threePlus = CatalogFilters(minRating: 3);
+      final fourPlus = CatalogFilters(minRating: 4);
+      final sameFourPlus = CatalogFilters(minRating: 4);
+
+      expect(unrated, isNot(equals(threePlus)));
+      expect(threePlus, isNot(equals(fourPlus)));
+      expect(fourPlus, sameFourPlus);
+      expect(fourPlus.hashCode, sameFourPlus.hashCode);
     });
   });
 }

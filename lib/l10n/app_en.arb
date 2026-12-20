@@ -303,7 +303,7 @@
   },
   "clearFilters": "Clear filters",
   "@clearFilters": {
-    "description": "Clears category, price, and availability. Does not clear the search text or the sort."
+    "description": "Clears category, price, availability, and minimum rating. Does not clear the search text or the sort."
   },
   "apply": "Apply",
   "@apply": {
@@ -328,6 +328,10 @@
   "sortPriceHighToLow": "Price: high to low",
   "@sortPriceHighToLow": {
     "description": "Sort products by from-price, highest first."
+  },
+  "sortRating": "Rating",
+  "@sortRating": {
+    "description": "Sort products by rating, highest first. Unrated products come last."
   },
   "category": "Category",
   "@category": {
@@ -356,6 +360,22 @@
   "inStockOnly": "In stock only",
   "@inStockOnly": {
     "description": "Filter that hides out-of-stock products when it is on."
+  },
+  "minimumRating": "Minimum rating",
+  "@minimumRating": {
+    "description": "Label above the 3+ and 4+ rating filters."
+  },
+  "rating3Plus": "3+",
+  "@rating3Plus": {
+    "description": "Minimum-rating filter that keeps products rated 3 or higher."
+  },
+  "rating4Plus": "4+",
+  "@rating4Plus": {
+    "description": "Minimum-rating filter that keeps products rated 4 or higher."
+  },
+  "excludesUnratedProducts": "Excludes unrated products",
+  "@excludesUnratedProducts": {
+    "description": "Caption under the minimum-rating filters. Unrated products drop out while a rating filter is on."
   },
   "appliedFilters": "{count, plural, =1{1 filter applied} other{{count} filters applied}}",
   "@appliedFilters": {
@@ -389,6 +409,18 @@
   "productDetails": "Product details",
   "@productDetails": {
     "description": "Title of the product details screen."
+  },
+  "productImageIndex": "Image {current} of {total}",
+  "@productImageIndex": {
+    "description": "Screen-reader label for the current product image in the details carousel.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   },
   "variantColor": "Color",
   "@variantColor": {

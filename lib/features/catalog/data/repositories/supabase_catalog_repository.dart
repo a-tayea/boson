@@ -37,6 +37,7 @@ final class SupabaseCatalogRepository implements CatalogRepository {
         minPricePiasters: query.filters.minPricePiasters,
         maxPricePiasters: query.filters.maxPricePiasters,
         inStockOnly: query.filters.inStockOnly,
+        minRating: query.filters.minRating,
         sort: query.sort,
         limit: query.limit,
         offset: query.offset,

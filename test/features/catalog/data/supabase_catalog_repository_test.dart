@@ -85,6 +85,7 @@ void main() {
       expect(source.offset, 8);
       expect(source.namePattern, isNull);
       expect(source.inStockOnly, isFalse);
+      expect(source.minRating, isNull);
       expect(source.sort, ProductListSort.newest);
       expect(result, isA<Ok<List<ProductListing>>>());
       expect((result as Ok<List<ProductListing>>).value.single.name, 'Nokia');
@@ -112,7 +113,29 @@ void main() {
       expect(source.minPricePiasters, 100000);
       expect(source.maxPricePiasters, 500000);
       expect(source.inStockOnly, isTrue);
+      expect(source.minRating, isNull);
       expect(source.sort, ProductListSort.priceDescending);
+    });
+
+    test('forwards a 4+ minimum rating and rating sort', () async {
+      await repository.getProducts(
+        ProductListQuery(
+          sort: ProductListSort.rating,
+          filters: CatalogFilters(minRating: 4),
+        ),
+      );
+
+      expect(source.minRating, 4);
+      expect(source.sort, ProductListSort.rating);
+    });
+
+    test('forwards a 3+ minimum rating', () async {
+      await repository.getProducts(
+        ProductListQuery(filters: CatalogFilters(minRating: 3)),
+      );
+
+      expect(source.minRating, 3);
+      expect(source.sort, ProductListSort.newest);
     });
 
     test('a route category wins over the filter category', () async {
@@ -121,17 +144,19 @@ void main() {
       await repository.getProducts(
         ProductListQuery(
           categoryId: _phonesId,
-          filters: CatalogFilters(categoryId: tabletsId),
+          filters: CatalogFilters(categoryId: tabletsId, minRating: 4),
         ),
       );
 
       expect(source.categoryId, _phonesId);
+      expect(source.minRating, 4);
     });
 
     test('asks for the whole result when limit is null', () async {
       await repository.getProducts(ProductListQuery());
 
       expect(source.categoryId, isNull);
+      expect(source.minRating, isNull);
       expect(source.limit, isNull);
       expect(source.offset, 0);
     });
@@ -248,6 +273,7 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   int? minPricePiasters;
   int? maxPricePiasters;
   bool inStockOnly = false;
+  int? minRating;
   ProductListSort sort = ProductListSort.newest;
   int? limit;
   int? offset;
@@ -267,6 +293,7 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
     int? minPricePiasters,
     int? maxPricePiasters,
     bool inStockOnly = false,
+    int? minRating,
     ProductListSort sort = ProductListSort.newest,
     int? limit,
     required int offset,
@@ -277,6 +304,7 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
     this.minPricePiasters = minPricePiasters;
     this.maxPricePiasters = maxPricePiasters;
     this.inStockOnly = inStockOnly;
+    this.minRating = minRating;
     this.sort = sort;
     this.limit = limit;
     this.offset = offset;

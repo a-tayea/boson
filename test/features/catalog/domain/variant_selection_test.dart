@@ -550,6 +550,35 @@ void main() {
     });
   });
 
+  group('variantImagePaths', () {
+    test('keeps every stored image in order', () {
+      expect(
+        variantImagePaths(
+          variant(
+            id: 'a',
+            pricePiasters: 100,
+            thumbnailPath: 'thumb.png',
+            imagePaths: const ['hero.png', 'second.png'],
+          ),
+        ),
+        ['hero.png', 'second.png'],
+      );
+    });
+
+    test('uses the thumbnail when the variant has no images', () {
+      expect(
+        variantImagePaths(
+          variant(id: 'a', pricePiasters: 40, thumbnailPath: 'thumb.png'),
+        ),
+        ['thumb.png'],
+      );
+    });
+
+    test('is empty when the variant has no image', () {
+      expect(variantImagePaths(variant(id: 'a', pricePiasters: 40)), isEmpty);
+    });
+  });
+
   group('stockLabelFor', () {
     test('maps 0, 1, 5, and 6 onto out, low, low, and in', () {
       expect(stockLabelFor(0), StockLabel.outOfStock);

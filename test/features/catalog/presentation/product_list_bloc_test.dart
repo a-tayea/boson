@@ -531,6 +531,7 @@ void main() {
             minPricePiasters: 1000,
             maxPricePiasters: 5000,
             inStockOnly: true,
+            minRating: 4,
           ),
         ),
       );
@@ -752,6 +753,289 @@ void main() {
       _finish(bloc, async);
     });
   });
+
+  test(
+    'a 4+ filter reloads from offset 0 and keeps the query and the sort',
+    () {
+      fakeAsync((async) {
+        stubCategories([_phones()]);
+        stubProducts([_listing()]);
+        final bloc = buildBloc();
+
+        bloc.add(const ProductListRequested());
+        _settle(async);
+        bloc.add(const ProductListSearchChanged('tv'));
+        async.elapse(catalogSearchDebounce);
+        _settle(async);
+        bloc.add(const ProductListSortChanged(ProductListSort.priceDescending));
+        _settle(async);
+        clearInteractions(repository);
+
+        bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 4)));
+        _settle(async);
+
+        final state = bloc.state as ProductListLoaded;
+        expect(state.searchQuery, 'tv');
+        expect(state.sort, ProductListSort.priceDescending);
+        expect(state.filters, CatalogFilters(minRating: 4));
+        final query =
+            verify(() => repository.getProducts(captureAny())).captured.single
+                as ProductListQuery;
+        expect(query.offset, 0);
+        expect(query.searchText, 'tv');
+        expect(query.namePattern, '%tv%');
+        expect(query.sort, ProductListSort.priceDescending);
+        expect(query.filters, CatalogFilters(minRating: 4));
+        expect(query.filters.minRating, 4);
+        _finish(bloc, async);
+      });
+    },
+  );
+
+  test('a 3+ filter is stored and forwarded', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = buildBloc();
+
+      bloc.add(const ProductListRequested());
+      _settle(async);
+      clearInteractions(repository);
+
+      bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 3)));
+      _settle(async);
+
+      final state = bloc.state as ProductListLoaded;
+      expect(state.filters, CatalogFilters(minRating: 3));
+      expect(state.filters.minRating, 3);
+      final query =
+          verify(() => repository.getProducts(captureAny())).captured.single
+              as ProductListQuery;
+      expect(query.offset, 0);
+      expect(query.filters.minRating, 3);
+      _finish(bloc, async);
+    });
+  });
+
+  test('rating sort keeps the applied filters and reloads from offset 0', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = buildBloc();
+
+      bloc.add(const ProductListRequested());
+      _settle(async);
+      bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 4)));
+      _settle(async);
+      clearInteractions(repository);
+
+      bloc.add(const ProductListSortChanged(ProductListSort.rating));
+      _settle(async);
+
+      final state = bloc.state as ProductListLoaded;
+      expect(state.sort, ProductListSort.rating);
+      expect(state.filters, CatalogFilters(minRating: 4));
+      final query =
+          verify(() => repository.getProducts(captureAny())).captured.single
+              as ProductListQuery;
+      expect(query.offset, 0);
+      expect(query.sort, ProductListSort.rating);
+      expect(query.filters, CatalogFilters(minRating: 4));
+      _finish(bloc, async);
+    });
+  });
+
+  test('home ignores a rating sort change', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = HomeProductListBloc(
+        getCategories: GetCategories(repository),
+        getProducts: GetProducts(repository),
+      );
+
+      bloc.add(const ProductListRequested());
+      _settle(async);
+      clearInteractions(repository);
+      bloc.add(const ProductListSortChanged(ProductListSort.rating));
+      _settle(async);
+
+      verifyNever(() => repository.getProducts(any()));
+      expect((bloc.state as ProductListLoaded).sort, ProductListSort.newest);
+      _finish(bloc, async);
+    });
+  });
+
+  test('a category request on the home bloc accepts rating sort', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = HomeProductListBloc(
+        getCategories: GetCategories(repository),
+        getProducts: GetProducts(repository),
+      );
+
+      bloc.add(const ProductListRequested(categorySlug: 'phones'));
+      _settle(async);
+      clearInteractions(repository);
+
+      bloc.add(const ProductListSortChanged(ProductListSort.rating));
+      _settle(async);
+
+      final state = bloc.state as ProductListLoaded;
+      expect(state.categorySlug, 'phones');
+      expect(state.sort, ProductListSort.rating);
+      final query =
+          verify(() => repository.getProducts(captureAny())).captured.single
+              as ProductListQuery;
+      expect(query.categoryId, _phonesId);
+      expect(query.offset, 0);
+      expect(query.sort, ProductListSort.rating);
+      _finish(bloc, async);
+    });
+  });
+
+  test('a home request after a category rating filter clears that filter', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = HomeProductListBloc(
+        getCategories: GetCategories(repository),
+        getProducts: GetProducts(repository),
+      );
+
+      bloc.add(const ProductListRequested(categorySlug: 'phones'));
+      _settle(async);
+      bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 4)));
+      _settle(async);
+      bloc.add(const ProductListSortChanged(ProductListSort.rating));
+      _settle(async);
+      clearInteractions(repository);
+
+      bloc.add(const ProductListRequested());
+      _settle(async);
+
+      final state = bloc.state as ProductListLoaded;
+      expect(state.categorySlug, isNull);
+      expect(state.filters, CatalogFilters.empty);
+      expect(state.sort, ProductListSort.newest);
+      final query =
+          verify(() => repository.getProducts(captureAny())).captured.single
+              as ProductListQuery;
+      expect(query.categoryId, isNull);
+      expect(query.filters, CatalogFilters.empty);
+      expect(query.filters.minRating, isNull);
+      expect(query.sort, ProductListSort.newest);
+      expect(query.offset, 0);
+      _finish(bloc, async);
+    });
+  });
+
+  test('a 4+ filter during the search wait is the only product request', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = buildBloc();
+
+      bloc.add(const ProductListSearchChanged('ga'));
+      async.elapse(const Duration(milliseconds: 100));
+      bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 4)));
+      _settle(async);
+      async.elapse(catalogSearchDebounce);
+      _settle(async);
+
+      final queries = verify(() => repository.getProducts(captureAny()))
+          .captured
+          .cast<ProductListQuery>();
+      expect(queries, hasLength(1));
+      expect(queries.single.searchText, 'ga');
+      expect(queries.single.namePattern, '%ga%');
+      expect(queries.single.offset, 0);
+      expect(queries.single.filters.minRating, 4);
+      final state = bloc.state as ProductListLoaded;
+      expect(state.searchQuery, 'ga');
+      expect(state.filters.minRating, 4);
+      _finish(bloc, async);
+    });
+  });
+
+  test('load more after a 4+ filter keeps the rating and the sort', () async {
+    stubCategories([_phones()]);
+    when(() => repository.getProducts(any())).thenAnswer((invocation) async {
+      final query = invocation.positionalArguments.single as ProductListQuery;
+      if (query.offset == 0) {
+        return Ok(
+          List.generate(catalogPageSize + 1, (index) {
+            return _listing(index: index + 1);
+          }),
+        );
+      }
+      return Ok([_listing(index: catalogPageSize + 1)]);
+    });
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+
+    bloc.add(const ProductListRequested());
+    await _flush();
+    bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 4)));
+    await _flush();
+    bloc.add(const ProductListSortChanged(ProductListSort.rating));
+    await _flush();
+    expect((bloc.state as ProductListLoaded).hasMore, isTrue);
+    clearInteractions(repository);
+
+    bloc.add(const ProductListLoadMore());
+    await _flush();
+
+    final query =
+        verify(() => repository.getProducts(captureAny())).captured.single
+            as ProductListQuery;
+    expect(query.offset, catalogPageSize);
+    expect(query.filters.minRating, 4);
+    expect(query.sort, ProductListSort.rating);
+    final state = bloc.state as ProductListLoaded;
+    expect(state.filters.minRating, 4);
+    expect(state.sort, ProductListSort.rating);
+  });
+
+  test(
+    'a load more that finishes after a 4+ filter change is dropped',
+    () async {
+      stubCategories([_phones()]);
+      when(() => repository.getProducts(any())).thenAnswer((_) async {
+        return Ok(
+          List.generate(catalogPageSize + 1, (index) {
+            return _listing(index: index + 1);
+          }),
+        );
+      });
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      bloc.add(const ProductListRequested());
+      await _flush();
+
+      final gates = _Gates();
+      gates.stub(repository);
+      bloc.add(const ProductListLoadMore());
+      await _flush();
+      bloc.add(ProductListFiltersChanged(CatalogFilters(minRating: 4)));
+      await _flush();
+
+      gates.categories.single.complete(Ok([_phones()]));
+      await _flush();
+      gates.products[1].complete(Ok([_listing(index: 2)]));
+      await _flush();
+      gates.products.first.complete(
+        Ok(List.generate(3, (index) => _listing(index: index + 20))),
+      );
+      await _flush();
+
+      final state = bloc.state as ProductListLoaded;
+      expect(state.products, [_listing(index: 2)]);
+      expect(state.filters, CatalogFilters(minRating: 4));
+      expect(state.filters.minRating, 4);
+    },
+  );
 }
 
 Future<void> _flush() async {

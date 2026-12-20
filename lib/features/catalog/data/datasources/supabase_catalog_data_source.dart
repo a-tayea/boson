@@ -6,7 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 ///
 /// `order` in postgrest 2.9 defaults to descending. Ascending columns pass
 /// `ascending: true`, including the `id` tie-break (`ORDER BY created_at
-/// DESC, id` is ascending id).
+/// DESC, id` is ascending id). Rating order is `rating_avg DESC NULLS LAST`,
+/// then `id` ascending.
 final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
   /// [client] is the client created during bootstrap.
   const SupabaseCatalogDataSource(this._client);
@@ -38,6 +39,7 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
     int? minPricePiasters,
     int? maxPricePiasters,
     bool inStockOnly = false,
+    int? minRating,
     ProductListSort sort = ProductListSort.newest,
     int? limit,
     required int offset,
@@ -60,6 +62,9 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
     if (inStockOnly) {
       filtered = filtered.eq('in_stock', true);
     }
+    if (minRating != null) {
+      filtered = filtered.gte('rating_avg', minRating);
+    }
     final ordered = switch (sort) {
       ProductListSort.newest =>
         filtered
@@ -72,6 +77,10 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
       ProductListSort.priceDescending =>
         filtered
             .order('min_price_piasters', ascending: false)
+            .order('id', ascending: true),
+      ProductListSort.rating =>
+        filtered
+            .order('rating_avg', ascending: false, nullsFirst: false)
             .order('id', ascending: true),
     };
     if (limit == null) {

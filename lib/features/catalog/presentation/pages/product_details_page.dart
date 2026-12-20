@@ -3,12 +3,11 @@ import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
 import 'package:boson/features/catalog/domain/variant_selection.dart';
-import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/features/catalog/presentation/product_details_state.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
-import 'package:boson/features/catalog/presentation/widgets/catalog_image.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dart';
+import 'package:boson/features/catalog/presentation/widgets/product_image_carousel.dart';
 import 'package:boson/features/catalog/presentation/widgets/rating_label.dart';
 import 'package:boson/features/catalog/presentation/widgets/stock_badge.dart';
 import 'package:boson/l10n/app_localizations.dart';
@@ -138,9 +137,6 @@ class _DetailsContentState extends State<_DetailsContent> {
     final type = BosonTypeScale.of(context);
     final description = product.description;
     final specs = product.specs;
-    final heroUrl = context.read<CatalogImageUrls>().urlFor(
-      variant == null ? null : variantHeroPath(variant),
-    );
     final stock = variant?.stock ?? 0;
     final limit = selectableQuantityLimit(stock);
     final variantId = variant?.id;
@@ -161,21 +157,10 @@ class _DetailsContentState extends State<_DetailsContent> {
               BosonSpacing.xl,
             ),
             children: [
-              Semantics(
-                label: product.name,
-                image: true,
-                child: ExcludeSemantics(
-                  child: AspectRatio(
-                    aspectRatio: 4 / 3,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceDim,
-                        borderRadius: BorderRadius.circular(BosonRadii.lg),
-                      ),
-                      child: CatalogImage(url: heroUrl),
-                    ),
-                  ),
-                ),
+              ProductImageCarousel(
+                key: ValueKey(variant?.id ?? 'none'),
+                paths: variant == null ? const [] : variantImagePaths(variant),
+                productName: product.name,
               ),
               const SizedBox(height: BosonSpacing.lg),
               Row(
