@@ -20,8 +20,12 @@ import 'package:boson/features/catalog/domain/entities/product_rating.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
+import 'package:boson/features/catalog/domain/entities/product_listing.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
+import 'package:boson/features/wishlist/domain/repositories/wishlist_repository.dart';
+import 'package:boson/features/wishlist/domain/use_cases/wishlist_use_cases.dart';
+import 'package:boson/features/wishlist/presentation/bloc/wishlist_bloc.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -35,6 +39,8 @@ class _MockCartRepository extends Mock implements CartRepository {}
 
 class _MockCatalogRepository extends Mock implements CatalogRepository {}
 
+class _MockWishlistRepository extends Mock implements WishlistRepository {}
+
 const _user = AppUser(id: 'alice', email: 'alice@example.com');
 const _categoryId = 'a1000000-0000-4000-8000-000000000001';
 const _productId = 'a2000000-0000-4000-8000-000000000001';
@@ -43,18 +49,25 @@ const _thumbPath = 'phones/thumb.png';
 const _heroPath = 'phones/hero.png';
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(<String>[]);
+  });
+
   late _MockAuthRepository authRepository;
   late _MockCartRepository cartRepository;
   late _MockCatalogRepository catalogRepository;
   late StreamController<AuthChange> authChanges;
+  late _MockWishlistRepository wishlistRepository;
   late AuthBloc authBloc;
   late CartBloc cartBloc;
+  late WishlistBloc wishlistBloc;
   final cubits = <ProductDetailsCubit>[];
 
   setUp(() {
     authRepository = _MockAuthRepository();
     cartRepository = _MockCartRepository();
     catalogRepository = _MockCatalogRepository();
+    wishlistRepository = _MockWishlistRepository();
     authChanges = StreamController<AuthChange>.broadcast();
     when(authRepository.watchAuthChanges).thenAnswer((_) => authChanges.stream);
     when(authRepository.getCurrentUser).thenAnswer((_) => const Ok(null));
@@ -71,6 +84,10 @@ void main() {
         quantity: any(named: 'quantity'),
       ),
     ).thenAnswer((_) async => const Ok(<CartLine>[]));
+    when(wishlistRepository.getProductIds)
+        .thenAnswer((_) async => const Ok(<String>[]));
+    when(() => catalogRepository.getListingsByIds(any()))
+        .thenAnswer((_) async => const Ok(<ProductListing>[]));
     authBloc = AuthBloc(
       signIn: SignIn(authRepository),
       signUp: SignUp(authRepository),
@@ -87,6 +104,11 @@ void main() {
       setCartQuantity: SetCartQuantity(cartRepository),
       removeCartItem: RemoveCartItem(cartRepository),
     );
+    wishlistBloc = WishlistBloc(
+      getWishlistProductIds: GetWishlistProductIds(wishlistRepository),
+      setWishlistItem: SetWishlistItem(wishlistRepository),
+      getListingsByIds: GetListingsByIds(catalogRepository),
+    );
   });
 
   tearDown(() async {
@@ -97,6 +119,7 @@ void main() {
     }
     cubits.clear();
     await cartBloc.close();
+    await wishlistBloc.close();
     await authBloc.close();
     await authChanges.close();
   });
@@ -166,11 +189,14 @@ void main() {
       value: const CatalogImageUrls('https://example.test'),
       child: BlocProvider<AuthBloc>.value(
         value: authBloc,
-        child: BlocProvider<CartBloc>.value(
-          value: cartBloc,
-          child: BlocProvider<ProductDetailsCubit>.value(
-            value: cubit,
-            child: ProductDetailsEntry(productId: _productId),
+        child: BlocProvider<WishlistBloc>.value(
+          value: wishlistBloc,
+          child: BlocProvider<CartBloc>.value(
+            value: cartBloc,
+            child: BlocProvider<ProductDetailsCubit>.value(
+              value: cubit,
+              child: ProductDetailsEntry(productId: _productId),
+            ),
           ),
         ),
       ),
@@ -239,11 +265,14 @@ void main() {
               value: const CatalogImageUrls('https://example.test'),
               child: BlocProvider<AuthBloc>.value(
                 value: authBloc,
-                child: BlocProvider<CartBloc>.value(
-                  value: cartBloc,
-                  child: BlocProvider<ProductDetailsCubit>.value(
-                    value: cubit,
-                    child: ProductDetailsEntry(productId: id),
+                child: BlocProvider<WishlistBloc>.value(
+                  value: wishlistBloc,
+                  child: BlocProvider<CartBloc>.value(
+                    value: cartBloc,
+                    child: BlocProvider<ProductDetailsCubit>.value(
+                      value: cubit,
+                      child: ProductDetailsEntry(productId: id),
+                    ),
                   ),
                 ),
               ),

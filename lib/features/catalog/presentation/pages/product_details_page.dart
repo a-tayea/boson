@@ -10,6 +10,7 @@ import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dar
 import 'package:boson/features/catalog/presentation/widgets/product_image_carousel.dart';
 import 'package:boson/features/catalog/presentation/widgets/rating_label.dart';
 import 'package:boson/features/catalog/presentation/widgets/stock_badge.dart';
+import 'package:boson/features/wishlist/presentation/widgets/wishlist_button.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -206,6 +207,8 @@ class _DetailsContentState extends State<_DetailsContent> {
           ),
         ),
         _PurchaseBar(
+          productId: product.id,
+          productName: product.name,
           quantity: _quantity,
           canDecrease: _quantity > 1,
           canIncrease: _quantity >= 1 && _quantity < limit,
@@ -375,6 +378,8 @@ class _VariantChip extends StatelessWidget {
 
 class _PurchaseBar extends StatelessWidget {
   const _PurchaseBar({
+    required this.productId,
+    required this.productName,
     required this.quantity,
     required this.canDecrease,
     required this.canIncrease,
@@ -384,6 +389,8 @@ class _PurchaseBar extends StatelessWidget {
     required this.onAdd,
   });
 
+  final String productId;
+  final String productName;
   final int quantity;
   final bool canDecrease;
   final bool canIncrease;
@@ -424,6 +431,7 @@ class _PurchaseBar extends StatelessWidget {
                 child: Text(canAdd ? l10n.addToCart : l10n.outOfStock),
               ),
             ),
+            WishlistButton(productId: productId, productName: productName),
           ],
         ),
       ),
