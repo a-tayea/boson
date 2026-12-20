@@ -849,5 +849,70 @@
   "orderCancelFailed": "Could not cancel this order.",
   "@orderCancelFailed": {
     "description": "Shown when cancel fails for a reason other than cannot-cancel."
+  },
+  "savedDeliveryAddress": "Saved delivery address",
+  "@savedDeliveryAddress": {
+    "description": "Heading for the single saved address on the Profile screen."
+  },
+  "profileAreaLabel": "Area: {area}",
+  "@profileAreaLabel": {
+    "description": "Optional area line under the saved delivery address.",
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "profileNameEmpty": "Add your name",
+  "@profileNameEmpty": {
+    "description": "Identity-card title when the profile has no full name."
+  },
+  "profilePhoneEmpty": "No phone number",
+  "@profilePhoneEmpty": {
+    "description": "Shown on the identity card when the profile has no phone."
+  },
+  "profileAddressEmpty": "No delivery address",
+  "@profileAddressEmpty": {
+    "description": "Shown on the address card when line, city, and area are all blank."
+  },
+  "editProfile": "Edit profile",
+  "@editProfile": {
+    "description": "Profile row that opens the edit-profile screen."
+  },
+  "editProfileSubtitle": "Name, phone, and delivery address",
+  "@editProfileSubtitle": {
+    "description": "Supporting line under the Edit profile row."
+  },
+  "wishlist": "Wishlist",
+  "@wishlist": {
+    "description": "Profile row for saved products. Disabled until wishlist ships."
+  },
+  "wishlistComingLater": "Available later",
+  "@wishlistComingLater": {
+    "description": "Supporting line on the disabled Wishlist row."
+  },
+  "profileCouldNotLoad": "Could not load your profile",
+  "@profileCouldNotLoad": {
+    "description": "Full-screen heading when the Profile tab cannot load the profile."
+  },
+  "fullName": "Full name",
+  "@fullName": {
+    "description": "Label for the optional full-name field on Edit profile."
+  },
+  "saveChanges": "Save changes",
+  "@saveChanges": {
+    "description": "Primary action that saves the Edit profile form."
+  },
+  "profileUpdated": "Profile updated.",
+  "@profileUpdated": {
+    "description": "Snackbar after a successful Edit profile save."
+  },
+  "profileSaveFailed": "Couldn't save changes",
+  "@profileSaveFailed": {
+    "description": "Banner when Edit profile cannot save because of a network or server error."
+  },
+  "savingProfile": "Saving…",
+  "@savingProfile": {
+    "description": "Save button label while an Edit profile write is in flight."
   }
 }

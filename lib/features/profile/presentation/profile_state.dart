@@ -46,7 +46,7 @@ final class ProfileLoadFailure extends ProfileState {
   List<Object?> get props => [failure];
 }
 
-/// A delivery save is in flight.
+/// A profile save is in flight.
 ///
 /// [profile] is the last successful profile, or null when none has loaded.
 final class ProfileSaving extends ProfileState {
@@ -60,7 +60,7 @@ final class ProfileSaving extends ProfileState {
   List<Object?> get props => [profile];
 }
 
-/// The latest delivery save failed.
+/// The latest profile save failed.
 ///
 /// [profile] is the last successful profile, or null when none has loaded.
 final class ProfileSaveFailure extends ProfileState {

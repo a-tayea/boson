@@ -39,6 +39,24 @@ const _saved = Profile(
   area: null,
 );
 
+const _named = Profile(
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  fullName: 'Ada Lovelace',
+  phone: '+201112345678',
+  addressLine: '8 Nile St',
+  city: 'Cairo',
+  area: null,
+);
+
+const _partial = Profile(
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  fullName: 'Ada',
+  phone: null,
+  addressLine: null,
+  city: null,
+  area: null,
+);
+
 void main() {
   late _MockProfileRepository repository;
   late ProfileCubit cubit;
@@ -58,6 +76,18 @@ void main() {
   void stubUpdate(Result<Profile> result) {
     when(
       () => repository.updateDelivery(
+        phone: any(named: 'phone'),
+        addressLine: any(named: 'addressLine'),
+        city: any(named: 'city'),
+        area: any(named: 'area'),
+      ),
+    ).thenAnswer((_) async => result);
+  }
+
+  void stubSaveProfile(Result<Profile> result) {
+    when(
+      () => repository.updateProfile(
+        fullName: any(named: 'fullName'),
         phone: any(named: 'phone'),
         addressLine: any(named: 'addressLine'),
         city: any(named: 'city'),
@@ -114,6 +144,118 @@ void main() {
         area: null,
       ),
     ).called(1);
+    verifyNever(
+      () => repository.updateProfile(
+        fullName: any(named: 'fullName'),
+        phone: any(named: 'phone'),
+        addressLine: any(named: 'addressLine'),
+        city: any(named: 'city'),
+        area: any(named: 'area'),
+      ),
+    );
+  });
+
+  test('saveProfile returns the stored profile', () async {
+    when(repository.getProfile).thenAnswer((_) async => const Ok(_alice));
+    stubSaveProfile(const Ok(_named));
+    await cubit.load();
+
+    final result = await cubit.saveProfile(
+      fullName: '  Ada Lovelace  ',
+      phone: '01112345678',
+      addressLine: '8 Nile St',
+      city: 'Cairo',
+      area: null,
+    );
+
+    expect(result, isA<Ok<Profile>>());
+    expect((result as Ok<Profile>).value, _named);
+    expect(cubit.state, const ProfileLoaded(_named));
+    verify(
+      () => repository.updateProfile(
+        fullName: 'Ada Lovelace',
+        phone: '+201112345678',
+        addressLine: '8 Nile St',
+        city: 'Cairo',
+        area: null,
+      ),
+    ).called(1);
+    verifyNever(
+      () => repository.updateDelivery(
+        phone: any(named: 'phone'),
+        addressLine: any(named: 'addressLine'),
+        city: any(named: 'city'),
+        area: any(named: 'area'),
+      ),
+    );
+  });
+
+  test('saveProfile allows a partial profile', () async {
+    when(repository.getProfile).thenAnswer((_) async => const Ok(_alice));
+    stubSaveProfile(const Ok(_partial));
+    await cubit.load();
+
+    final result = await cubit.saveProfile(
+      fullName: 'Ada',
+      phone: '  ',
+      addressLine: '',
+      city: '  ',
+      area: null,
+    );
+
+    expect(result, isA<Ok<Profile>>());
+    expect((result as Ok<Profile>).value, _partial);
+    expect(cubit.state, const ProfileLoaded(_partial));
+    verify(
+      () => repository.updateProfile(
+        fullName: 'Ada',
+        phone: null,
+        addressLine: null,
+        city: null,
+        area: null,
+      ),
+    ).called(1);
+  });
+
+  test('invalid profile fields do not write', () async {
+    when(repository.getProfile).thenAnswer((_) async => const Ok(_alice));
+    await cubit.load();
+
+    final badPhone = await cubit.saveProfile(
+      fullName: 'Ada',
+      phone: '01312345678',
+      addressLine: '8 Nile St',
+      city: 'Cairo',
+      area: null,
+    );
+    final longName = await cubit.saveProfile(
+      fullName: 'n' * 101,
+      phone: '01112345678',
+      addressLine: '8 Nile St',
+      city: 'Cairo',
+      area: null,
+    );
+
+    expect((badPhone as Err<Profile>).failure, isA<ValidationFailure>());
+    expect((longName as Err<Profile>).failure, isA<ValidationFailure>());
+    expect(cubit.state, const ProfileLoaded(_alice));
+    verifyNever(
+      () => repository.updateProfile(
+        fullName: any(named: 'fullName'),
+        phone: any(named: 'phone'),
+        addressLine: any(named: 'addressLine'),
+        city: any(named: 'city'),
+        area: any(named: 'area'),
+      ),
+    );
+    verifyNever(
+      () => repository.updateDelivery(
+        phone: any(named: 'phone'),
+        addressLine: any(named: 'addressLine'),
+        city: any(named: 'city'),
+        area: any(named: 'area'),
+      ),
+    );
   });
 
   test('invalid checkout fields do not write', () async {
@@ -314,4 +456,158 @@ void main() {
     expect((result as Err<Profile>).failure, isA<AuthFailure>());
     expect(cubit.state, const ProfileLoaded(_bob));
   });
+
+  test(
+    'a profile save that finishes after reset does not restore the profile',
+    () async {
+      when(repository.getProfile).thenAnswer((_) async => const Ok(_alice));
+      final gate = Completer<Result<Profile>>();
+      when(
+        () => repository.updateProfile(
+          fullName: any(named: 'fullName'),
+          phone: any(named: 'phone'),
+          addressLine: any(named: 'addressLine'),
+          city: any(named: 'city'),
+          area: any(named: 'area'),
+        ),
+      ).thenAnswer((_) => gate.future);
+      await cubit.load();
+
+      final save = cubit.saveProfile(
+        fullName: 'Ada Lovelace',
+        phone: '01112345678',
+        addressLine: '8 Nile St',
+        city: 'Cairo',
+        area: null,
+      );
+      await pumpEventQueue();
+      expect(cubit.state, const ProfileSaving(_alice));
+
+      cubit.reset();
+      gate.complete(const Ok(_named));
+      final result = await save;
+
+      expect((result as Err<Profile>).failure, isA<AuthFailure>());
+      expect(cubit.state, const ProfileInitial());
+    },
+  );
+
+  test(
+    'saveProfile during an in-flight saveDelivery returns that result',
+    () async {
+      when(repository.getProfile).thenAnswer((_) async => const Ok(_alice));
+      final gate = Completer<Result<Profile>>();
+      when(
+        () => repository.updateDelivery(
+          phone: any(named: 'phone'),
+          addressLine: any(named: 'addressLine'),
+          city: any(named: 'city'),
+          area: any(named: 'area'),
+        ),
+      ).thenAnswer((_) => gate.future);
+      await cubit.load();
+
+      final delivery = cubit.saveDelivery(
+        phone: '01112345678',
+        addressLine: '8 Nile St',
+        city: 'Cairo',
+      );
+      await pumpEventQueue();
+      expect(cubit.state, const ProfileSaving(_alice));
+
+      final profile = cubit.saveProfile(
+        fullName: 'n' * 101,
+        phone: '01312345678',
+        addressLine: '',
+        city: '',
+        area: null,
+      );
+      expect(identical(profile, delivery), isTrue);
+
+      gate.complete(const Ok(_saved));
+      final deliveryResult = await delivery;
+      final profileResult = await profile;
+
+      expect((deliveryResult as Ok<Profile>).value, _saved);
+      expect((profileResult as Ok<Profile>).value, _saved);
+      expect(cubit.state, const ProfileLoaded(_saved));
+      verify(
+        () => repository.updateDelivery(
+          phone: '+201112345678',
+          addressLine: '8 Nile St',
+          city: 'Cairo',
+          area: null,
+        ),
+      ).called(1);
+      verifyNever(
+        () => repository.updateProfile(
+          fullName: any(named: 'fullName'),
+          phone: any(named: 'phone'),
+          addressLine: any(named: 'addressLine'),
+          city: any(named: 'city'),
+          area: any(named: 'area'),
+        ),
+      );
+    },
+  );
+
+  test(
+    'saveDelivery during an in-flight saveProfile returns that result',
+    () async {
+      when(repository.getProfile).thenAnswer((_) async => const Ok(_alice));
+      final gate = Completer<Result<Profile>>();
+      when(
+        () => repository.updateProfile(
+          fullName: any(named: 'fullName'),
+          phone: any(named: 'phone'),
+          addressLine: any(named: 'addressLine'),
+          city: any(named: 'city'),
+          area: any(named: 'area'),
+        ),
+      ).thenAnswer((_) => gate.future);
+      await cubit.load();
+
+      final profile = cubit.saveProfile(
+        fullName: 'Ada Lovelace',
+        phone: '01112345678',
+        addressLine: '8 Nile St',
+        city: 'Cairo',
+        area: null,
+      );
+      await pumpEventQueue();
+      expect(cubit.state, const ProfileSaving(_alice));
+
+      final delivery = cubit.saveDelivery(
+        phone: '  ',
+        addressLine: '',
+        city: '',
+      );
+      expect(identical(delivery, profile), isTrue);
+
+      gate.complete(const Ok(_named));
+      final profileResult = await profile;
+      final deliveryResult = await delivery;
+
+      expect((profileResult as Ok<Profile>).value, _named);
+      expect((deliveryResult as Ok<Profile>).value, _named);
+      expect(cubit.state, const ProfileLoaded(_named));
+      verify(
+        () => repository.updateProfile(
+          fullName: 'Ada Lovelace',
+          phone: '+201112345678',
+          addressLine: '8 Nile St',
+          city: 'Cairo',
+          area: null,
+        ),
+      ).called(1);
+      verifyNever(
+        () => repository.updateDelivery(
+          phone: any(named: 'phone'),
+          addressLine: any(named: 'addressLine'),
+          city: any(named: 'city'),
+          area: any(named: 'area'),
+        ),
+      );
+    },
+  );
 }

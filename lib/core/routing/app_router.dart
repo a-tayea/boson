@@ -1,7 +1,6 @@
 import 'package:boson/core/routing/app_shell.dart';
 import 'package:boson/core/routing/auth_redirect.dart';
 import 'package:boson/core/routing/placeholder_page.dart';
-import 'package:boson/core/routing/profile_placeholder_page.dart';
 import 'package:boson/core/routing/splash_page.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/auth/presentation/pages/confirm_email_page.dart';
@@ -24,6 +23,8 @@ import 'package:boson/features/orders/presentation/pages/checkout_page.dart';
 import 'package:boson/features/orders/presentation/pages/order_confirmation_page.dart';
 import 'package:boson/features/orders/presentation/pages/order_details_page.dart';
 import 'package:boson/features/orders/presentation/pages/orders_page.dart';
+import 'package:boson/features/profile/presentation/pages/edit_profile_page.dart';
+import 'package:boson/features/profile/presentation/pages/profile_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
@@ -120,8 +121,7 @@ GoRouter buildAppRouter({
       ),
       GoRoute(
         path: '/profile/edit',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
+        builder: (context, state) => const EditProfilePage(),
       ),
       GoRoute(
         path: '/product/:id',
@@ -186,7 +186,7 @@ GoRouter buildAppRouter({
             routes: [
               GoRoute(
                 path: '/profile',
-                builder: (context, state) => const ProfilePlaceholderPage(),
+                builder: (context, state) => const ProfilePage(),
               ),
             ],
           ),

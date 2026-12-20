@@ -186,6 +186,83 @@ void main() {
       );
     });
   });
+
+  group('updateProfile', () {
+    test('forwards full name and the delivery columns', () async {
+      source.row = _profileRow(fullName: 'Ada Lovelace', area: null);
+
+      final result = await repository.updateProfile(
+        fullName: 'Ada Lovelace',
+        phone: '+201012345678',
+        addressLine: '14 El Tahrir St',
+        city: 'Giza',
+        area: null,
+      );
+
+      expect(source.fullName, 'Ada Lovelace');
+      expect(source.phone, '+201012345678');
+      expect(source.addressLine, '14 El Tahrir St');
+      expect(source.city, 'Giza');
+      expect(source.area, isNull);
+      expect(source.profileCalls, 1);
+      expect(source.updateCalls, 0);
+      expect(source.payloadKeys, [
+        'full_name',
+        'phone',
+        'address_line',
+        'city',
+        'area',
+      ]);
+      final saved = (result as Ok<Profile>).value;
+      expect(saved.fullName, 'Ada Lovelace');
+      expect(saved.area, isNull);
+    });
+
+    test('stores a blank name and area as null', () async {
+      source.row = _profileRow(fullName: null, area: null);
+
+      await repository.updateProfile(
+        fullName: '   ',
+        phone: '+201012345678',
+        addressLine: '14 El Tahrir St',
+        city: 'Giza',
+        area: '   ',
+      );
+
+      expect(source.fullName, isNull);
+      expect(source.area, isNull);
+    });
+
+    test('maps a socket exception to a network failure', () async {
+      source.error = const SocketException('failed');
+
+      final result = await repository.updateProfile(
+        fullName: 'Ada',
+        phone: '+201012345678',
+        addressLine: '14 El Tahrir St',
+        city: 'Giza',
+        area: null,
+      );
+
+      expect(result, isA<Err<Profile>>());
+      expect((result as Err<Profile>).failure, isA<NetworkFailure>());
+    });
+
+    test('programming errors propagate', () {
+      source.error = ArgumentError('bug');
+
+      expect(
+        repository.updateProfile(
+          fullName: 'Ada',
+          phone: '+201012345678',
+          addressLine: '14 El Tahrir St',
+          city: 'Giza',
+          area: null,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }
 
 Map<String, dynamic> _profileRow({
@@ -209,11 +286,13 @@ Map<String, dynamic> _profileRow({
 final class _FakeProfileRemoteDataSource implements ProfileRemoteDataSource {
   Map<String, dynamic>? row;
   Object? error;
+  String? fullName;
   String? phone;
   String? addressLine;
   String? city;
   String? area;
   int updateCalls = 0;
+  int profileCalls = 0;
   List<String> payloadKeys = const [];
 
   @override
@@ -236,6 +315,29 @@ final class _FakeProfileRemoteDataSource implements ProfileRemoteDataSource {
     this.city = city;
     this.area = area;
     payloadKeys = const ['phone', 'address_line', 'city', 'area'];
+    final stored = row;
+    if (stored == null) {
+      throw StateError('missing row');
+    }
+    return Future<Map<String, dynamic>>.value(stored);
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateProfile({
+    required String? fullName,
+    required String? phone,
+    required String? addressLine,
+    required String? city,
+    required String? area,
+  }) {
+    _throwIfNeeded();
+    profileCalls += 1;
+    this.fullName = fullName;
+    this.phone = phone;
+    this.addressLine = addressLine;
+    this.city = city;
+    this.area = area;
+    payloadKeys = const ['full_name', 'phone', 'address_line', 'city', 'area'];
     final stored = row;
     if (stored == null) {
       throw StateError('missing row');
