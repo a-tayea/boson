@@ -16,14 +16,15 @@ The app runs against a local Supabase stack. Hosted project setup is not part of
 | --- | --- |
 | Authentication | Email and password sign-up, sign-in, and sign-out. Password reset with a deep link. Session restore on launch. |
 | Catalog | Home, category listing, search, filters, sort, and paging. Guests can browse. |
-| Product details | Variant selection, price, stock, seeded rating summary, and a single hero image. |
+| Product details | Variant selection, price, stock, seeded rating summary, and a swipeable image carousel. |
 | Cart | Signed-in cart with quantity changes, stock checks, and a navigation badge. |
 | Checkout | Server-calculated total, Egyptian phone and address capture, cash on delivery. |
 | Orders | Confirmation, history, details, and cancel while the order is pending. |
+| Profile | View and edit name, phone, and one delivery address. |
 
 Guests can open home, search, category, and product pages. Cart, checkout, orders, and profile require sign-in. A guest who taps Add to cart or the Cart tab is sent to login and returned to the original page after sign-in.
 
-Search and category lists support newest, price low to high, and price high to low. Filters currently cover category, price range, and in-stock only. Catalog and order lists page in groups of 8.
+Search and category lists support newest, price low to high, price high to low, and rating. Filters cover category, price range, in-stock, and minimum rating 3+ or 4+. Home has neither filter nor sort controls. Catalog and order lists page in groups of 8.
 
 ## Architecture
 
@@ -175,15 +176,14 @@ Dashboard changes may only move `pending → confirmed → shipped → delivered
 Implemented now:
 
 - Authentication, catalog browse and search, variant selection
+- Minimum-rating filter, rating sort, and product image carousel
 - Signed-in cart, cash-on-delivery checkout, order history, pending cancel
+- Profile view and edit screens
 
 Planned, not implemented in the current UI:
 
-- Profile view and edit screens. The Profile tab currently signs the user out. Checkout already stores phone and address on the profile.
 - Wishlist UI. The `wishlist_items` table exists; `/wishlist` is a placeholder.
 - Guest cart and merge on sign-in
-- Minimum-rating filter
-- Product image carousel
 - Hosted Supabase setup
 
 Out of scope for the current v1 product direction: Arabic UI, shipping iOS, reviews, admin screens, and real card payments.
