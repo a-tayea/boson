@@ -3,6 +3,7 @@ import 'package:boson/features/auth/presentation/sign_out_reset.dart';
 import 'package:boson/features/cart/presentation/cart_auth_binding.dart';
 import 'package:boson/features/profile/presentation/profile_auth_binding.dart';
 import 'package:boson/features/wishlist/presentation/wishlist_auth_binding.dart';
+import 'package:boson/features/wishlist/presentation/wishlist_error_binding.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +36,11 @@ class BosonApp extends StatelessWidget {
               onGenerateTitle: (context) =>
                   AppLocalizations.of(context).appTitle,
               routerConfig: router,
+              builder: (context, child) {
+                return WishlistErrorBinding(
+                  child: child ?? const SizedBox.shrink(),
+                );
+              },
             ),
           ),
         ),

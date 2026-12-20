@@ -250,6 +250,25 @@ void main() {
       ),
       '/product/A2000000-0000-4000-8000-000000000001',
     );
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: const {'redirect': '/search'}),
+      '/search',
+    );
+    expectGo(authenticated, Uri.parse('/login?redirect=%2Fsearch'), '/search');
+    expectGo(
+      authenticated,
+      Uri(
+        path: '/login',
+        queryParameters: const {'redirect': '/category/phones'},
+      ),
+      '/category/phones',
+    );
+    expectGo(
+      authenticated,
+      Uri.parse('/login?redirect=%2Fcategory%2Fphones'),
+      '/category/phones',
+    );
     expectGo(authenticated, at('/splash'), '/');
     expectGo(authenticated, at('/register'), '/');
     expectGo(authenticated, at('/confirm-email'), '/');
@@ -266,9 +285,9 @@ void main() {
       '/splash',
       '/login',
       '/missing',
-      '/search',
-      '/category/phones',
       '/product/abc',
+      '/category/',
+      '/category/phones/extra',
     ]) {
       expectGo(
         authenticated,

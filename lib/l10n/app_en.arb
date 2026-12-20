@@ -946,5 +946,31 @@
   "savingProfile": "Saving…",
   "@savingProfile": {
     "description": "Save button label while an Edit profile write is in flight."
+  },
+  "signInToSaveFavorites": "Sign in to save favorites",
+  "@signInToSaveFavorites": {
+    "description": "Guest snackbar when a wishlist heart is tapped. There is no guest wishlist."
+  },
+  "saveToWishlist": "Save {name} to wishlist",
+  "@saveToWishlist": {
+    "description": "Screen-reader label for an outline wishlist heart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromWishlist": "Remove {name} from wishlist",
+  "@removeFromWishlist": {
+    "description": "Screen-reader label for a filled wishlist heart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wishlistChangeNotSaved": "Couldn't update your wishlist.",
+  "@wishlistChangeNotSaved": {
+    "description": "Snackbar when a wishlist write fails or a heart tap cannot reload ids."
   }
 }

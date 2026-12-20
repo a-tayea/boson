@@ -100,7 +100,10 @@ void main() {
         gates.ids.single.complete(const Err(NetworkFailure()));
         _settle(async);
 
-        expect(bloc.state, const WishlistLoadFailure(NetworkFailure()));
+        expect(
+          bloc.state,
+          const WishlistLoadFailure(NetworkFailure(), errorId: 1),
+        );
         expect(gates.sets, isEmpty);
 
         bloc.add(const WishlistSetRequested(productId: _a, isWishlisted: true));
@@ -113,6 +116,35 @@ void main() {
         expect(gates.calls, ['set $_a true']);
         gates.sets.single.complete(const Ok(null));
         _settle(async);
+        _finish(bloc, async, gates);
+      });
+    });
+
+    test('a failed load retry increments the load error id', () {
+      fakeAsync((async) {
+        final gates = _Gates()..stub(wishlistRepository, catalogRepository);
+        final bloc = buildBloc();
+
+        bloc.add(const WishlistLoadRequested());
+        _settle(async);
+        gates.ids.single.complete(const Err(NetworkFailure()));
+        _settle(async);
+        expect(
+          bloc.state,
+          const WishlistLoadFailure(NetworkFailure(), errorId: 1),
+        );
+
+        bloc.add(const WishlistSetRequested(productId: _a, isWishlisted: true));
+        _settle(async);
+        expect(gates.ids, hasLength(2));
+        gates.ids.last.complete(const Err(NetworkFailure()));
+        _settle(async);
+
+        expect(
+          bloc.state,
+          const WishlistLoadFailure(NetworkFailure(), errorId: 2),
+        );
+        expect(gates.sets, isEmpty);
         _finish(bloc, async, gates);
       });
     });

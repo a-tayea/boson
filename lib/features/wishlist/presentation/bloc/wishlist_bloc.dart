@@ -55,6 +55,7 @@ final class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
   Failure? _listFailure;
   Failure? _mutationFailure;
   var _mutationErrorId = 0;
+  var _loadErrorId = 0;
   var _loadInFlight = false;
   var _pendingList = false;
 
@@ -149,7 +150,8 @@ final class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
         _heldSets.clear();
         _pendingList = false;
         _loadInFlight = false;
-        emit(WishlistLoadFailure(failure));
+        _loadErrorId++;
+        emit(WishlistLoadFailure(failure, errorId: _loadErrorId));
         return false;
     }
   }
@@ -482,6 +484,7 @@ final class WishlistBloc extends Bloc<WishlistEvent, WishlistState> {
     _listFailure = null;
     _mutationFailure = null;
     _mutationErrorId = 0;
+    _loadErrorId = 0;
     _loadInFlight = false;
     _pendingList = false;
   }

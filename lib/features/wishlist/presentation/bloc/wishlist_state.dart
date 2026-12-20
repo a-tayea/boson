@@ -45,15 +45,20 @@ final class WishlistLoading extends WishlistState {
 /// The first id load failed.
 ///
 /// Hearts stay tappable. A later set or list retry loads ids again.
+/// [errorId] increments on every failed id load so a repeated [Failure]
+/// still notifies a listener.
 final class WishlistLoadFailure extends WishlistState {
   /// Creates a load failure for [failure].
-  const WishlistLoadFailure(this.failure);
+  const WishlistLoadFailure(this.failure, {this.errorId = 0});
 
   /// Typed failure from the id load.
   final Failure failure;
 
+  /// Increments on every failed id load.
+  final int errorId;
+
   @override
-  List<Object?> get props => [failure];
+  List<Object?> get props => [failure, errorId];
 }
 
 /// The in-memory wishlist after a successful id load.
