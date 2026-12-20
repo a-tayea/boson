@@ -300,10 +300,10 @@ class _ActionsCard extends StatelessWidget {
       child: Column(
         children: [
           _ActionRow(
-            icon: Icons.favorite_border,
+            icon: Icons.favorite,
             title: l10n.wishlist,
-            subtitle: l10n.wishlistComingLater,
-            enabled: false,
+            subtitle: l10n.wishlistSavedProducts,
+            onTap: () => context.push('/wishlist'),
           ),
           Divider(height: 1, color: scheme.outlineVariant),
           _ActionRow(
@@ -323,15 +323,13 @@ class _ActionRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.onTap,
-    this.enabled = true,
+    required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback? onTap;
-  final bool enabled;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -368,15 +366,6 @@ class _ActionRow extends StatelessWidget {
         ),
       ),
     );
-    if (!enabled) {
-      return Semantics(
-        container: true,
-        button: true,
-        enabled: false,
-        label: '$title. $subtitle',
-        child: ExcludeSemantics(child: Opacity(opacity: 0.4, child: row)),
-      );
-    }
     return Semantics(
       container: true,
       button: true,

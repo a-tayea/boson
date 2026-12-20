@@ -77,6 +77,21 @@ void main() {
       expect(repository.productId, 'product-1');
     });
   });
+
+  group('GetListingsByIds', () {
+    test('forwards the ids', () async {
+      final repository = _FakeCatalogRepository(listingsByIdsResult: listings);
+      const ids = [
+        'a2000000-0000-4000-8000-000000000001',
+        'a2000000-0000-4000-8000-000000000002',
+      ];
+
+      final actual = await GetListingsByIds(repository).call(ids);
+
+      expect(actual, same(listings));
+      expect(repository.listingIds, same(ids));
+    });
+  });
 }
 
 final class _FakeCatalogRepository implements CatalogRepository {
@@ -84,14 +99,17 @@ final class _FakeCatalogRepository implements CatalogRepository {
     this.categoriesResult = const Ok(<Category>[]),
     this.productsResult = const Ok(<ProductListing>[]),
     this.detailsResult = const Err(NotFoundFailure()),
+    this.listingsByIdsResult = const Ok(<ProductListing>[]),
   });
 
   final Result<List<Category>> categoriesResult;
   final Result<List<ProductListing>> productsResult;
   final Result<Product> detailsResult;
+  final Result<List<ProductListing>> listingsByIdsResult;
   int categoryCalls = 0;
   ProductListQuery? query;
   String? productId;
+  List<String>? listingIds;
 
   @override
   Future<Result<List<Category>>> getCategories() {
@@ -109,5 +127,11 @@ final class _FakeCatalogRepository implements CatalogRepository {
   Future<Result<Product>> getProductDetails(String id) {
     productId = id;
     return Future<Result<Product>>.value(detailsResult);
+  }
+
+  @override
+  Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids) {
+    listingIds = ids;
+    return Future<Result<List<ProductListing>>>.value(listingsByIdsResult);
   }
 }

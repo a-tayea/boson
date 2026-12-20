@@ -103,4 +103,13 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
         .order('id', referencedTable: 'product_variants', ascending: true)
         .maybeSingle();
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchListingsByIds(List<String> ids) {
+    // `inFilter` does not preserve [ids] order. The caller restores order.
+    return _client
+        .from('product_listing')
+        .select(_listingColumns)
+        .inFilter('id', ids);
+  }
 }

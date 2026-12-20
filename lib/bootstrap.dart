@@ -36,6 +36,12 @@ import 'package:boson/features/profile/data/datasources/supabase_profile_data_so
 import 'package:boson/features/profile/data/repositories/supabase_profile_repository.dart';
 import 'package:boson/features/profile/domain/use_cases/profile_use_cases.dart';
 import 'package:boson/features/profile/presentation/profile_cubit.dart';
+import 'package:boson/features/wishlist/data/datasources/supabase_wishlist_data_source.dart';
+import 'package:boson/features/wishlist/data/repositories/supabase_wishlist_repository.dart';
+import 'package:boson/features/wishlist/domain/repositories/wishlist_repository.dart';
+import 'package:boson/features/wishlist/domain/use_cases/wishlist_use_cases.dart';
+import 'package:boson/features/wishlist/presentation/bloc/wishlist_bloc.dart';
+import 'package:boson/features/wishlist/presentation/bloc/wishlist_event.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -116,6 +122,14 @@ Future<void> bootstrap() async {
     cancelOrder: CancelOrder(orderRepository),
     createIdempotencyKey: () => const Uuid().v4(),
   );
+  final wishlistRepository = SupabaseWishlistRepository(
+    SupabaseWishlistDataSource(client),
+  );
+  final wishlistBloc = WishlistBloc(
+    getWishlistProductIds: GetWishlistProductIds(wishlistRepository),
+    setWishlistItem: SetWishlistItem(wishlistRepository),
+    getListingsByIds: GetListingsByIds(catalogRepository),
+  );
   final authBloc = AuthBloc(
     signIn: SignIn(authRepository),
     signUp: SignUp(authRepository),
@@ -156,9 +170,9 @@ Future<void> bootstrap() async {
                 child: BlocProvider<SearchProductListBloc>.value(
                   value: searchProductListBloc,
                   // The catalog lists are not user-scoped, so they stay
-                  // across sign-out. Cart, orders, and profile reset here.
-                  // Search stays idle until its screen loads. Checkout
-                  // loads when that page opens, not on login.
+                  // across sign-out. Cart, orders, profile, and wishlist
+                  // reset here. Search stays idle until its screen loads.
+                  // Checkout loads when that page opens, not on login.
                   child: BlocProvider<CartBloc>.value(
                     value: cartBloc,
                     child: BlocProvider<ProfileCubit>.value(
@@ -167,13 +181,22 @@ Future<void> bootstrap() async {
                         value: orderRepository,
                         child: BlocProvider<OrderBloc>.value(
                           value: orderBloc,
-                          child: BosonApp(
-                            router: router,
-                            onSignedOut: () {
-                              cartBloc.add(const CartResetRequested());
-                              profileCubit.reset();
-                              orderBloc.add(const OrderResetRequested());
-                            },
+                          child: RepositoryProvider<WishlistRepository>.value(
+                            value: wishlistRepository,
+                            child: BlocProvider<WishlistBloc>.value(
+                              value: wishlistBloc,
+                              child: BosonApp(
+                                router: router,
+                                onSignedOut: () {
+                                  cartBloc.add(const CartResetRequested());
+                                  profileCubit.reset();
+                                  orderBloc.add(const OrderResetRequested());
+                                  wishlistBloc.add(
+                                    const WishlistResetRequested(),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
                       ),

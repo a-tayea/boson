@@ -44,7 +44,7 @@ const _protectedPaths = <String>{
 };
 
 /// Paths a signed-in user may be sent back to. Anything else is dropped.
-const _safeReturnPaths = <String>{_homePath, ..._protectedPaths};
+const _safeReturnPaths = <String>{_homePath, _searchPath, ..._protectedPaths};
 
 /// `/category/<slug>` and `/product/<id>` are public catalog routes.
 ///
@@ -161,12 +161,13 @@ String _signedInEntry(Uri location) {
   return _homePath;
 }
 
-/// Protected paths, `/product/<catalog id>`, `/order-confirmation/<id>`,
-/// and `/orders/<id>`.
+/// Protected paths, `/search`, `/category/<slug>`, `/product/<catalog id>`,
+/// `/order-confirmation/<id>`, and `/orders/<id>`.
 bool _isSafeReturnPath(String path) {
   if (_safeReturnPaths.contains(path) ||
       _isOrderConfirmation(path) ||
-      _isOrderDetails(path)) {
+      _isOrderDetails(path) ||
+      _isCategoryPath(path)) {
     return true;
   }
   final segments = path.split('/');
@@ -177,6 +178,15 @@ bool _isSafeReturnPath(String path) {
   }
   final id = segments[2];
   return id.isNotEmpty && isCatalogId(id);
+}
+
+/// `/category/<slug>` with a non-empty slug, matching the public catalog route.
+bool _isCategoryPath(String path) {
+  final segments = path.split('/');
+  return segments.length == 3 &&
+      segments[0].isEmpty &&
+      segments[1] == 'category' &&
+      segments[2].isNotEmpty;
 }
 
 /// `/order-confirmation/<id>`, including an id that is not a uuid.

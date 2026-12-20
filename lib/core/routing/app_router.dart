@@ -1,6 +1,5 @@
 import 'package:boson/core/routing/app_shell.dart';
 import 'package:boson/core/routing/auth_redirect.dart';
-import 'package:boson/core/routing/placeholder_page.dart';
 import 'package:boson/core/routing/splash_page.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/auth/presentation/pages/confirm_email_page.dart';
@@ -25,8 +24,8 @@ import 'package:boson/features/orders/presentation/pages/order_details_page.dart
 import 'package:boson/features/orders/presentation/pages/orders_page.dart';
 import 'package:boson/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:boson/features/profile/presentation/pages/profile_page.dart';
+import 'package:boson/features/wishlist/presentation/pages/wishlist_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
-import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -116,8 +115,7 @@ GoRouter buildAppRouter({
       ),
       GoRoute(
         path: '/wishlist',
-        builder: (context, state) =>
-            PlaceholderPage(title: AppLocalizations.of(context).appTitle),
+        builder: (context, state) => const WishlistPage(),
       ),
       GoRoute(
         path: '/profile/edit',

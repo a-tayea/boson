@@ -26,4 +26,12 @@ abstract interface class CatalogRepository {
   /// [NotFoundFailure]. Inactive rows are hidden by row security, so they
   /// look the same as a missing id.
   Future<Result<Product>> getProductDetails(String id);
+
+  /// Visible listings for [ids].
+  ///
+  /// Reads `product_listing` only. An empty [ids] list returns an empty
+  /// list and does not query. Unknown or inactive ids are omitted; that is
+  /// success, not [NotFoundFailure]. Result order follows the source, not
+  /// [ids]. The caller restores any required order.
+  Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids);
 }

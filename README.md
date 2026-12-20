@@ -2,7 +2,7 @@
 
 BOSON is an Android electronics store for the Egyptian market. Customers browse phones, tablets, and appliances, sign in, keep a cart, and place a cash-on-delivery order. Prices are shown in Egyptian pounds.
 
-The client is Flutter. Authentication, catalog data, cart, and orders are served by Supabase. Local development uses the Supabase CLI and a seeded demo catalog.
+The client is Flutter. Authentication, catalog data, cart, wishlist, and orders are served by Supabase. Local development uses the Supabase CLI and a seeded demo catalog.
 
 ## Status
 
@@ -21,8 +21,9 @@ The app runs against a local Supabase stack. Hosted project setup is not part of
 | Checkout | Server-calculated total, Egyptian phone and address capture, cash on delivery. |
 | Orders | Confirmation, history, details, and cancel while the order is pending. |
 | Profile | View and edit name, phone, and one delivery address. |
+| Wishlist | Signed-in hearts on catalog cards, product details, and the wishlist screen. Add and remove saved products. The list is newest-saved first. Each card opens the product with View product. |
 
-Guests can open home, search, category, and product pages. Cart, checkout, orders, and profile require sign-in. A guest who taps Add to cart or the Cart tab is sent to login and returned to the original page after sign-in.
+Guests can open home, search, category, and product pages. Cart, checkout, orders, profile, and wishlist require sign-in. A guest who taps Add to cart or the Cart tab is sent to login and returned to the original page after sign-in. A guest who taps a wishlist heart sees Sign in to save favorites and can open login from that message.
 
 Search and category lists support newest, price low to high, price high to low, and rating. Filters cover category, price range, in-stock, and minimum rating 3+ or 4+. Home has neither filter nor sort controls. Catalog and order lists page in groups of 8.
 
@@ -37,6 +38,7 @@ lib/
     auth/
     catalog/
     cart/
+    wishlist/
     orders/
     profile/
   l10n/                 English ARB source
@@ -50,7 +52,7 @@ lib/
 - Repositories return `Result<T>` and map backend errors to typed `Failure` values.
 - Domain code does not import Flutter or Supabase types.
 
-User-scoped state is cleared on sign-out so the next session does not see the previous user's cart, profile, or orders.
+User-scoped state is cleared on sign-out so the next session does not see the previous user's cart, wishlist, profile, or orders.
 
 ## Design
 
@@ -71,7 +73,7 @@ Local development uses Supabase Auth, Postgres 15, and Storage.
 | Item | Detail |
 | --- | --- |
 | Migrations | `supabase/migrations/0001_foundation.sql` through `0006_orders.sql` |
-| Access control | Row Level Security on user and catalog tables. Cart and order writes go through database functions. |
+| Access control | Row Level Security on user and catalog tables. Cart and order writes go through database functions. Wishlist reads and writes are own-row `wishlist_items` SELECT, INSERT, and DELETE. |
 | Demo catalog | 17 products in Phones, Tablets, and Appliances, with variants and images |
 | Product images | Public Storage bucket `product-images` |
 | Shipping | Fixed fee of `50.00 EGP`, stored as 5000 piasters |
@@ -179,10 +181,10 @@ Implemented now:
 - Minimum-rating filter, rating sort, and product image carousel
 - Signed-in cart, cash-on-delivery checkout, order history, pending cancel
 - Profile view and edit screens
+- Signed-in wishlist hearts and the wishlist screen
 
 Planned, not implemented in the current UI:
 
-- Wishlist UI. The `wishlist_items` table exists; `/wishlist` is a placeholder.
 - Guest cart and merge on sign-in
 - Hosted Supabase setup
 

@@ -61,3 +61,20 @@ final class GetProductDetails {
   /// Returns the repository result for [id].
   Future<Result<Product>> call(String id) => _repository.getProductDetails(id);
 }
+
+/// Loads visible listings for a set of product ids.
+///
+/// Forwards to [CatalogRepository]. Empty input, omitted missing ids, and
+/// source order are repository rules. The caller restores any required
+/// order.
+final class GetListingsByIds {
+  /// Creates a use case that calls [repository].
+  const GetListingsByIds(this._repository);
+
+  final CatalogRepository _repository;
+
+  /// Returns the repository result for [ids].
+  Future<Result<List<ProductListing>>> call(List<String> ids) {
+    return _repository.getListingsByIds(ids);
+  }
+}
