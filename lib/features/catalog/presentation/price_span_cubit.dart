@@ -10,9 +10,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Loads the slider domain once per open sheet, and again when the draft
 /// category changes.
 ///
-/// The read uses [GetProducts] with no limit, no price bounds, and no
-/// in-stock predicate. A newer [load] drops the older result. The sheet
-/// closes this cubit.
+/// The read uses [GetProducts] with no limit, no price bounds, no
+/// in-stock predicate, and no rating predicate. A newer [load] drops
+/// the older result. The sheet closes this cubit.
 final class PriceSpanCubit extends Cubit<PriceSpanState> {
   /// Starts the first read for [categoryId].
   ///

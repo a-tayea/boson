@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 /// How many applied filters the Filters button should announce.
 ///
 /// Price counts once, whether one bound or both are set. [countCategory]
-/// is true on Search, where the sheet owns the category.
+/// is true on Search, where the sheet owns the category. Minimum rating
+/// counts once when it is set.
 int catalogFilterCount(CatalogFilters filters, {required bool countCategory}) {
   var count = 0;
   if (countCategory && filters.categoryId != null) {
@@ -20,10 +21,13 @@ int catalogFilterCount(CatalogFilters filters, {required bool countCategory}) {
   if (filters.inStockOnly) {
     count++;
   }
+  if (filters.minRating != null) {
+    count++;
+  }
   return count;
 }
 
-/// Sort menu. The current order is the label. Rating is not offered.
+/// Sort menu. The current order is the label.
 class CatalogSortMenu extends StatelessWidget {
   /// Creates a menu for [sort].
   const CatalogSortMenu({
@@ -62,6 +66,10 @@ class CatalogSortMenu extends StatelessWidget {
           PopupMenuItem(
             value: ProductListSort.priceDescending,
             child: Text(l10n.sortPriceHighToLow),
+          ),
+          PopupMenuItem(
+            value: ProductListSort.rating,
+            child: Text(l10n.sortRating),
           ),
         ];
       },
@@ -181,7 +189,6 @@ String _sortLabel(AppLocalizations l10n, ProductListSort sort) {
     ProductListSort.newest => l10n.sortNewest,
     ProductListSort.priceAscending => l10n.sortPriceLowToHigh,
     ProductListSort.priceDescending => l10n.sortPriceHighToLow,
-    // Temporary label until milestone 8 task 4 adds the ARB string.
-    ProductListSort.rating => 'Rating',
+    ProductListSort.rating => l10n.sortRating,
   };
 }

@@ -16,8 +16,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///
 /// [includeCategory] is true on Search. A category route passes
 /// [lockedCategoryId] so the span matches that route and the sheet does
-/// not offer a second category picker. The draft is applied only from
-/// the buttons. Dragging the slider does not call [onApply].
+/// not offer a second category picker. The draft, including minimum
+/// rating, is applied only from the buttons. Dragging the slider does
+/// not call [onApply].
 Future<void> showCatalogFilterSheet({
   required BuildContext context,
   required CatalogFilters applied,
@@ -79,6 +80,7 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
       ? widget.applied.categoryId
       : null;
   late bool _inStockOnly = widget.applied.inStockOnly;
+  late int? _draftMinRating = widget.applied.minRating;
   int? _minPounds;
   int? _maxPounds;
 
@@ -98,6 +100,12 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
       _maxPounds = null;
     });
     context.read<PriceSpanCubit>().load(categoryId: id);
+  }
+
+  void _selectMinRating(int rating) {
+    setState(() {
+      _draftMinRating = _draftMinRating == rating ? null : rating;
+    });
   }
 
   void _onSpan(PriceSpanState state) {
@@ -141,6 +149,7 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
       minPricePiasters: bounds.minPricePiasters,
       maxPricePiasters: bounds.maxPricePiasters,
       inStockOnly: _inStockOnly,
+      minRating: _draftMinRating,
     );
   }
 
@@ -254,6 +263,23 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
                           ),
                         ),
                         const SizedBox(height: BosonSpacing.lg),
+                        Text(
+                          l10n.minimumRating,
+                          style: type.labelMd.copyWith(color: scheme.onSurface),
+                        ),
+                        const SizedBox(height: BosonSpacing.sm),
+                        _RatingChoices(
+                          selected: _draftMinRating,
+                          onSelected: _selectMinRating,
+                        ),
+                        const SizedBox(height: BosonSpacing.xs),
+                        Text(
+                          l10n.excludesUnratedProducts,
+                          style: type.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: BosonSpacing.lg),
                       ],
                     ),
                   ),
@@ -332,6 +358,86 @@ class _CategoryChoices extends StatelessWidget {
             },
           ),
       ],
+    );
+  }
+}
+
+class _RatingChoices extends StatelessWidget {
+  const _RatingChoices({required this.selected, required this.onSelected});
+
+  final int? selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: _RatingPill(
+            label: l10n.rating3Plus,
+            selected: selected == 3,
+            onPressed: () => onSelected(3),
+          ),
+        ),
+        const SizedBox(width: BosonSpacing.sm),
+        Expanded(
+          child: _RatingPill(
+            label: l10n.rating4Plus,
+            selected: selected == 4,
+            onPressed: () => onSelected(4),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RatingPill extends StatelessWidget {
+  const _RatingPill({
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final type = BosonTypeScale.of(context);
+    final foreground = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurface;
+    return Material(
+      color: selected ? scheme.secondaryContainer : scheme.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? scheme.secondary : scheme.outlineVariant,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: BosonSpacing.touchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: BosonSpacing.lg,
+            ),
+            child: Center(
+              child: Text(
+                label,
+                style: type.labelMd.copyWith(color: foreground),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
