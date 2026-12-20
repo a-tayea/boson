@@ -917,11 +917,35 @@
   },
   "wishlist": "Wishlist",
   "@wishlist": {
-    "description": "Profile row for saved products. Disabled until wishlist ships."
+    "description": "Profile row and wishlist screen title for saved products."
   },
-  "wishlistComingLater": "Available later",
-  "@wishlistComingLater": {
-    "description": "Supporting line on the disabled Wishlist row."
+  "wishlistSavedProducts": "Saved products",
+  "@wishlistSavedProducts": {
+    "description": "Supporting line under the enabled Wishlist row."
+  },
+  "backToProfile": "Back to Profile",
+  "@backToProfile": {
+    "description": "Back action from the wishlist screen to Profile."
+  },
+  "wishlistEmptyTitle": "Your wishlist is empty",
+  "@wishlistEmptyTitle": {
+    "description": "Heading when the signed-in user has no visible saved products."
+  },
+  "wishlistEmptyBody": "Save products you'd like to revisit later.",
+  "@wishlistEmptyBody": {
+    "description": "Supporting line under the empty-wishlist heading."
+  },
+  "exploreCatalog": "Explore catalog",
+  "@exploreCatalog": {
+    "description": "Returns to Home from an empty wishlist."
+  },
+  "couldNotLoadWishlist": "Could not load your wishlist",
+  "@couldNotLoadWishlist": {
+    "description": "Full-screen heading when the wishlist cannot load. Retry tries again."
+  },
+  "viewProduct": "View product",
+  "@viewProduct": {
+    "description": "Wishlist card action that opens product details without adding to cart."
   },
   "profileCouldNotLoad": "Could not load your profile",
   "@profileCouldNotLoad": {
