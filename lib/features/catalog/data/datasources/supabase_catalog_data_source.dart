@@ -73,6 +73,10 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
         filtered
             .order('min_price_piasters', ascending: false)
             .order('id', ascending: true),
+      // Compile-only until milestone 8 task 2 wires rating order.
+      ProductListSort.rating => throw UnsupportedError(
+        'Rating sort is wired in milestone 8 task 2.',
+      ),
     };
     if (limit == null) {
       return ordered;

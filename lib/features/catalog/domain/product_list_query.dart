@@ -64,7 +64,7 @@ final class ProductListQuery {
   /// to the products use case, so a direct repository call cannot invent them.
   final String? namePattern;
 
-  /// Price, availability, and an optional filter category.
+  /// Price, availability, minimum rating, and an optional filter category.
   final CatalogFilters filters;
 
   /// Row order. The `id` tie-break is applied by the data source.

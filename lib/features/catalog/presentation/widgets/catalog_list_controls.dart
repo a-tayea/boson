@@ -181,5 +181,7 @@ String _sortLabel(AppLocalizations l10n, ProductListSort sort) {
     ProductListSort.newest => l10n.sortNewest,
     ProductListSort.priceAscending => l10n.sortPriceLowToHigh,
     ProductListSort.priceDescending => l10n.sortPriceHighToLow,
+    // Temporary label until milestone 8 task 4 adds the ARB string.
+    ProductListSort.rating => 'Rating',
   };
 }
