@@ -14,12 +14,15 @@ abstract interface class CatalogRemoteDataSource {
   /// [categoryId] null means no category predicate. [namePattern] null means
   /// no name predicate. Price bounds are inclusive and null means that side
   /// is open. [inStockOnly] false means no availability predicate.
+  /// [minRating] null means no rating predicate. A set value is an inclusive
+  /// `rating_avg` lower bound and excludes unrated rows.
   Future<List<Map<String, dynamic>>> fetchListings({
     String? categoryId,
     String? namePattern,
     int? minPricePiasters,
     int? maxPricePiasters,
     bool inStockOnly = false,
+    int? minRating,
     ProductListSort sort = ProductListSort.newest,
     int? limit,
     required int offset,
