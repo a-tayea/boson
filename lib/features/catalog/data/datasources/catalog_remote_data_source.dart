@@ -30,4 +30,11 @@ abstract interface class CatalogRemoteDataSource {
 
   /// The product row with embedded variants, or null when none is visible.
   Future<Map<String, dynamic>?> fetchProduct(String id);
+
+  /// Listing rows whose ids are in [ids].
+  ///
+  /// Unknown or inactive ids are absent. Result order is not the order of
+  /// [ids]. Callers must not pass an empty list; PostgREST `in.()` is not a
+  /// valid empty-set query.
+  Future<List<Map<String, dynamic>>> fetchListingsByIds(List<String> ids);
 }

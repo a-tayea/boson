@@ -47,6 +47,21 @@ final class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids) {
+    // An empty `in` list is not a valid PostgREST query. Skip the source.
+    if (ids.isEmpty) {
+      return Future<Result<List<ProductListing>>>.value(
+        const Ok(<ProductListing>[]),
+      );
+    }
+    return _run(() async {
+      final rows = await _dataSource.fetchListingsByIds(ids);
+      // Keep source order. PostgREST `in` does not follow [ids].
+      return Ok(rows.map(parseProductListing).toList(growable: false));
+    });
+  }
+
+  @override
   Future<Result<Product>> getProductDetails(String id) {
     final trimmed = id.trim();
     // An invalid uuid is `22P02` from Postgres, and that becomes

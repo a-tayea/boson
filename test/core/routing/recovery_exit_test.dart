@@ -252,4 +252,9 @@ final class _IdleCatalog implements CatalogRepository {
   Future<Result<Product>> getProductDetails(String id) {
     return Future.value(const Err(NotFoundFailure()));
   }
+
+  @override
+  Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids) {
+    return Future.value(const Ok<List<ProductListing>>([]));
+  }
 }

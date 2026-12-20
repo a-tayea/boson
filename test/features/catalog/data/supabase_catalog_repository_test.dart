@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _phonesId = 'a1000000-0000-4000-8000-000000000001';
 const _productId = 'a2000000-0000-4000-8000-000000000001';
+const _secondProductId = 'a2000000-0000-4000-8000-000000000002';
 
 void main() {
   late _FakeCatalogRemoteDataSource source;
@@ -210,6 +211,104 @@ void main() {
       expect(source.productId, _productId);
     });
   });
+
+  group('getListingsByIds', () {
+    test('empty ids return an empty list and skip the source', () async {
+      source.error = StateError('source should not be called');
+
+      final result = await repository.getListingsByIds(const []);
+
+      expect(result, isA<Ok<List<ProductListing>>>());
+      expect((result as Ok<List<ProductListing>>).value, isEmpty);
+      expect(source.listingsByIdsCalls, 0);
+    });
+
+    test('forwards the given ids to the source', () async {
+      source.listingsByIds = [_listingRow()];
+
+      await repository.getListingsByIds([_productId, _secondProductId]);
+
+      expect(source.listingIds, [_productId, _secondProductId]);
+      expect(source.listingsByIdsCalls, 1);
+    });
+
+    test('returns parsed listings for the rows the source returns', () async {
+      source.listingsByIds = [_listingRow()];
+
+      final result = await repository.getListingsByIds([
+        _productId,
+        _secondProductId,
+      ]);
+
+      expect(result, isA<Ok<List<ProductListing>>>());
+      final listings = (result as Ok<List<ProductListing>>).value;
+      expect(listings, hasLength(1));
+      expect(listings.single.id, _productId);
+      expect(listings.single.name, 'Nokia');
+    });
+
+    test('keeps source order when it differs from the requested ids', () async {
+      source.listingsByIds = [
+        _listingRow(id: _secondProductId, name: 'Pixel'),
+        _listingRow(),
+      ];
+
+      final result = await repository.getListingsByIds([
+        _productId,
+        _secondProductId,
+      ]);
+
+      expect(result, isA<Ok<List<ProductListing>>>());
+      expect(
+        (result as Ok<List<ProductListing>>).value.map((listing) => listing.id),
+        [_secondProductId, _productId],
+      );
+    });
+
+    test('a missing id batch is an empty list', () async {
+      final result = await repository.getListingsByIds([_productId]);
+
+      expect(result, isA<Ok<List<ProductListing>>>());
+      expect((result as Ok<List<ProductListing>>).value, isEmpty);
+      expect(source.listingsByIdsCalls, 1);
+    });
+
+    test('maps a bad row to an unexpected failure', () async {
+      source.listingsByIds = [_listingRow(createdAt: '2026-06-17T17:00:00')];
+
+      final result = await repository.getListingsByIds([_productId]);
+
+      expect(result, isA<Err<List<ProductListing>>>());
+      expect(
+        (result as Err<List<ProductListing>>).failure,
+        isA<UnexpectedFailure>(),
+      );
+    });
+
+    test('maps a socket exception to a network failure', () async {
+      source.error = const SocketException('failed');
+
+      final result = await repository.getListingsByIds([_productId]);
+
+      expect(result, isA<Err<List<ProductListing>>>());
+      expect(
+        (result as Err<List<ProductListing>>).failure,
+        isA<NetworkFailure>(),
+      );
+    });
+
+    test('maps a postgrest exception to a server failure', () async {
+      source.error = const PostgrestException(message: 'db error', code: '500');
+
+      final result = await repository.getListingsByIds([_productId]);
+
+      expect(result, isA<Err<List<ProductListing>>>());
+      expect(
+        (result as Err<List<ProductListing>>).failure,
+        isA<ServerFailure>(),
+      );
+    });
+  });
 }
 
 Map<String, dynamic> _categoryRow({
@@ -222,12 +321,14 @@ Map<String, dynamic> _categoryRow({
 }
 
 Map<String, dynamic> _listingRow({
+  String id = _productId,
+  String name = 'Nokia',
   String createdAt = '2026-06-17T17:00:00+00:00',
 }) {
   return {
-    'id': _productId,
+    'id': id,
     'category_id': _phonesId,
-    'name': 'Nokia',
+    'name': name,
     'description': null,
     'created_at': createdAt,
     'rating_avg': null,
@@ -266,6 +367,7 @@ Map<String, dynamic> _productRow() {
 final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   List<Map<String, dynamic>> categories = const [];
   List<Map<String, dynamic>> listings = const [];
+  List<Map<String, dynamic>> listingsByIds = const [];
   Map<String, dynamic>? product;
   Object? error;
   String? categoryId;
@@ -279,6 +381,8 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   int? offset;
   String? productId;
   int productCalls = 0;
+  List<String>? listingIds;
+  int listingsByIdsCalls = 0;
 
   @override
   Future<List<Map<String, dynamic>>> fetchCategories() {
@@ -317,6 +421,14 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
     productId = id;
     productCalls++;
     return Future<Map<String, dynamic>?>.value(product);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchListingsByIds(List<String> ids) {
+    _throwIfNeeded();
+    listingIds = List<String>.of(ids);
+    listingsByIdsCalls++;
+    return Future<List<Map<String, dynamic>>>.value(listingsByIds);
   }
 
   void _throwIfNeeded() {
