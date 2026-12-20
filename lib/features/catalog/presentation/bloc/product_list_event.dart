@@ -69,7 +69,7 @@ final class ProductListFiltersChanged extends ProductListEvent {
   List<Object?> get props => [filters];
 }
 
-/// Clears category, price, and availability.
+/// Clears category, price, availability, and minimum rating.
 ///
 /// The search text, the sort, and the route slug stay.
 final class ProductListFiltersCleared extends ProductListEvent {
