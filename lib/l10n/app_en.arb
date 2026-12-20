@@ -410,6 +410,18 @@
   "@productDetails": {
     "description": "Title of the product details screen."
   },
+  "productImageIndex": "Image {current} of {total}",
+  "@productImageIndex": {
+    "description": "Screen-reader label for the current product image in the details carousel.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "variantColor": "Color",
   "@variantColor": {
     "description": "Heading for the color chips on product details."

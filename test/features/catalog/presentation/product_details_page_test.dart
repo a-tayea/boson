@@ -8,6 +8,8 @@ import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/pages/product_details_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
+import 'package:boson/features/catalog/presentation/widgets/catalog_image.dart';
+import 'package:boson/features/catalog/presentation/widgets/product_image_carousel.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -246,6 +248,140 @@ void main() {
     await tester.pump();
     expect(calls, isEmpty);
   });
+
+  testWidgets('empty paths and a null thumbnail keep one empty well', (
+    tester,
+  ) async {
+    await pumpDetails(
+      tester,
+      _product(variants: [_variant(id: 'a', pricePiasters: 20000, stock: 6)]),
+    );
+
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 1 of 1'),
+      findsOneWidget,
+    );
+    expect(find.byKey(ProductImageCarousel.dotsKey), findsNothing);
+    expect(tester.widget<CatalogImage>(find.byType(CatalogImage)).url, isNull);
+  });
+
+  testWidgets('empty paths fall back to the thumbnail as one page', (
+    tester,
+  ) async {
+    await pumpDetails(
+      tester,
+      _product(
+        variants: [
+          _variant(
+            id: 'a',
+            pricePiasters: 20000,
+            stock: 6,
+            thumbnailPath: 'thumb.png',
+          ),
+        ],
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 1 of 1'),
+      findsOneWidget,
+    );
+    expect(find.byKey(ProductImageCarousel.dotsKey), findsNothing);
+    expect(
+      tester.widget<CatalogImage>(find.byType(CatalogImage)).url,
+      'https://example.test/storage/v1/object/public/product-images/thumb.png',
+    );
+  });
+
+  testWidgets('a color change returns the carousel to the first image', (
+    tester,
+  ) async {
+    await pumpDetails(
+      tester,
+      _product(
+        variants: [
+          _variant(
+            id: 'a',
+            color: 'White',
+            storageOrSize: '8 kg',
+            pricePiasters: 10000,
+            stock: 8,
+            imagePaths: const ['white-1.png', 'white-2.png'],
+          ),
+          _variant(
+            id: 'c',
+            color: 'Silver',
+            storageOrSize: '7 kg',
+            pricePiasters: 15000,
+            stock: 3,
+            imagePaths: const ['silver-1.png', 'silver-2.png'],
+          ),
+        ],
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 1 of 2'),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(PageView), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 2 of 2'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Silver'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 1 of 2'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a size change resets even when the color repeats the paths', (
+    tester,
+  ) async {
+    await pumpDetails(
+      tester,
+      _product(
+        variants: [
+          _variant(
+            id: 'a',
+            color: 'White',
+            storageOrSize: '8 kg',
+            pricePiasters: 10000,
+            stock: 8,
+            imagePaths: const ['white-1.png', 'white-2.png'],
+          ),
+          _variant(
+            id: 'b',
+            color: 'White',
+            storageOrSize: '7 kg',
+            pricePiasters: 12000,
+            stock: 8,
+            imagePaths: const ['white-1.png', 'white-2.png'],
+          ),
+        ],
+      ),
+    );
+
+    await tester.drag(find.byType(PageView), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 2 of 2'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('7 kg'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.bySemanticsLabel('Tornado washer. Image 1 of 2'),
+      findsOneWidget,
+    );
+  });
 }
 
 Product _product({
@@ -270,6 +406,8 @@ ProductVariant _variant({
   required int stock,
   String? color,
   String? storageOrSize,
+  String? thumbnailPath,
+  List<String> imagePaths = const [],
 }) {
   return ProductVariant(
     id: id,
@@ -278,7 +416,7 @@ ProductVariant _variant({
     storageOrSize: storageOrSize,
     pricePiasters: pricePiasters,
     stock: stock,
-    thumbnailPath: null,
-    imagePaths: const [],
+    thumbnailPath: thumbnailPath,
+    imagePaths: imagePaths,
   );
 }
