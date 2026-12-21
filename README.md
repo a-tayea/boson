@@ -2,7 +2,7 @@
 
 BOSON is an Android electronics store for the Egyptian market. Customers browse phones, tablets, and appliances, sign in, keep a cart, and place a cash-on-delivery order. Prices are shown in Egyptian pounds.
 
-The client is Flutter. Authentication, catalog data, cart, wishlist, and orders are served by Supabase. Local development uses the Supabase CLI and a seeded demo catalog.
+The client is Flutter. Authentication, catalog data, the signed-in cart, wishlist, and orders are served by Supabase. Guests keep a local cart on the device. Local development uses the Supabase CLI and a seeded demo catalog.
 
 ## Status
 
@@ -17,13 +17,13 @@ The app runs against a local Supabase stack. Hosted project setup is not part of
 | Authentication | Email and password sign-up, sign-in, and sign-out. Password reset with a deep link. Session restore on launch. |
 | Catalog | Home, category listing, search, filters, sort, and paging. Guests can browse. |
 | Product details | Variant selection, price, stock, seeded rating summary, and a swipeable image carousel. |
-| Cart | Signed-in cart with quantity changes, stock checks, and a navigation badge. |
+| Cart | Guest cart on the device, with quantity changes, stock checks, a navigation badge, and persistence across relaunch. Sign-in merges that cart into the remote cart. A retry uses `GREATEST` and does not double quantities. The signed-in cart keeps the same quantity, stock, and badge behaviour. |
 | Checkout | Server-calculated total, Egyptian phone and address capture, cash on delivery. |
 | Orders | Confirmation, history, details, and cancel while the order is pending. |
 | Profile | View and edit name, phone, and one delivery address. |
 | Wishlist | Signed-in hearts on catalog cards, product details, and the wishlist screen. Add and remove saved products. The list is newest-saved first. Each card opens the product with View product. |
 
-Guests can open home, search, category, and product pages. Cart, checkout, orders, profile, and wishlist require sign-in. A guest who taps Add to cart or the Cart tab is sent to login and returned to the original page after sign-in. A guest who taps a wishlist heart sees Sign in to save favorites and can open login from that message.
+Guests can open home, search, category, product, and cart pages, and can add to cart. Checkout, orders, profile, and wishlist require sign-in. A guest who taps Proceed to checkout is sent to login and returned to checkout after sign-in, which waits for the cart merge. A guest who taps a wishlist heart sees Sign in to save favorites and can open login from that message.
 
 Search and category lists support newest, price low to high, price high to low, and rating. Filters cover category, price range, in-stock, and minimum rating 3+ or 4+. Home has neither filter nor sort controls. Catalog and order lists page in groups of 8.
 
@@ -52,7 +52,7 @@ lib/
 - Repositories return `Result<T>` and map backend errors to typed `Failure` values.
 - Domain code does not import Flutter or Supabase types.
 
-User-scoped state is cleared on sign-out so the next session does not see the previous user's cart, wishlist, profile, or orders.
+The guest cart is stored on the device as `[{variant_id, qty}]`. User-scoped state is cleared on sign-out so the next session does not see the previous user's remote cart, wishlist, profile, or orders. The guest cart becomes empty only after both the remote merge and local clearing succeed. If the merge succeeds but local clearing fails, the app retains the cleanup state and offers Retry. After a failed merge, leftover guest items return on sign-out.
 
 ## Design
 
@@ -73,7 +73,7 @@ Local development uses Supabase Auth, Postgres 15, and Storage.
 | Item | Detail |
 | --- | --- |
 | Migrations | `supabase/migrations/0001_foundation.sql` through `0006_orders.sql` |
-| Access control | Row Level Security on user and catalog tables. Cart and order writes go through database functions. Wishlist reads and writes are own-row `wishlist_items` SELECT, INSERT, and DELETE. |
+| Access control | Row Level Security on user and catalog tables. Cart and order writes go through database functions. Guests never call cart RPCs. `merge_guest_cart` is authenticated-only. Wishlist reads and writes are own-row `wishlist_items` SELECT, INSERT, and DELETE. |
 | Demo catalog | 17 products in Phones, Tablets, and Appliances, with variants and images |
 | Product images | Public Storage bucket `product-images` |
 | Shipping | Fixed fee of `50.00 EGP`, stored as 5000 piasters |
@@ -182,10 +182,10 @@ Implemented now:
 - Signed-in cart, cash-on-delivery checkout, order history, pending cancel
 - Profile view and edit screens
 - Signed-in wishlist hearts and the wishlist screen
+- Guest cart and merge on sign-in
 
 Planned, not implemented in the current UI:
 
-- Guest cart and merge on sign-in
 - Hosted Supabase setup
 
 Out of scope for the current v1 product direction: Arabic UI, shipping iOS, reviews, admin screens, and real card payments.

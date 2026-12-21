@@ -175,6 +175,69 @@ void main() {
     expect(loads, 1);
   });
 
+  testWidgets(
+    'a restored authenticated session with leftover guest items merges once and a refresh does not',
+    (tester) async {
+      const leftover = GuestCartItem(
+        variantId: 'a3000000-0000-4000-8000-000000000001',
+        qty: 2,
+      );
+      var mergedItems = <GuestCartItem>[];
+      when(cartRepository.readGuestCart).thenAnswer((_) async {
+        guestReads += 1;
+        return const Ok(<GuestCartItem>[leftover]);
+      });
+      when(() => cartRepository.mergeGuestCart(any()))
+          .thenAnswer((invocation) async {
+            merges += 1;
+            mergedItems = List<GuestCartItem>.of(
+              invocation.positionalArguments.single as List<GuestCartItem>,
+            );
+            return Ok(
+              GuestCartMergeResult(
+                cart: [
+                  CartLine(
+                    id: 'line-1',
+                    createdAt: DateTime.utc(2026, 1, 1),
+                    variantId: leftover.variantId,
+                    productId: 'a2000000-0000-4000-8000-000000000001',
+                    quantity: leftover.qty,
+                    unitPricePiasters: 4899000,
+                    name: 'Galaxy Phone',
+                    color: 'Black',
+                    storageOrSize: '256 GB',
+                    thumbnailPath: 'phones/galaxy.png',
+                    stock: 8,
+                    isAvailable: true,
+                    isShort: false,
+                  ),
+                ],
+                adjusted: const [],
+                removed: const [],
+              ),
+            );
+          });
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await send(tester, const AuthChangeSignedIn(_alice));
+      expect(authBloc.state, const Authenticated(_alice));
+
+      await show(tester);
+      await settleCart(tester);
+
+      expect(merges, 1);
+      expect(mergedItems, [leftover]);
+      expect(loads, 0);
+      expect(cartBloc.state, isA<CartReady>());
+      expect((cartBloc.state as CartReady).isGuest, isFalse);
+
+      await send(tester, const AuthChangeRefreshed(_alice));
+      await tester.pump();
+      expect(merges, 1);
+      expect(loads, 0);
+    },
+  );
+
   testWidgets('entering authenticated loads once and a refresh does not', (
     tester,
   ) async {
