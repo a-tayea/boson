@@ -231,10 +231,16 @@ class _RemoveButton extends StatelessWidget {
       onPressed: enabled ? onPressed : null,
       icon: const Icon(Icons.delete_outline),
     );
-    if (enabled) {
-      return button;
-    }
-    return Opacity(opacity: 0.4, child: button);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: tooltip,
+      onTap: enabled ? onPressed : null,
+      child: ExcludeSemantics(
+        child: enabled ? button : Opacity(opacity: 0.4, child: button),
+      ),
+    );
   }
 }
 

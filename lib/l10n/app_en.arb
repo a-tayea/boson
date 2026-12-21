@@ -516,7 +516,7 @@
   },
   "quantityFor": "Quantity for {name}",
   "@quantityFor": {
-    "description": "Screen-reader label for a cart line's quantity stepper.",
+    "description": "Screen-reader label for a cart line or product-details quantity stepper.",
     "placeholders": {
       "name": {
         "type": "String"
