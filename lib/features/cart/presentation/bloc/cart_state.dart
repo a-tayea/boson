@@ -58,6 +58,8 @@ final class CartReady extends CartState {
     this.mergeFailed = false,
     this.localClearFailed = false,
     this.itemsWereAdjusted = false,
+    this.needsLocalClear = false,
+    this.guestLineCapReached = false,
   });
 
   /// Last successful server snapshot, or the in-memory guest cart.
@@ -96,6 +98,17 @@ final class CartReady extends CartState {
   /// True when merge adjusted or removed at least one guest line.
   final bool itemsWereAdjusted;
 
+  /// True while a post-sign-out leftover clear is still owed.
+  ///
+  /// Add, quantity, and remove stay blocked until that clear succeeds, even
+  /// when [persistFailed] is also true.
+  final bool needsLocalClear;
+
+  /// True when a 51st distinct guest line was refused.
+  ///
+  /// Existing lines stay. This is not a persist failure.
+  final bool guestLineCapReached;
+
   @override
   List<Object?> get props => [
     confirmed,
@@ -108,5 +121,7 @@ final class CartReady extends CartState {
     mergeFailed,
     localClearFailed,
     itemsWereAdjusted,
+    needsLocalClear,
+    guestLineCapReached,
   ];
 }

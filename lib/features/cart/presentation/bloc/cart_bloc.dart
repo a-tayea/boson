@@ -96,6 +96,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
   var _itemsWereAdjusted = false;
   var _guestLoadFailed = false;
   var _needsLocalClear = false;
+  var _guestLineCapReached = false;
 
   Future<void> _onLoad(CartLoadRequested event, Emitter<CartState> emit) async {
     if (state is CartLoading) {
@@ -107,6 +108,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     _authEntryBlockedOnPersist = false;
     _isSyncing = false;
     _source = _CartSource.authenticated;
+    _guestLineCapReached = false;
     _clearAuthenticatedSession(clearGuestHolds: false);
     emit(const CartLoading());
     final result = await _getCart();
@@ -255,6 +257,9 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
         return;
       }
       final changed = _applyGuestAdd(event);
+      if (changed) {
+        _clearGuestLineCap();
+      }
       _emitReady(emit, epoch);
       if (!changed) {
         return;
@@ -291,6 +296,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
       if (!_applyGuestSet(event)) {
         return;
       }
+      _clearGuestLineCap();
       _emitReady(emit, epoch);
       await _persistGuestMemory(emit, epoch);
       return;
@@ -329,6 +335,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
       if (!_applyGuestRemove(event.variantId)) {
         return;
       }
+      _clearGuestLineCap();
       _emitReady(emit, epoch);
       await _persistGuestMemory(emit, epoch);
       return;
@@ -363,6 +370,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     _mergeFailed = false;
     final needsClear = _localClearFailed || _needsLocalClear;
     _localClearFailed = false;
+    _guestLineCapReached = false;
     _clearAuthenticatedSession(clearGuestHolds: false);
     _source = _CartSource.guest;
     emit(const CartLoading());
@@ -497,6 +505,8 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
         _source = _CartSource.authenticated;
         _persistFailed = false;
         _mergeFailed = false;
+        _guestLineCapReached = false;
+        _needsLocalClear = false;
         _bannerFailure = null;
         _isSyncing = false;
         switch (cleared) {
@@ -522,6 +532,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     _authEntryBlockedOnPersist = false;
     _isSyncing = false;
     _mergeFailed = false;
+    _guestLineCapReached = false;
     _source = _CartSource.guest;
     if (state is! CartLoading) {
       emit(const CartLoading());
@@ -539,6 +550,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     bool keepPersistFailure = false,
   }) async {
     _guestLoadFailed = false;
+    _guestLineCapReached = false;
     _source = _CartSource.guest;
     if (state is! CartLoading) {
       emit(const CartLoading());
@@ -849,6 +861,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     }
     _needsLocalClear = false;
     _persistFailed = false;
+    _guestLineCapReached = false;
     _heldAdds.clear();
     _intendedGuestSnapshot = null;
     _confirmed = const [];
@@ -892,6 +905,8 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
       case Ok(:final value):
         _acceptSnapshot(value);
         _persistFailed = false;
+        _needsLocalClear = false;
+        _guestLineCapReached = false;
         _bannerFailure = null;
         _emitReady(emit, epoch);
         await _drain(emit);
@@ -917,6 +932,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
       return false;
     }
     if (current == 0 && _confirmed.length >= guestCartDistinctLineCap) {
+      _guestLineCapReached = true;
       _bannerFailure = const ValidationFailure();
       return false;
     }
@@ -1164,8 +1180,21 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
         mergeFailed: _mergeFailed,
         localClearFailed: _localClearFailed,
         itemsWereAdjusted: _itemsWereAdjusted,
+        needsLocalClear: _needsLocalClear,
+        guestLineCapReached: _guestLineCapReached,
       ),
     );
+  }
+
+  /// Drops a stale 50-line refusal after a later valid guest mutation.
+  void _clearGuestLineCap() {
+    if (!_guestLineCapReached) {
+      return;
+    }
+    _guestLineCapReached = false;
+    if (_bannerFailure is ValidationFailure) {
+      _bannerFailure = null;
+    }
   }
 
   void _clearAuthenticatedSession({required bool clearGuestHolds}) {
@@ -1184,6 +1213,7 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     _awaitingReconciliation = false;
     _reconciliationInFlight = false;
     _itemsWereAdjusted = false;
+    _guestLineCapReached = false;
   }
 
   bool _dropped(int epoch, Emitter<CartState> emit) {

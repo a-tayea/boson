@@ -5,12 +5,16 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/core/routing/app_shell.dart';
 import 'package:boson/core/theme/boson_theme.dart';
 import 'package:boson/features/cart/domain/entities/cart_line.dart';
+import 'package:boson/features/cart/domain/entities/cart_line_seed.dart';
+import 'package:boson/features/cart/domain/entities/guest_cart_item.dart';
+import 'package:boson/features/cart/domain/entities/guest_cart_merge_result.dart';
 import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
 import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
 import 'package:boson/features/cart/presentation/pages/cart_page.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
@@ -35,10 +39,62 @@ const _oldProduct = 'a2000000-0000-4000-8000-000000000003';
 
 void main() {
   late _MockCartRepository repository;
+  late _MockCatalogRepository catalog;
+  late List<GuestCartItem> guestItems;
+  late List<ProductVariantListing> listings;
+  late Result<void> writeResult;
+  late Result<void> clearResult;
+  late Result<GuestCartMergeResult>? mergeResult;
+  late Completer<Result<GuestCartMergeResult>>? mergeGate;
   final blocs = <CartBloc>[];
+
+  setUpAll(() {
+    registerFallbackValue(<String>[]);
+    registerFallbackValue(<GuestCartItem>[]);
+  });
 
   setUp(() {
     repository = _MockCartRepository();
+    catalog = _MockCatalogRepository();
+    guestItems = [];
+    listings = [];
+    writeResult = const Ok<void>(null);
+    clearResult = const Ok<void>(null);
+    mergeResult = null;
+    mergeGate = null;
+    when(repository.flushGuestWrites)
+        .thenAnswer((_) async => const Ok<void>(null));
+    when(repository.readGuestCart)
+        .thenAnswer((_) async => Ok(List<GuestCartItem>.of(guestItems)));
+    when(() => repository.writeGuestCart(any())).thenAnswer((invocation) async {
+      if (writeResult is Ok<void>) {
+        guestItems = List<GuestCartItem>.of(
+          invocation.positionalArguments.first as List<GuestCartItem>,
+        );
+      }
+      return writeResult;
+    });
+    when(repository.clearGuestCart).thenAnswer((_) async {
+      if (clearResult is Ok<void>) {
+        guestItems = [];
+      }
+      return clearResult;
+    });
+    when(() => repository.mergeGuestCart(any())).thenAnswer((_) async {
+      final gate = mergeGate;
+      if (gate != null) {
+        return gate.future;
+      }
+      return mergeResult ??
+          const Ok(GuestCartMergeResult(cart: [], adjusted: [], removed: []));
+    });
+    when(() => catalog.getVariantsByIds(any())).thenAnswer((invocation) async {
+      final ids = invocation.positionalArguments.first as List<String>;
+      return Ok([
+        for (final listing in listings)
+          if (ids.contains(listing.id)) listing,
+      ]);
+    });
   });
 
   tearDown(() async {
@@ -51,7 +107,6 @@ void main() {
   });
 
   CartBloc buildBloc() {
-    final catalog = _MockCatalogRepository();
     final bloc = CartBloc(
       getCart: GetCart(repository),
       setCartQuantity: SetCartQuantity(repository),
@@ -77,6 +132,36 @@ void main() {
     );
     bloc.add(const CartLoadRequested());
     return done;
+  }
+
+  Future<void> settleGuest(CartBloc bloc) {
+    final done = bloc.stream.firstWhere(
+      (state) => state is CartReady || state is CartLoadFailure,
+    );
+    bloc.add(const CartAuthChanged(isAuthenticated: false));
+    return done;
+  }
+
+  ProductVariantListing listingFor(CartLine line) {
+    return ProductVariantListing(
+      id: line.variantId,
+      productId: line.productId,
+      productName: line.name,
+      color: line.color,
+      storageOrSize: line.storageOrSize,
+      pricePiasters: line.unitPricePiasters,
+      stock: line.stock,
+      thumbnailPath: line.thumbnailPath,
+      imagePaths: const [],
+    );
+  }
+
+  void seedGuest(List<CartLine> lines) {
+    guestItems = [
+      for (final line in lines)
+        GuestCartItem(variantId: line.variantId, qty: line.quantity),
+    ];
+    listings = [for (final line in lines) listingFor(line)];
   }
 
   Future<void> pumpCart(WidgetTester tester, CartBloc bloc) async {
@@ -462,6 +547,296 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     expect(find.bySemanticsLabel('3 items in cart'), findsOneWidget);
   });
+
+  testWidgets('a guest cart shows hydrated lines and the badge total', (
+    tester,
+  ) async {
+    seedGuest([_guestLine(quantity: 2)]);
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Phone'), findsOneWidget);
+    expect(find.text('2 items'), findsOneWidget);
+
+    await pumpShell(tester, bloc);
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget);
+  });
+
+  testWidgets('an empty guest cart offers continue shopping', (tester) async {
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your cart is empty'), findsOneWidget);
+    expect(find.text('Proceed to checkout'), findsNothing);
+  });
+
+  testWidgets('a guest cart load shows the skeleton', (tester) async {
+    final gate = Completer<Result<List<GuestCartItem>>>();
+    when(repository.readGuestCart).thenAnswer((_) => gate.future);
+    final bloc = buildBloc();
+
+    await pumpCart(tester, bloc);
+    bloc.add(const CartAuthChanged(isAuthenticated: false));
+    await tester.pump();
+    expect(bloc.state, isA<CartLoading>());
+    expect(skeleton, findsOneWidget);
+    expect(find.text('Your cart is empty'), findsNothing);
+
+    gate.complete(const Ok(<GuestCartItem>[]));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsOneWidget);
+  });
+
+  testWidgets('a guest load failure can be retried', (tester) async {
+    var reads = 0;
+    when(repository.readGuestCart).thenAnswer((_) async {
+      reads += 1;
+      if (reads == 1) {
+        return const Err(NetworkFailure());
+      }
+      return Ok(List<GuestCartItem>.of(guestItems));
+    });
+    seedGuest([_guestLine()]);
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load your cart'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phone'), findsOneWidget);
+  });
+
+  testWidgets('guest persist failure keeps controls enabled and retries', (
+    tester,
+  ) async {
+    seedGuest([_guestLine()]);
+    writeResult = const Err(UnexpectedFailure());
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Increase quantity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't save your cart."), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(iconButton(tester, 'Increase quantity').onPressed, isNotNull);
+
+    writeResult = const Ok<void>(null);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't save your cart."), findsNothing);
+    expect(guestItems.single.qty, 2);
+  });
+
+  testWidgets('syncing disables cart controls and checkout', (tester) async {
+    seedGuest([_guestLine()]);
+    mergeGate = Completer<Result<GuestCartMergeResult>>();
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    bloc.add(const CartAuthChanged(isAuthenticated: true));
+    await pumpCart(tester, bloc);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Syncing your cart…'), findsOneWidget);
+    expect(iconButton(tester, 'Increase quantity').onPressed, isNull);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Proceed to checkout'),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    mergeGate!.complete(
+      Ok(
+        GuestCartMergeResult(
+          cart: [_line()],
+          adjusted: const [],
+          removed: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('merge failure keeps guest lines and retries', (tester) async {
+    seedGuest([_guestLine()]);
+    mergeResult = const Err(NetworkFailure());
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    await pumpCart(tester, bloc);
+    bloc.add(const CartAuthChanged(isAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't sync your cart"), findsOneWidget);
+    expect(
+      find.text('Your guest cart items are safely preserved.'),
+      findsOneWidget,
+    );
+    expect(find.text('Phone'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Proceed to checkout'),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('an adjusted merge shows the adjustment banner', (tester) async {
+    seedGuest([_guestLine(quantity: 4)]);
+    mergeResult = Ok(
+      GuestCartMergeResult(
+        cart: [_line(quantity: 2)],
+        adjusted: const [
+          GuestCartMergeAdjustment(
+            variantId: _phoneVariant,
+            requested: 4,
+            applied: 2,
+          ),
+        ],
+        removed: const [],
+      ),
+    );
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    await pumpCart(tester, bloc);
+    bloc.add(const CartAuthChanged(isAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Some items were adjusted'), findsOneWidget);
+    expect(find.text('Phone'), findsOneWidget);
+  });
+
+  testWidgets('a 51st guest line shows the cap and keeps existing lines', (
+    tester,
+  ) async {
+    final lines = [
+      for (var i = 0; i < 50; i++)
+        _guestLine(
+          variantId: 'a3000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+          name: 'Item $i',
+        ),
+    ];
+    seedGuest(lines);
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    bloc.add(
+      CartAddRequested(
+        variantId: 'a3000000-0000-4000-8000-000000000099',
+        quantity: 1,
+        seed: CartLineSeed(
+          productId: _phoneProduct,
+          unitPricePiasters: 10000,
+          name: 'Extra',
+          color: 'Titanium Gray',
+          storageOrSize: '256 GB',
+          thumbnailPath: null,
+          stock: 8,
+        ),
+      ),
+    );
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your cart already has 50 items.'), findsOneWidget);
+    expect(find.text("Couldn't save your cart."), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Item 0'), findsOneWidget);
+    expect((bloc.state as CartReady).displayed, hasLength(50));
+    expect((bloc.state as CartReady).persistFailed, isFalse);
+  });
+
+  testWidgets('leftover-clear freeze disables edits and hides persist copy', (
+    tester,
+  ) async {
+    seedGuest([_guestLine()]);
+    mergeResult = Ok(
+      GuestCartMergeResult(
+        cart: [_line()],
+        adjusted: const [],
+        removed: const [],
+      ),
+    );
+    clearResult = const Err(UnexpectedFailure());
+    final bloc = buildBloc();
+    await settleGuest(bloc);
+    bloc.add(const CartAuthChanged(isAuthenticated: true));
+    await bloc.stream.firstWhere(
+      (state) => state is CartReady && state.localClearFailed,
+    );
+    bloc.add(const CartResetRequested());
+    await bloc.stream.firstWhere(
+      (state) => state is CartReady && state.needsLocalClear,
+    );
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't clear the previous cart."), findsOneWidget);
+    expect(find.text("Couldn't save your cart."), findsNothing);
+    expect(find.text('Phone'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(iconButton(tester, 'Increase quantity').onPressed, isNull);
+    expect(iconButton(tester, 'Remove Phone').onPressed, isNull);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Proceed to checkout'),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byTooltip('Increase quantity'));
+    await tester.pump();
+    expect((bloc.state as CartReady).displayed.single.quantity, 1);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't clear the previous cart."), findsOneWidget);
+    expect((bloc.state as CartReady).needsLocalClear, isTrue);
+
+    clearResult = const Ok<void>(null);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsOneWidget);
+    expect((bloc.state as CartReady).needsLocalClear, isFalse);
+  });
+}
+
+CartLine _guestLine({
+  String variantId = _phoneVariant,
+  String productId = _phoneProduct,
+  String name = 'Phone',
+  int quantity = 1,
+  int unitPricePiasters = 10000,
+  String? color = 'Titanium Gray',
+  String? storageOrSize = '256 GB',
+  int stock = 8,
+}) {
+  return _line(
+    variantId: variantId,
+    productId: productId,
+    name: name,
+    quantity: quantity,
+    unitPricePiasters: unitPricePiasters,
+    color: color,
+    storageOrSize: storageOrSize,
+    stock: stock,
+  );
 }
 
 CartLine _line({

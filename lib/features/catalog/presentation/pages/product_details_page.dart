@@ -141,9 +141,11 @@ class _DetailsContentState extends State<_DetailsContent> {
     final stock = variant?.stock ?? 0;
     final limit = selectableQuantityLimit(stock);
     final variantId = variant?.id;
+    final canAdd = variantId != null && stock > 0 && _quantity > 0;
+    final addToCart = widget.onAddToCart;
     final VoidCallback? onAdd;
-    if (variantId != null && stock > 0 && _quantity > 0) {
-      onAdd = () => widget.onAddToCart?.call(variantId, _quantity);
+    if (canAdd && addToCart != null) {
+      onAdd = () => addToCart(variantId, _quantity);
     } else {
       onAdd = null;
     }
@@ -212,7 +214,7 @@ class _DetailsContentState extends State<_DetailsContent> {
           quantity: _quantity,
           canDecrease: _quantity > 1,
           canIncrease: _quantity >= 1 && _quantity < limit,
-          canAdd: onAdd != null,
+          canAdd: canAdd,
           onDecrease: () => setState(() => _quantity -= 1),
           onIncrease: () => setState(() => _quantity += 1),
           onAdd: onAdd,

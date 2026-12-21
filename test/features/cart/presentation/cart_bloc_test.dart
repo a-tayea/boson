@@ -742,7 +742,14 @@ void main() {
         final ready = _ready(bloc);
         expect(ready.displayed, hasLength(50));
         expect(ready.failure, const ValidationFailure());
+        expect(ready.guestLineCapReached, isTrue);
+        expect(ready.persistFailed, isFalse);
         expect(store.writes, isEmpty);
+
+        bloc.add(const CartRemoveRequested(_a));
+        _settle(async);
+        expect(_ready(bloc).guestLineCapReached, isFalse);
+        expect(_ready(bloc).displayed, hasLength(49));
         unawaited(bloc.close());
         async.flushMicrotasks();
       });
@@ -1558,6 +1565,7 @@ void main() {
           expect(leftover.isGuest, isTrue);
           expect(leftover.displayed.single.quantity, 1);
           expect(leftover.persistFailed, isTrue);
+          expect(leftover.needsLocalClear, isTrue);
           expect(store.items.single.qty, 1);
 
           bloc.add(_add(_b));
@@ -1567,6 +1575,7 @@ void main() {
 
           expect(_ready(bloc).displayed.single.variantId, _a);
           expect(_ready(bloc).displayed.single.quantity, 1);
+          expect(_ready(bloc).needsLocalClear, isTrue);
           expect(store.items, [const GuestCartItem(variantId: _a, qty: 1)]);
           expect(store.writes, isEmpty);
           unawaited(bloc.close());
@@ -1602,11 +1611,13 @@ void main() {
           expect(_ready(bloc).isGuest, isTrue);
           expect(_ready(bloc).displayed.single.quantity, 1);
           expect(_ready(bloc).persistFailed, isTrue);
+          expect(_ready(bloc).needsLocalClear, isTrue);
           expect(store.items.single.qty, 1);
 
           bloc.add(_add(_b));
           _settle(async);
           expect(_ready(bloc).displayed, hasLength(1));
+          expect(_ready(bloc).needsLocalClear, isTrue);
           expect(store.items.single.variantId, _a);
           unawaited(bloc.close());
           async.flushMicrotasks();
@@ -1633,6 +1644,7 @@ void main() {
         bloc.add(_add(_b));
         _settle(async);
         expect(_ready(bloc).displayed.single.variantId, _a);
+        expect(_ready(bloc).needsLocalClear, isTrue);
 
         store.clearResult = const Ok<void>(null);
         bloc.add(const CartRetryRequested());
@@ -1643,6 +1655,7 @@ void main() {
         expect(_ready(bloc).isGuest, isTrue);
         expect(_ready(bloc).displayed, isEmpty);
         expect(_ready(bloc).persistFailed, isFalse);
+        expect(_ready(bloc).needsLocalClear, isFalse);
         expect(store.items, isEmpty);
 
         bloc.add(_add(_b));

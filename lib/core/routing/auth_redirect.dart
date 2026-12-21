@@ -27,6 +27,7 @@ String? resolveAuthRedirect({
 const _splashPath = '/splash';
 const _homePath = '/';
 const _searchPath = '/search';
+const _cartPath = '/cart';
 const _loginPath = '/login';
 const _registerPath = '/register';
 const _confirmEmailPath = '/confirm-email';
@@ -35,7 +36,6 @@ const _resetNewPath = '/reset/new';
 const _callbackPath = '/login-callback';
 
 const _protectedPaths = <String>{
-  '/cart',
   '/orders',
   '/profile',
   '/profile/edit',
@@ -44,7 +44,12 @@ const _protectedPaths = <String>{
 };
 
 /// Paths a signed-in user may be sent back to. Anything else is dropped.
-const _safeReturnPaths = <String>{_homePath, _searchPath, ..._protectedPaths};
+const _safeReturnPaths = <String>{
+  _homePath,
+  _searchPath,
+  _cartPath,
+  ..._protectedPaths,
+};
 
 /// `/category/<slug>` and `/product/<id>` are public catalog routes.
 ///
@@ -73,7 +78,10 @@ _LocationKind _kindOf(String path) {
   if (path == _splashPath) {
     return _LocationKind.splash;
   }
-  if (path == _homePath || path == _searchPath || _isPublicCatalog(path)) {
+  if (path == _homePath ||
+      path == _searchPath ||
+      path == _cartPath ||
+      _isPublicCatalog(path)) {
     return _LocationKind.publicShell;
   }
   if (_protectedPaths.contains(path) ||

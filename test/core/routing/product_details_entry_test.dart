@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/core/routing/product_details_entry.dart';
 import 'package:boson/core/theme/boson_theme.dart';
@@ -10,6 +11,9 @@ import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/cart/domain/entities/cart_line.dart';
+import 'package:boson/features/cart/domain/entities/cart_line_seed.dart';
+import 'package:boson/features/cart/domain/entities/guest_cart_item.dart';
+import 'package:boson/features/cart/domain/entities/guest_cart_merge_result.dart';
 import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
 import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
@@ -18,6 +22,7 @@ import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_rating.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
@@ -51,6 +56,7 @@ const _heroPath = 'phones/hero.png';
 void main() {
   setUpAll(() {
     registerFallbackValue(<String>[]);
+    registerFallbackValue(<GuestCartItem>[]);
   });
 
   late _MockAuthRepository authRepository;
@@ -61,6 +67,7 @@ void main() {
   late AuthBloc authBloc;
   late CartBloc cartBloc;
   late WishlistBloc wishlistBloc;
+  late List<GuestCartItem> guestItems;
   final cubits = <ProductDetailsCubit>[];
 
   setUp(() {
@@ -84,6 +91,44 @@ void main() {
         quantity: any(named: 'quantity'),
       ),
     ).thenAnswer((_) async => const Ok(<CartLine>[]));
+    guestItems = [];
+    when(cartRepository.flushGuestWrites)
+        .thenAnswer((_) async => const Ok<void>(null));
+    when(cartRepository.readGuestCart)
+        .thenAnswer((_) async => Ok(List<GuestCartItem>.of(guestItems)));
+    when(() => cartRepository.writeGuestCart(any()))
+        .thenAnswer((invocation) async {
+          guestItems = List<GuestCartItem>.of(
+            invocation.positionalArguments.first as List<GuestCartItem>,
+          );
+          return const Ok<void>(null);
+        });
+    when(cartRepository.clearGuestCart).thenAnswer((_) async {
+      guestItems = [];
+      return const Ok<void>(null);
+    });
+    when(() => cartRepository.mergeGuestCart(any())).thenAnswer(
+      (_) async =>
+          const Ok(GuestCartMergeResult(cart: [], adjusted: [], removed: [])),
+    );
+    when(() => catalogRepository.getVariantsByIds(any()))
+        .thenAnswer((invocation) async {
+          final ids = invocation.positionalArguments.first as List<String>;
+          return Ok([
+            for (final id in ids)
+              ProductVariantListing(
+                id: id,
+                productId: _productId,
+                productName: 'Galaxy Phone',
+                color: 'Gray',
+                storageOrSize: '256 GB',
+                pricePiasters: 4899000,
+                stock: 8,
+                thumbnailPath: _thumbPath,
+                imagePaths: const [_heroPath],
+              ),
+          ]);
+        });
     when(wishlistRepository.getProductIds)
         .thenAnswer((_) async => const Ok(<String>[]));
     when(() => catalogRepository.getListingsByIds(any()))
@@ -172,6 +217,13 @@ void main() {
     });
   }
 
+  Future<void> loadGuestCart(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      cartBloc.add(const CartAuthChanged(isAuthenticated: false));
+      await cartBloc.stream.firstWhere((state) => state is CartReady);
+    });
+  }
+
   ProductDetailsCubit createCubit() {
     when(() => catalogRepository.getProductDetails(_productId))
         .thenAnswer((_) async => Ok(catalogProduct()));
@@ -255,58 +307,250 @@ void main() {
     expect(ready.displayed.single.name, 'Galaxy Phone');
   });
 
-  testWidgets('a guest add opens login and does not change the cart', (
+  testWidgets('a guest add writes the guest cart and stays on the product', (
     tester,
   ) async {
-    await loadEmptyCart(tester);
+    await loadGuestCart(tester);
     final cubit = createCubit();
-    final router = GoRouter(
-      initialLocation: '/product/$_productId',
-      routes: [
-        GoRoute(
-          path: '/product/:id',
-          builder: (context, state) {
-            final id = state.pathParameters['id']!;
-            return RepositoryProvider<CatalogImageUrls>.value(
-              value: const CatalogImageUrls('https://example.test'),
-              child: BlocProvider<AuthBloc>.value(
-                value: authBloc,
-                child: BlocProvider<WishlistBloc>.value(
-                  value: wishlistBloc,
-                  child: BlocProvider<CartBloc>.value(
-                    value: cartBloc,
-                    child: BlocProvider<ProductDetailsCubit>.value(
-                      value: cubit,
-                      child: ProductDetailsEntry(productId: id),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-        GoRoute(
-          path: '/login',
-          builder: (context, state) =>
-              Text('Login ${state.uri.queryParameters['redirect'] ?? ''}'),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await pumpEntry(tester, cubit: cubit, router: router);
+    await pumpEntry(tester, cubit: cubit);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Login /product/$_productId'), findsOneWidget);
+    expect(find.text('Galaxy Phone'), findsOneWidget);
     final state = cartBloc.state as CartReady;
-    expect(state.displayed, isEmpty);
+    expect(state.isGuest, isTrue);
+    expect(state.displayed, hasLength(1));
+    expect(state.displayed.single.variantId, _variantId);
+    expect(state.displayed.single.quantity, 1);
+    expect(guestItems, [const GuestCartItem(variantId: _variantId, qty: 1)]);
     verifyNever(
       () => cartRepository.setQuantity(
         variantId: any(named: 'variantId'),
         quantity: any(named: 'quantity'),
       ),
     );
+  });
+
+  testWidgets('a 51st distinct guest add keeps the existing lines', (
+    tester,
+  ) async {
+    guestItems = [
+      for (var i = 0; i < 50; i++)
+        GuestCartItem(
+          variantId:
+              'a3000000-0000-4000-8000-${(i + 10).toString().padLeft(12, '0')}',
+          qty: 1,
+        ),
+    ];
+    await loadGuestCart(tester);
+    final cubit = createCubit();
+    await pumpEntry(tester, cubit: cubit);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      final current = cartBloc.state;
+      if (current is! CartReady || !current.guestLineCapReached) {
+        await cartBloc.stream.firstWhere(
+          (state) => state is CartReady && state.guestLineCapReached,
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+
+    final state = cartBloc.state as CartReady;
+    expect(state.displayed, hasLength(50));
+    expect(state.guestLineCapReached, isTrue);
+    expect(find.text('Your cart already has 50 items.'), findsOneWidget);
+    expect(state.persistFailed, isFalse);
+    expect(guestItems, hasLength(50));
+    verifyNever(() => cartRepository.writeGuestCart(any()));
+  });
+
+  testWidgets('a repeated 51st guest add shows the cap message again', (
+    tester,
+  ) async {
+    guestItems = [
+      for (var i = 0; i < 50; i++)
+        GuestCartItem(
+          variantId:
+              'a3000000-0000-4000-8000-${(i + 10).toString().padLeft(12, '0')}',
+          qty: 1,
+        ),
+    ];
+    await loadGuestCart(tester);
+    final cubit = createCubit();
+    await pumpEntry(tester, cubit: cubit);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      final current = cartBloc.state;
+      if (current is! CartReady || !current.guestLineCapReached) {
+        await cartBloc.stream.firstWhere(
+          (state) => state is CartReady && state.guestLineCapReached,
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(find.text('Your cart already has 50 items.'), findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byType(ProductDetailsEntry)))
+        .hideCurrentSnackBar();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(find.text('Your cart already has 50 items.'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+
+    final state = cartBloc.state as CartReady;
+    expect(state.displayed, hasLength(50));
+    expect(state.guestLineCapReached, isTrue);
+    expect(find.text('Your cart already has 50 items.'), findsOneWidget);
+    expect(guestItems, hasLength(50));
+    verifyNever(() => cartRepository.writeGuestCart(any()));
+  });
+
+  testWidgets('an existing guest line can still increase after the cap latch', (
+    tester,
+  ) async {
+    guestItems = [
+      const GuestCartItem(variantId: _variantId, qty: 1),
+      for (var i = 0; i < 49; i++)
+        GuestCartItem(
+          variantId:
+              'a3000000-0000-4000-8000-${(i + 10).toString().padLeft(12, '0')}',
+          qty: 1,
+        ),
+    ];
+    await loadGuestCart(tester);
+    await tester.runAsync(() async {
+      cartBloc.add(
+        CartAddRequested(
+          variantId: 'a3000000-0000-4000-8000-000000000099',
+          quantity: 1,
+          seed: CartLineSeed(
+            productId: _productId,
+            unitPricePiasters: 4899000,
+            name: 'Galaxy Phone',
+            color: 'Gray',
+            storageOrSize: '256 GB',
+            thumbnailPath: _thumbPath,
+            stock: 8,
+          ),
+        ),
+      );
+      await cartBloc.stream.firstWhere(
+        (state) => state is CartReady && state.guestLineCapReached,
+      );
+    });
+    final cubit = createCubit();
+    await pumpEntry(tester, cubit: cubit);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    await tester.pump();
+    await tester.runAsync(() async {
+      final current = cartBloc.state;
+      if (current is! CartReady ||
+          current.guestLineCapReached ||
+          current.displayed.every(
+            (line) => line.variantId != _variantId || line.quantity != 2,
+          )) {
+        await cartBloc.stream.firstWhere(
+          (state) =>
+              state is CartReady &&
+              !state.guestLineCapReached &&
+              state.displayed.any(
+                (line) => line.variantId == _variantId && line.quantity == 2,
+              ),
+        );
+      }
+    });
+    await tester.pump();
+
+    final state = cartBloc.state as CartReady;
+    expect(find.text('Your cart already has 50 items.'), findsNothing);
+    expect(state.guestLineCapReached, isFalse);
+    expect(
+      state.displayed
+          .firstWhere((line) => line.variantId == _variantId)
+          .quantity,
+      2,
+    );
+  });
+
+  testWidgets('leftover-clear freeze disables Add to cart', (tester) async {
+    guestItems = [const GuestCartItem(variantId: _variantId, qty: 1)];
+    when(cartRepository.clearGuestCart)
+        .thenAnswer((_) async => const Err(UnexpectedFailure()));
+    when(() => cartRepository.mergeGuestCart(any())).thenAnswer(
+      (_) async => Ok(
+        GuestCartMergeResult(
+          cart: [
+            CartLine(
+              id: 'line-$_variantId',
+              createdAt: DateTime.utc(2026),
+              variantId: _variantId,
+              productId: _productId,
+              quantity: 1,
+              unitPricePiasters: 4899000,
+              name: 'Galaxy Phone',
+              color: 'Gray',
+              storageOrSize: '256 GB',
+              thumbnailPath: _thumbPath,
+              stock: 8,
+              isAvailable: true,
+              isShort: false,
+            ),
+          ],
+          adjusted: const [],
+          removed: const [],
+        ),
+      ),
+    );
+    await loadGuestCart(tester);
+    await tester.runAsync(() async {
+      cartBloc.add(const CartAuthChanged(isAuthenticated: true));
+      await cartBloc.stream.firstWhere(
+        (state) => state is CartReady && state.localClearFailed,
+      );
+      cartBloc.add(const CartResetRequested());
+      await cartBloc.stream.firstWhere(
+        (state) => state is CartReady && state.needsLocalClear,
+      );
+    });
+    final cubit = createCubit();
+    await pumpEntry(tester, cubit: cubit);
+
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Add to cart'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Add to cart'));
+    await tester.pump();
+    final state = cartBloc.state as CartReady;
+    expect(state.needsLocalClear, isTrue);
+    expect(state.displayed.single.quantity, 1);
+    expect(guestItems.single.qty, 1);
   });
 }
