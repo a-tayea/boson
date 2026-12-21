@@ -1,3 +1,4 @@
+import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
 import 'package:boson/features/orders/domain/entities/cart_total.dart';
 import 'package:boson/features/orders/presentation/bloc/order_state.dart';
 import 'package:boson/features/profile/domain/egyptian_phone.dart';
@@ -111,4 +112,77 @@ bool canPlaceNormalOrder({
 /// does not hide it.
 bool canRetryUncertainPlace({required bool uncertain, required bool placing}) {
   return uncertain && !placing;
+}
+
+/// True when Checkout may trust [state] as the signed-in order cart.
+///
+/// Guest lines, auth-entry flush or merge, merge failure, persist failure,
+/// and a leftover local clear are not settled. [CartReady.localClearFailed]
+/// stays settled: the remote cart is already the order cart.
+/// [CartReady.awaitingReconciliation] also stays settled so the form can
+/// show while Place order stays disabled.
+bool checkoutCartSettled(CartState state) {
+  if (state is! CartReady) {
+    return false;
+  }
+  return !state.isGuest &&
+      !state.isSyncing &&
+      !state.mergeFailed &&
+      !state.persistFailed &&
+      !state.needsLocalClear;
+}
+
+/// True when merge failed and Checkout must show Retry.
+bool checkoutCartMergeFailed(CartState state) {
+  return state is CartReady && state.mergeFailed;
+}
+
+/// True when auth-entry persist failed and Checkout must show Retry.
+bool checkoutCartPersistBlocked(CartState state) {
+  return state is CartReady && state.persistFailed && state.isSyncing;
+}
+
+/// True when Place order must stay disabled for cart reasons.
+///
+/// An unsettled cart counts as reconciling. A settled cart still waiting
+/// to reconcile after a failed refresh does too.
+bool checkoutCartReconciling(CartState state) {
+  if (state is! CartReady) {
+    return true;
+  }
+  return state.awaitingReconciliation || !checkoutCartSettled(state);
+}
+
+/// Which total reload Checkout should send after a cart update.
+enum CheckoutCartTotalReload {
+  /// No total reload.
+  none,
+
+  /// Existing place-failure path. Owns the reload when it is armed.
+  placeFailure,
+
+  /// First settlement after this checkout entry waited on auth-entry cart.
+  postSettlement,
+}
+
+/// Chooses the total reload after [cartSettled] becomes true.
+///
+/// An unsettled cart never reloads. [reloadTotalAfterCart] wins over the
+/// post-settlement wait so price-change and uncertain retry stay a single
+/// request.
+CheckoutCartTotalReload checkoutCartTotalReload({
+  required bool cartSettled,
+  required bool awaitingAuthCartSettlement,
+  required bool reloadTotalAfterCart,
+}) {
+  if (!cartSettled) {
+    return CheckoutCartTotalReload.none;
+  }
+  if (reloadTotalAfterCart) {
+    return CheckoutCartTotalReload.placeFailure;
+  }
+  if (awaitingAuthCartSettlement) {
+    return CheckoutCartTotalReload.postSettlement;
+  }
+  return CheckoutCartTotalReload.none;
 }

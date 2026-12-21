@@ -12,7 +12,9 @@ sealed class CartEvent extends Equatable {
 /// Loads the signed-in cart with `get_cart`.
 ///
 /// Auth no longer dispatches this. [CartAuthChanged] is the session event.
-/// Existing signed-in tests still use this load.
+/// Checkout uses this after place, once the cart is settled. The bloc
+/// ignores it while auth-entry flush or merge is in flight, after merge
+/// failure, and while persist failure is blocking auth entry.
 final class CartLoadRequested extends CartEvent {
   /// Creates a load.
   const CartLoadRequested();

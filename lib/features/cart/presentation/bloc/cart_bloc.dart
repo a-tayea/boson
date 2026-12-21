@@ -102,6 +102,14 @@ final class CartBloc extends Bloc<CartEvent, CartState> {
     if (state is CartLoading) {
       return;
     }
+    // Checkout reloads the cart after place. That load must not abort an
+    // in-flight merge, a persist-blocked auth entry, or a failed merge.
+    if (_authEntryInFlight ||
+        _isSyncing ||
+        _mergeFailed ||
+        _authEntryBlockedOnPersist) {
+      return;
+    }
     _epoch++;
     final epoch = _epoch;
     _authEntryInFlight = false;

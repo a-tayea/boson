@@ -1981,7 +1981,7 @@ void main() {
       });
     });
 
-    test('CartLoadRequested during auth entry releases the guard for a later merge', () {
+    test('CartLoadRequested during auth entry is ignored and merge still completes', () {
       fakeAsync((async) {
         final store = _GuestStore()
           ..items = [const GuestCartItem(variantId: _a, qty: 1)]
@@ -1999,6 +1999,7 @@ void main() {
 
         bloc.add(const CartLoadRequested());
         _settle(async);
+        expect(store.getCartCalls, 0);
         store.mergeGate!.complete(
           Ok(
             GuestCartMergeResult(
@@ -2009,13 +2010,63 @@ void main() {
           ),
         );
         _settle(async);
-        expect(store.clearCalls, 0);
-        expect(_ready(bloc).displayed, [_line(quantity: 1)]);
+        expect(store.merges, hasLength(1));
+        expect(store.clearCalls, 1);
+        expect(_ready(bloc).isGuest, isFalse);
+        expect(_ready(bloc).displayed, [_line(quantity: 9)]);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('CartLoadRequested during merge failure is ignored', () {
+      fakeAsync((async) {
+        final store = _GuestStore()
+          ..items = [const GuestCartItem(variantId: _a, qty: 1)]
+          ..listings = [_listing(_a)]
+          ..mergeResult = const Err(NetworkFailure())
+          ..cartLines = [_line(quantity: 1)];
+        store.stub(repository, catalog);
+        final bloc = buildBloc();
+        _loadGuest(bloc, async);
 
         bloc.add(const CartAuthChanged(isAuthenticated: true));
         _settle(async);
-        expect(store.merges, hasLength(2));
-        expect(store.clearCalls, 1);
+        expect(_ready(bloc).mergeFailed, isTrue);
+
+        bloc.add(const CartLoadRequested());
+        _settle(async);
+        expect(store.getCartCalls, 0);
+        expect(_ready(bloc).mergeFailed, isTrue);
+        expect(_ready(bloc).isGuest, isTrue);
+        expect(store.items, isNotEmpty);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('CartLoadRequested during persist-blocked auth entry is ignored', () {
+      fakeAsync((async) {
+        final store = _GuestStore()
+          ..items = [const GuestCartItem(variantId: _a, qty: 1)]
+          ..listings = [_listing(_a)]
+          ..flushResult = const Err(UnexpectedFailure())
+          ..cartLines = [_line(quantity: 1)];
+        store.stub(repository, catalog);
+        final bloc = buildBloc();
+        _loadGuest(bloc, async);
+
+        bloc.add(const CartAuthChanged(isAuthenticated: true));
+        _settle(async);
+        expect(_ready(bloc).persistFailed, isTrue);
+        expect(_ready(bloc).isSyncing, isTrue);
+
+        bloc.add(const CartLoadRequested());
+        _settle(async);
+        expect(store.getCartCalls, 0);
+        expect(store.merges, isEmpty);
+        expect(_ready(bloc).persistFailed, isTrue);
+        expect(_ready(bloc).isGuest, isTrue);
         unawaited(bloc.close());
         async.flushMicrotasks();
       });
