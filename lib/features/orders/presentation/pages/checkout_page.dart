@@ -27,6 +27,7 @@ import 'package:boson/features/profile/presentation/profile_cubit.dart';
 import 'package:boson/features/profile/presentation/profile_state.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,6 +54,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
   var _submitLock = false;
   var _reloadTotalAfterCart = false;
   var _priceChanged = false;
+  var _armedAuthCartWait = false;
+  var _awaitingAuthCartSettlement = false;
+  var _awaitingFreshTotalAfterSettlement = false;
+  var _sawLoadingAfterSettlementReload = false;
 
   @override
   void initState() {
@@ -66,6 +71,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         return;
       }
       context.read<OrderBloc>().add(const OrderCheckoutOpened());
+      _syncAuthCartSettlement(context.read<CartBloc>().state);
     });
   }
 
@@ -77,6 +83,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (profile is ProfileLoaded) {
       _prefill(profile.profile);
     }
+    _syncAuthCartSettlement(context.read<CartBloc>().state);
   }
 
   @override
@@ -107,8 +114,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   void _onOrder(BuildContext context, OrderState state) {
+    _noteSettlementTotal(state);
+    if (state is! OrderInitial && state is! OrderPlaceSuccess) {
+      _syncAuthCartSettlement(context.read<CartBloc>().state);
+    }
     if (state is OrderPlaceSuccess) {
-      context.read<CartBloc>().add(const CartLoadRequested());
+      _reloadCartIfSettled();
       context.go('/order-confirmation/${state.orderId}');
       return;
     }
@@ -125,15 +136,92 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return;
     }
     _reloadTotalAfterCart = state.reloadTotal;
-    context.read<CartBloc>().add(const CartLoadRequested());
+    _reloadCartIfSettled();
   }
 
   void _onCart(BuildContext context, CartState state) {
-    if (!_reloadTotalAfterCart || state is! CartReady) {
+    _syncAuthCartSettlement(state);
+  }
+
+  /// Reloads the signed-in cart after place, and only once it is settled.
+  ///
+  /// A load during merge would otherwise race auth entry. [CartBloc] also
+  /// ignores that event while merge or persist flush is in flight.
+  void _reloadCartIfSettled() {
+    if (!checkoutCartSettled(context.read<CartBloc>().state)) {
       return;
     }
-    _reloadTotalAfterCart = false;
-    context.read<OrderBloc>().add(const OrderTotalReloadRequested());
+    context.read<CartBloc>().add(const CartLoadRequested());
+  }
+
+  /// Arms the auth-cart wait once, then reloads the total at most once.
+  ///
+  /// [build] never calls this. The first-frame callback runs it after
+  /// [OrderCheckoutOpened] so a reload is not dropped before the key exists.
+  void _syncAuthCartSettlement(CartState cart) {
+    if (!_armedAuthCartWait) {
+      _armedAuthCartWait = true;
+      _awaitingAuthCartSettlement = !checkoutCartSettled(cart);
+    }
+    if (context.read<OrderBloc>().state is OrderInitial) {
+      return;
+    }
+    switch (checkoutCartTotalReload(
+      cartSettled: checkoutCartSettled(cart),
+      awaitingAuthCartSettlement: _awaitingAuthCartSettlement,
+      reloadTotalAfterCart: _reloadTotalAfterCart,
+    )) {
+      case CheckoutCartTotalReload.none:
+        return;
+      case CheckoutCartTotalReload.placeFailure:
+        _reloadTotalAfterCart = false;
+        _awaitingAuthCartSettlement = false;
+        context.read<OrderBloc>().add(const OrderTotalReloadRequested());
+      case CheckoutCartTotalReload.postSettlement:
+        _awaitingAuthCartSettlement = false;
+        _awaitingFreshTotalAfterSettlement = true;
+        // Opening OrderCheckoutOpened may still be loading. Only a later
+        // OrderCheckoutLoading belongs to this post-settlement reload.
+        _sawLoadingAfterSettlementReload = false;
+        _scheduleRebuild();
+        context.read<OrderBloc>().add(const OrderTotalReloadRequested());
+    }
+  }
+
+  /// Keeps the pre-merge total hidden until the post-settlement load finishes.
+  void _noteSettlementTotal(OrderState state) {
+    if (!_awaitingFreshTotalAfterSettlement) {
+      return;
+    }
+    if (state is OrderCheckoutLoading) {
+      _sawLoadingAfterSettlementReload = true;
+      return;
+    }
+    if (!_sawLoadingAfterSettlementReload) {
+      return;
+    }
+    if (state is OrderCheckoutReady || state is OrderCheckoutLoadFailure) {
+      _awaitingFreshTotalAfterSettlement = false;
+      _sawLoadingAfterSettlementReload = false;
+      _scheduleRebuild();
+    }
+  }
+
+  void _scheduleRebuild() {
+    if (!mounted) {
+      return;
+    }
+    final phase = WidgetsBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.idle ||
+        phase == SchedulerPhase.postFrameCallbacks) {
+      setState(() {});
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   void _onProfile(BuildContext context, ProfileState state) {
@@ -228,6 +316,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           showFieldErrors: _showFieldErrors,
                           submitLock: _submitLock,
                           priceChanged: _priceChanged,
+                          awaitingFreshTotal:
+                              _awaitingFreshTotalAfterSettlement,
                           canLeave: canLeave,
                           onLeave: _leave,
                           onPlace: () => _place(_savedProfile(profileState)),
@@ -269,6 +359,7 @@ class _CheckoutBody extends StatelessWidget {
     required this.showFieldErrors,
     required this.submitLock,
     required this.priceChanged,
+    required this.awaitingFreshTotal,
     required this.canLeave,
     required this.onLeave,
     required this.onPlace,
@@ -286,6 +377,7 @@ class _CheckoutBody extends StatelessWidget {
   final bool showFieldErrors;
   final bool submitLock;
   final bool priceChanged;
+  final bool awaitingFreshTotal;
   final bool canLeave;
   final VoidCallback onLeave;
   final VoidCallback onPlace;
@@ -306,7 +398,11 @@ class _CheckoutBody extends StatelessWidget {
     }
     final total = checkoutDisplayedTotal(orderState);
     final cart = cartState;
-    if (_stillLoading || total == null || cart is! CartReady) {
+    if (_stillLoading ||
+        awaitingFreshTotal ||
+        total == null ||
+        cart is! CartReady ||
+        !checkoutCartSettled(cart)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -343,6 +439,26 @@ class _CheckoutBody extends StatelessWidget {
 
   Widget? _blockingFeedback(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (checkoutCartMergeFailed(cartState)) {
+      return CatalogFeedback(
+        title: l10n.cartMergeFailed,
+        icon: Icons.error_outline,
+        actionLabel: l10n.retry,
+        onAction: () {
+          context.read<CartBloc>().add(const CartRetryRequested());
+        },
+      );
+    }
+    if (checkoutCartPersistBlocked(cartState)) {
+      return CatalogFeedback(
+        title: l10n.cartPersistFailed,
+        icon: Icons.error_outline,
+        actionLabel: l10n.retry,
+        onAction: () {
+          context.read<CartBloc>().add(const CartRetryRequested());
+        },
+      );
+    }
     if (cartState is CartLoadFailure) {
       return CatalogFeedback(
         title: l10n.cartLoadFailed,
@@ -379,7 +495,7 @@ class _CheckoutBody extends StatelessWidget {
   }
 
   bool get _stillLoading {
-    if (cartState is CartInitial || cartState is CartLoading) {
+    if (!checkoutCartSettled(cartState) && cartState is! CartLoadFailure) {
       return true;
     }
     if (profileState is ProfileInitial || profileState is ProfileLoading) {
@@ -1068,9 +1184,7 @@ class _PlaceBar extends StatelessWidget {
     final canPlace = canPlaceNormalOrder(
       cartReady: cartState is CartReady,
       cartEmpty: lines.isEmpty,
-      reconciling:
-          cartState is CartReady &&
-          (cartState as CartReady).awaitingReconciliation,
+      reconciling: checkoutCartReconciling(cartState),
       lineBlocked: _lineUnavailable(lines) || _lineShort(lines),
       totalPiasters: total.total,
       fieldsValid: fieldsValid,

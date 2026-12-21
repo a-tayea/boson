@@ -1,17 +1,16 @@
-import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/cart/domain/entities/cart_line_seed.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
+import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
 import 'package:boson/features/catalog/presentation/pages/product_details_page.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
 import 'package:boson/features/catalog/presentation/product_details_state.dart';
-import 'package:flutter/widgets.dart';
+import 'package:boson/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
-/// Product route. Wires Add to cart to [CartBloc] or login for guests.
+/// Product route. Wires Add to cart to [CartBloc] for guests and signed-in users.
 class ProductDetailsEntry extends StatelessWidget {
   /// Creates the entry for [productId] from the route.
   const ProductDetailsEntry({required this.productId, super.key});
@@ -21,24 +20,26 @@ class ProductDetailsEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProductDetailsPage(
-      onAddToCart: (variantId, quantity) {
-        _onAddToCart(context, variantId, quantity);
-      },
+    return BlocListener<CartBloc, CartState>(
+      listenWhen: _capJustReached,
+      listener: (context, state) => _showGuestLineCap(context),
+      child: BlocBuilder<CartBloc, CartState>(
+        buildWhen: _addEnableChanged,
+        builder: (context, state) {
+          final frozen = state is CartReady && state.needsLocalClear;
+          return ProductDetailsPage(
+            onAddToCart: frozen
+                ? null
+                : (variantId, quantity) {
+                    _onAddToCart(context, variantId, quantity);
+                  },
+          );
+        },
+      ),
     );
   }
 
   void _onAddToCart(BuildContext context, String variantId, int quantity) {
-    final authState = context.read<AuthBloc>().state;
-    if (authState is! Authenticated) {
-      context.go(
-        Uri(
-          path: '/login',
-          queryParameters: {'redirect': '/product/$productId'},
-        ).toString(),
-      );
-      return;
-    }
     final detailsState = context.read<ProductDetailsCubit>().state;
     if (detailsState is! ProductDetailsLoaded) {
       return;
@@ -48,6 +49,12 @@ class ProductDetailsEntry extends StatelessWidget {
       return;
     }
     final product = detailsState.product;
+    final cartState = context.read<CartBloc>().state;
+    // A second 51st add leaves CartReady unchanged, so the listener does
+    // not run again. The latch already means this distinct add will be refused.
+    if (_repeatGuestLineCap(cartState, variantId)) {
+      _showGuestLineCap(context);
+    }
     context.read<CartBloc>().add(
       CartAddRequested(
         variantId: variantId,
@@ -73,4 +80,37 @@ class ProductDetailsEntry extends StatelessWidget {
     }
     return null;
   }
+}
+
+void _showGuestLineCap(BuildContext context) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).cartGuestLineCap)),
+    );
+}
+
+bool _repeatGuestLineCap(CartState state, String variantId) {
+  if (state is! CartReady || !state.guestLineCapReached) {
+    return false;
+  }
+  for (final line in state.displayed) {
+    if (line.variantId == variantId) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool _capJustReached(CartState previous, CartState current) {
+  final wasReached = previous is CartReady && previous.guestLineCapReached;
+  final isReached = current is CartReady && current.guestLineCapReached;
+  return !wasReached && isReached;
+}
+
+bool _addEnableChanged(CartState previous, CartState current) {
+  final wasFrozen = previous is CartReady && previous.needsLocalClear;
+  final isFrozen = current is CartReady && current.needsLocalClear;
+  return wasFrozen != isFrozen;
 }

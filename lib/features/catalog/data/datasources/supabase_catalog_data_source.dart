@@ -23,6 +23,10 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
       'created_at, product_variants(id, product_id, color, storage_or_size, '
       'price_piasters, stock, thumbnail_path, image_paths)';
 
+  static const _variantListingColumns =
+      'id, product_id, color, storage_or_size, price_piasters, stock, '
+      'thumbnail_path, image_paths, products(name)';
+
   @override
   Future<List<Map<String, dynamic>>> fetchCategories() {
     return _client
@@ -110,6 +114,16 @@ final class SupabaseCatalogDataSource implements CatalogRemoteDataSource {
     return _client
         .from('product_listing')
         .select(_listingColumns)
+        .inFilter('id', ids);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchVariantsByIds(List<String> ids) {
+    // `inFilter` does not preserve [ids] order. The caller restores order.
+    // `products` is many-to-one, so PostgREST returns an object or null.
+    return _client
+        .from('product_variants')
+        .select(_variantListingColumns)
         .inFilter('id', ids);
   }
 }

@@ -77,9 +77,7 @@ class CartSummary extends StatelessWidget {
                   return scheme.onPrimary;
                 }),
               ),
-              onPressed: checkoutEnabled
-                  ? () => context.push('/checkout')
-                  : null,
+              onPressed: checkoutEnabled ? () => context.go('/checkout') : null,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(

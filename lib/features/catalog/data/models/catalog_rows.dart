@@ -4,6 +4,7 @@ import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
 import 'package:boson/features/catalog/domain/entities/product_rating.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 
 /// Reads a `categories` row.
 ///
@@ -67,6 +68,34 @@ ProductVariant parseProductVariant(Map<String, dynamic> row) {
     thumbnailPath: _optionalRelativePath(row, 'thumbnail_path'),
     imagePaths: _parseImagePaths(row['image_paths']),
   );
+}
+
+/// Reads one `product_variants` row and its embedded product name.
+///
+/// Throws [FormatException] when a variant column or the nested `products`
+/// object has the wrong shape. `products` is many-to-one, so it must be a
+/// map with a non-empty `name`. A missing, null, or list-shaped embed is
+/// rejected.
+ProductVariantListing parseProductVariantListing(Map<String, dynamic> row) {
+  final variant = parseProductVariant(row);
+  return ProductVariantListing(
+    id: variant.id,
+    productId: variant.productId,
+    productName: _embeddedProductName(row['products']),
+    color: variant.color,
+    storageOrSize: variant.storageOrSize,
+    pricePiasters: variant.pricePiasters,
+    stock: variant.stock,
+    thumbnailPath: variant.thumbnailPath,
+    imagePaths: variant.imagePaths,
+  );
+}
+
+String _embeddedProductName(Object? value) {
+  if (value is! Map) {
+    throw const FormatException('products');
+  }
+  return _requiredString(_stringKeyMap(value, 'products'), 'name');
 }
 
 String _requiredId(Map<String, dynamic> row, String field) {

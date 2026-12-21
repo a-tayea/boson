@@ -483,7 +483,7 @@
   },
   "cartEmptyTitle": "Your cart is empty",
   "@cartEmptyTitle": {
-    "description": "Heading when the signed-in cart has no lines."
+    "description": "Heading when the cart has no lines."
   },
   "cartEmptyBody": "Explore phones, tablets, and appliances to add items to your cart.",
   "@cartEmptyBody": {
@@ -534,6 +534,38 @@
   "cartRefreshFailed": "Could not refresh your cart.",
   "@cartRefreshFailed": {
     "description": "Banner when a failed cart change cannot be reconciled. Retry loads the cart again."
+  },
+  "cartSyncing": "Syncing your cart…",
+  "@cartSyncing": {
+    "description": "Banner while auth-entry flush or merge is in flight. Cart controls stay disabled."
+  },
+  "cartMergeFailed": "Couldn't sync your cart",
+  "@cartMergeFailed": {
+    "description": "Banner when merge_guest_cart fails. Guest items stay on the device."
+  },
+  "cartMergeFailedBody": "Your guest cart items are safely preserved.",
+  "@cartMergeFailedBody": {
+    "description": "Supporting line under the merge-failure banner."
+  },
+  "cartPersistFailed": "Couldn't save your cart.",
+  "@cartPersistFailed": {
+    "description": "Banner when a guest cart persist fails. Retry rewrites the latest in-memory snapshot."
+  },
+  "cartItemsAdjusted": "Some items were adjusted",
+  "@cartItemsAdjusted": {
+    "description": "Banner after merge when at least one guest line was adjusted or removed."
+  },
+  "cartGuestLineCap": "Your cart already has 50 items.",
+  "@cartGuestLineCap": {
+    "description": "Shown when a guest tries to add a 51st distinct variant. Existing lines stay."
+  },
+  "cartGuestClearFailed": "Couldn't clear the previous cart.",
+  "@cartGuestClearFailed": {
+    "description": "Banner while a post-sign-out leftover clear is still owed. Retry clears storage. Controls stay disabled."
+  },
+  "cartLocalClearFailed": "Couldn't clear the guest cart.",
+  "@cartLocalClearFailed": {
+    "description": "Banner when merge succeeded but clearing local guest storage failed. Retry clears storage only."
   },
   "checkoutTitle": "Checkout",
   "@checkoutTitle": {

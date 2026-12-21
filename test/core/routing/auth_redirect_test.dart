@@ -52,10 +52,11 @@ void main() {
     }
   });
 
-  test('loading and errors stay on home, search, and catalog routes', () {
+  test('loading and errors stay on home, search, catalog, and cart routes', () {
     for (final state in [loading, failure, unauthenticated, authenticated]) {
       expectStay(state, at('/'));
       expectStay(state, at('/search'));
+      expectStay(state, at('/cart'));
       expectStay(state, at('/category/phones'));
       expectStay(state, at('/product/abc'));
     }
@@ -151,7 +152,6 @@ void main() {
 
   test('guests on protected routes get a return path and then stay', () {
     for (final path in [
-      '/cart',
       '/checkout',
       '/orders',
       '/profile',
@@ -176,12 +176,13 @@ void main() {
       expectStay(loading, at('/confirm-email'));
       expectStay(loading, at('/reset/new'));
       expectStay(loading, at('/missing'));
+      expectStay(loading, at('/cart'));
       expectGo(
         loading,
-        at('/cart'),
+        at('/checkout'),
         Uri(
           path: '/login',
-          queryParameters: const {'redirect': '/cart'},
+          queryParameters: const {'redirect': '/checkout'},
         ).toString(),
       );
       expectGo(
@@ -229,6 +230,11 @@ void main() {
   });
 
   test('a signed-in auth screen follows a safe return path', () {
+    expectGo(
+      authenticated,
+      Uri(path: '/login', queryParameters: const {'redirect': '/cart'}),
+      '/cart',
+    );
     expectGo(
       authenticated,
       Uri(path: '/login', queryParameters: const {'redirect': '/checkout'}),

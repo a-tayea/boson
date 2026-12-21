@@ -16,6 +16,7 @@ import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
 import 'package:boson/features/catalog/domain/entities/product_rating.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
@@ -103,6 +104,12 @@ void main() {
         getCart: GetCart(cartRepository),
         setCartQuantity: SetCartQuantity(cartRepository),
         removeCartItem: RemoveCartItem(cartRepository),
+        readGuestCart: ReadGuestCart(cartRepository),
+        writeGuestCart: WriteGuestCart(cartRepository),
+        clearGuestCart: ClearGuestCart(cartRepository),
+        flushGuestWrites: FlushGuestWrites(cartRepository),
+        mergeGuestCart: MergeGuestCart(cartRepository),
+        getVariantsByIds: GetVariantsByIds(catalog),
       );
       final authRepository = _MockAuthRepository();
       authChanges = StreamController<AuthChange>.broadcast();
@@ -221,5 +228,12 @@ final class _RecordingCatalog implements CatalogRepository {
   @override
   Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids) {
     return Future.value(const Ok<List<ProductListing>>([]));
+  }
+
+  @override
+  Future<Result<List<ProductVariantListing>>> getVariantsByIds(
+    List<String> ids,
+  ) {
+    return Future.value(const Ok<List<ProductVariantListing>>([]));
   }
 }

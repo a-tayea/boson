@@ -197,6 +197,65 @@ void main() {
       );
     });
   });
+
+  group('parseProductVariantListing', () {
+    test('reads a joined row with an embedded product name', () {
+      final listing = parseProductVariantListing(_variantListingRow());
+
+      expect(listing.id, _variantId);
+      expect(listing.productName, 'Galaxy S24 Ultra 5G');
+      expect(listing.storageOrSize, '256 GB');
+      expect(
+        listing.thumbnailPath,
+        'phones/galaxy-s24-ultra-5g/titanium-gray/1.png',
+      );
+    });
+
+    test('rejects a missing product embed', () {
+      expect(
+        () => parseProductVariantListing(_variantRow()),
+        _column('products'),
+      );
+    });
+
+    test('rejects a null product embed', () {
+      expect(
+        () => parseProductVariantListing(_variantListingRow(products: null)),
+        _column('products'),
+      );
+    });
+
+    test('rejects a list-shaped product embed', () {
+      expect(
+        () => parseProductVariantListing(
+          _variantListingRow(
+            products: [
+              {'name': 'Galaxy S24 Ultra 5G'},
+            ],
+          ),
+        ),
+        _column('products'),
+      );
+    });
+
+    test('rejects a missing product name', () {
+      expect(
+        () => parseProductVariantListing(
+          _variantListingRow(products: <String, dynamic>{}),
+        ),
+        _column('name'),
+      );
+    });
+
+    test('rejects a blank product name', () {
+      expect(
+        () => parseProductVariantListing(
+          _variantListingRow(products: {'name': ''}),
+        ),
+        _column('name'),
+      );
+    });
+  });
 }
 
 Matcher _column(String name) {
@@ -260,4 +319,10 @@ Map<String, dynamic> _variantRow({
     'thumbnail_path': thumbnailPath,
     'image_paths': imagePaths,
   };
+}
+
+Map<String, dynamic> _variantListingRow({
+  Object? products = const {'name': 'Galaxy S24 Ultra 5G'},
+}) {
+  return {..._variantRow(), 'products': products};
 }

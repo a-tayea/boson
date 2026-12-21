@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// Signed-in cart. Lines, the banner, and the hold all come from [CartBloc].
+/// Guest or signed-in cart. Lines, banners, and holds all come from [CartBloc].
 class CartPage extends StatelessWidget {
   /// Creates the cart screen.
   const CartPage({super.key});
@@ -55,13 +55,13 @@ class _ReadyCart extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lines = state.displayed;
-    final failure = state.failure;
-    final held = state.awaitingReconciliation;
+    final banner = cartBannerSpec(l10n, state);
+    final editsEnabled = !cartEditsBlocked(state);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _CartHeader(count: displayedQuantityTotal(state)),
-        if (failure != null)
+        if (banner != null)
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
               BosonSpacing.pageMargin,
@@ -70,12 +70,10 @@ class _ReadyCart extends StatelessWidget {
               0,
             ),
             child: CartFailureBanner(
-              message: cartFailureText(
-                l10n,
-                failure,
-                awaitingReconciliation: held,
-              ),
-              onRetry: held
+              message: banner.message,
+              supporting: banner.supporting,
+              isError: banner.isError,
+              onRetry: banner.showRetry
                   ? () {
                       context.read<CartBloc>().add(const CartRetryRequested());
                     }
@@ -98,14 +96,14 @@ class _ReadyCart extends StatelessWidget {
                   CartLineTile(
                     key: ValueKey(line.variantId),
                     line: line,
-                    editsEnabled: !held,
+                    editsEnabled: editsEnabled,
                   ),
                   const SizedBox(height: BosonSpacing.md),
                 ],
                 const SizedBox(height: BosonSpacing.sm),
                 CartSummary(
                   subtotalPiasters: estimatedSubtotalPiasters(lines),
-                  checkoutEnabled: !held,
+                  checkoutEnabled: editsEnabled,
                 ),
               ],
             ),

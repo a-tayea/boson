@@ -7,6 +7,7 @@ import 'package:boson/features/catalog/data/repositories/supabase_catalog_reposi
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 import 'package:boson/features/catalog/domain/product_list_sort.dart';
@@ -16,6 +17,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const _phonesId = 'a1000000-0000-4000-8000-000000000001';
 const _productId = 'a2000000-0000-4000-8000-000000000001';
 const _secondProductId = 'a2000000-0000-4000-8000-000000000002';
+const _variantId = 'a3000000-0000-4000-8000-000000000001';
+const _secondVariantId = 'a3000000-0000-4000-8000-000000000002';
 
 void main() {
   late _FakeCatalogRemoteDataSource source;
@@ -309,6 +312,117 @@ void main() {
       );
     });
   });
+
+  group('getVariantsByIds', () {
+    test('empty ids return an empty list and skip the source', () async {
+      source.error = StateError('source should not be called');
+
+      final result = await repository.getVariantsByIds(const []);
+
+      expect(result, isA<Ok<List<ProductVariantListing>>>());
+      expect((result as Ok<List<ProductVariantListing>>).value, isEmpty);
+      expect(source.variantsByIdsCalls, 0);
+    });
+
+    test('forwards the given ids to the source', () async {
+      source.variantsByIds = [_variantListingRow()];
+
+      await repository.getVariantsByIds([_variantId, _secondVariantId]);
+
+      expect(source.variantIds, [_variantId, _secondVariantId]);
+      expect(source.variantsByIdsCalls, 1);
+    });
+
+    test('returns parsed variants for the rows the source returns', () async {
+      source.variantsByIds = [_variantListingRow()];
+
+      final result = await repository.getVariantsByIds([
+        _variantId,
+        _secondVariantId,
+      ]);
+
+      expect(result, isA<Ok<List<ProductVariantListing>>>());
+      final variants = (result as Ok<List<ProductVariantListing>>).value;
+      expect(variants, hasLength(1));
+      expect(variants.single.id, _variantId);
+      expect(variants.single.productName, 'Galaxy S24 Ultra 5G');
+      expect(variants.single.pricePiasters, 4899000);
+      expect(variants.single.stock, 24);
+      expect(variants.single.color, 'Titanium Gray');
+      expect(variants.single.storageOrSize, '256 GB');
+      expect(
+        variants.single.thumbnailPath,
+        'phones/galaxy-s24-ultra-5g/titanium-gray/1.png',
+      );
+    });
+
+    test('keeps source order when it differs from the requested ids', () async {
+      source.variantsByIds = [
+        _variantListingRow(id: _secondVariantId, productName: 'Pixel'),
+        _variantListingRow(),
+      ];
+
+      final result = await repository.getVariantsByIds([
+        _variantId,
+        _secondVariantId,
+      ]);
+
+      expect(result, isA<Ok<List<ProductVariantListing>>>());
+      expect(
+        (result as Ok<List<ProductVariantListing>>).value.map(
+          (variant) => variant.id,
+        ),
+        [_secondVariantId, _variantId],
+      );
+    });
+
+    test('a missing id batch is an empty list', () async {
+      final result = await repository.getVariantsByIds([_variantId]);
+
+      expect(result, isA<Ok<List<ProductVariantListing>>>());
+      expect((result as Ok<List<ProductVariantListing>>).value, isEmpty);
+      expect(source.variantsByIdsCalls, 1);
+    });
+
+    test(
+      'maps a missing nested product name to an unexpected failure',
+      () async {
+        source.variantsByIds = [_variantListingRow(includeProduct: false)];
+
+        final result = await repository.getVariantsByIds([_variantId]);
+
+        expect(result, isA<Err<List<ProductVariantListing>>>());
+        expect(
+          (result as Err<List<ProductVariantListing>>).failure,
+          isA<UnexpectedFailure>(),
+        );
+      },
+    );
+
+    test('maps a socket exception to a network failure', () async {
+      source.error = const SocketException('failed');
+
+      final result = await repository.getVariantsByIds([_variantId]);
+
+      expect(result, isA<Err<List<ProductVariantListing>>>());
+      expect(
+        (result as Err<List<ProductVariantListing>>).failure,
+        isA<NetworkFailure>(),
+      );
+    });
+
+    test('maps a postgrest exception to a server failure', () async {
+      source.error = const PostgrestException(message: 'db error', code: '500');
+
+      final result = await repository.getVariantsByIds([_variantId]);
+
+      expect(result, isA<Err<List<ProductVariantListing>>>());
+      expect(
+        (result as Err<List<ProductVariantListing>>).failure,
+        isA<ServerFailure>(),
+      );
+    });
+  });
 }
 
 Map<String, dynamic> _categoryRow({
@@ -364,10 +478,32 @@ Map<String, dynamic> _productRow() {
   };
 }
 
+Map<String, dynamic> _variantListingRow({
+  String id = _variantId,
+  String productName = 'Galaxy S24 Ultra 5G',
+  bool includeProduct = true,
+}) {
+  return {
+    'id': id,
+    'product_id': _productId,
+    'color': 'Titanium Gray',
+    'storage_or_size': '256 GB',
+    'price_piasters': 4899000,
+    'stock': 24,
+    'thumbnail_path': 'phones/galaxy-s24-ultra-5g/titanium-gray/1.png',
+    'image_paths': [
+      'phones/galaxy-s24-ultra-5g/titanium-gray/1.png',
+      'phones/galaxy-s24-ultra-5g/titanium-gray/2.png',
+    ],
+    if (includeProduct) 'products': {'name': productName},
+  };
+}
+
 final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   List<Map<String, dynamic>> categories = const [];
   List<Map<String, dynamic>> listings = const [];
   List<Map<String, dynamic>> listingsByIds = const [];
+  List<Map<String, dynamic>> variantsByIds = const [];
   Map<String, dynamic>? product;
   Object? error;
   String? categoryId;
@@ -383,6 +519,8 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
   int productCalls = 0;
   List<String>? listingIds;
   int listingsByIdsCalls = 0;
+  List<String>? variantIds;
+  int variantsByIdsCalls = 0;
 
   @override
   Future<List<Map<String, dynamic>>> fetchCategories() {
@@ -429,6 +567,14 @@ final class _FakeCatalogRemoteDataSource implements CatalogRemoteDataSource {
     listingIds = List<String>.of(ids);
     listingsByIdsCalls++;
     return Future<List<Map<String, dynamic>>>.value(listingsByIds);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchVariantsByIds(List<String> ids) {
+    _throwIfNeeded();
+    variantIds = List<String>.of(ids);
+    variantsByIdsCalls++;
+    return Future<List<Map<String, dynamic>>>.value(variantsByIds);
   }
 
   void _throwIfNeeded() {

@@ -7,6 +7,7 @@ import 'package:boson/features/catalog/domain/catalog_id.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 
@@ -58,6 +59,23 @@ final class SupabaseCatalogRepository implements CatalogRepository {
       final rows = await _dataSource.fetchListingsByIds(ids);
       // Keep source order. PostgREST `in` does not follow [ids].
       return Ok(rows.map(parseProductListing).toList(growable: false));
+    });
+  }
+
+  @override
+  Future<Result<List<ProductVariantListing>>> getVariantsByIds(
+    List<String> ids,
+  ) {
+    // An empty `in` list is not a valid PostgREST query. Skip the source.
+    if (ids.isEmpty) {
+      return Future<Result<List<ProductVariantListing>>>.value(
+        const Ok(<ProductVariantListing>[]),
+      );
+    }
+    return _run(() async {
+      final rows = await _dataSource.fetchVariantsByIds(ids);
+      // Keep source order. PostgREST `in` does not follow [ids].
+      return Ok(rows.map(parseProductVariantListing).toList(growable: false));
     });
   }
 
