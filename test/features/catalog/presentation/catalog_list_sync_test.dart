@@ -104,6 +104,12 @@ void main() {
         getCart: GetCart(cartRepository),
         setCartQuantity: SetCartQuantity(cartRepository),
         removeCartItem: RemoveCartItem(cartRepository),
+        readGuestCart: ReadGuestCart(cartRepository),
+        writeGuestCart: WriteGuestCart(cartRepository),
+        clearGuestCart: ClearGuestCart(cartRepository),
+        flushGuestWrites: FlushGuestWrites(cartRepository),
+        mergeGuestCart: MergeGuestCart(cartRepository),
+        getVariantsByIds: GetVariantsByIds(catalog),
       );
       final authRepository = _MockAuthRepository();
       authChanges = StreamController<AuthChange>.broadcast();

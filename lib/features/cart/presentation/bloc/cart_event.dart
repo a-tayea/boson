@@ -9,13 +9,31 @@ sealed class CartEvent extends Equatable {
   List<Object?> get props => const [];
 }
 
-/// Loads the cart because auth entered the signed-in state.
+/// Loads the signed-in cart with `get_cart`.
+///
+/// Auth no longer dispatches this. [CartAuthChanged] is the session event.
+/// Existing signed-in tests still use this load.
 final class CartLoadRequested extends CartEvent {
   /// Creates a load.
   const CartLoadRequested();
 }
 
-/// Retries a failed load, or a failed reconciliation.
+/// Auth settled as signed in or not signed in.
+///
+/// [isAuthenticated] is the outcome already known from AuthBloc. The cart
+/// chooses guest load, remote load, or merge. The binding does not.
+final class CartAuthChanged extends CartEvent {
+  /// Creates a session change for [isAuthenticated].
+  const CartAuthChanged({required this.isAuthenticated});
+
+  /// True when the session is [Authenticated].
+  final bool isAuthenticated;
+
+  @override
+  List<Object?> get props => [isAuthenticated];
+}
+
+/// Retries a failed load, persist, merge, local clear, or reconciliation.
 final class CartRetryRequested extends CartEvent {
   /// Creates a retry.
   const CartRetryRequested();
@@ -77,7 +95,7 @@ final class CartRemoveRequested extends CartEvent {
   List<Object?> get props => [variantId];
 }
 
-/// Clears the cart after sign-out.
+/// Reloads the guest cart after sign-out.
 final class CartResetRequested extends CartEvent {
   /// Creates a reset.
   const CartResetRequested();

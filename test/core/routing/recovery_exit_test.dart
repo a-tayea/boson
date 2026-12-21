@@ -84,6 +84,12 @@ void main() {
       getCart: GetCart(cartRepository),
       setCartQuantity: SetCartQuantity(cartRepository),
       removeCartItem: RemoveCartItem(cartRepository),
+      readGuestCart: ReadGuestCart(cartRepository),
+      writeGuestCart: WriteGuestCart(cartRepository),
+      clearGuestCart: ClearGuestCart(cartRepository),
+      flushGuestWrites: FlushGuestWrites(cartRepository),
+      mergeGuestCart: MergeGuestCart(cartRepository),
+      getVariantsByIds: GetVariantsByIds(const _IdleCatalog()),
     );
     router = buildAppRouter(
       refreshListenable: refresh,

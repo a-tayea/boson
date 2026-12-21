@@ -67,8 +67,7 @@ Future<void> bootstrap() async {
   };
 
   // Allow-list keeps clear() from touching GoTrue session keys on the
-  // same platform store. The source is retained on CartRepository until
-  // Task 3 adds guest reads and writes.
+  // same platform store. CartRepository owns this source.
   final guestCartCache = await SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(
       allowList: <String>{guestCartStorageKey},
@@ -121,6 +120,12 @@ Future<void> bootstrap() async {
     getCart: GetCart(cartRepository),
     setCartQuantity: SetCartQuantity(cartRepository),
     removeCartItem: RemoveCartItem(cartRepository),
+    readGuestCart: ReadGuestCart(cartRepository),
+    writeGuestCart: WriteGuestCart(cartRepository),
+    clearGuestCart: ClearGuestCart(cartRepository),
+    flushGuestWrites: FlushGuestWrites(cartRepository),
+    mergeGuestCart: MergeGuestCart(cartRepository),
+    getVariantsByIds: GetVariantsByIds(catalogRepository),
   );
   final profileRepository = SupabaseProfileRepository(
     SupabaseProfileDataSource(client),

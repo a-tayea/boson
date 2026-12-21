@@ -40,10 +40,11 @@ final class CartLoadFailure extends CartState {
 
 /// A confirmed snapshot and the cart the screen shows.
 ///
-/// [confirmed] is the last successful server cart. [displayed] is that
-/// snapshot plus the in-flight write and the pending queue. [failure] is the
-/// banner failure. While [awaitingReconciliation] is set, [failure] is the
-/// failed refresh and further edits are ignored.
+/// [confirmed] is the last successful server cart, or the in-memory guest
+/// cart. [displayed] is that snapshot plus the in-flight write and the
+/// pending queue. [failure] is the banner failure. While
+/// [awaitingReconciliation] is set, [failure] is the failed refresh and
+/// further edits are ignored.
 final class CartReady extends CartState {
   /// Creates a ready cart.
   const CartReady({
@@ -51,9 +52,15 @@ final class CartReady extends CartState {
     required this.displayed,
     this.failure,
     this.awaitingReconciliation = false,
+    this.isGuest = false,
+    this.isSyncing = false,
+    this.persistFailed = false,
+    this.mergeFailed = false,
+    this.localClearFailed = false,
+    this.itemsWereAdjusted = false,
   });
 
-  /// Last successful server snapshot.
+  /// Last successful server snapshot, or the in-memory guest cart.
   final List<CartLine> confirmed;
 
   /// Snapshot plus queued writes.
@@ -67,11 +74,39 @@ final class CartReady extends CartState {
   /// The queue is kept and is not sent until a retry `get_cart` succeeds.
   final bool awaitingReconciliation;
 
+  /// True while the guest source is active.
+  final bool isGuest;
+
+  /// True while auth-entry flush or merge is in flight.
+  ///
+  /// Guest mutations are ignored. The guest lines may still be shown.
+  final bool isSyncing;
+
+  /// True when a guest persist failed and Retry should rewrite it.
+  final bool persistFailed;
+
+  /// True when merge failed. Controls stay disabled until Retry.
+  final bool mergeFailed;
+
+  /// True when merge succeeded and clearing local storage failed.
+  ///
+  /// Retry calls `clearGuestCart` only. The remote cart stays on screen.
+  final bool localClearFailed;
+
+  /// True when merge adjusted or removed at least one guest line.
+  final bool itemsWereAdjusted;
+
   @override
   List<Object?> get props => [
     confirmed,
     displayed,
     failure,
     awaitingReconciliation,
+    isGuest,
+    isSyncing,
+    persistFailed,
+    mergeFailed,
+    localClearFailed,
+    itemsWereAdjusted,
   ];
 }

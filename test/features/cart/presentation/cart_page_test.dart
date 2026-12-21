@@ -11,6 +11,8 @@ import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
 import 'package:boson/features/cart/presentation/pages/cart_page.dart';
+import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +23,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class _MockCartRepository extends Mock implements CartRepository {}
+
+class _MockCatalogRepository extends Mock implements CatalogRepository {}
 
 const _phoneVariant = 'a3000000-0000-4000-8000-000000000001';
 const _phoneProduct = 'a2000000-0000-4000-8000-000000000001';
@@ -47,10 +51,17 @@ void main() {
   });
 
   CartBloc buildBloc() {
+    final catalog = _MockCatalogRepository();
     final bloc = CartBloc(
       getCart: GetCart(repository),
       setCartQuantity: SetCartQuantity(repository),
       removeCartItem: RemoveCartItem(repository),
+      readGuestCart: ReadGuestCart(repository),
+      writeGuestCart: WriteGuestCart(repository),
+      clearGuestCart: ClearGuestCart(repository),
+      flushGuestWrites: FlushGuestWrites(repository),
+      mergeGuestCart: MergeGuestCart(repository),
+      getVariantsByIds: GetVariantsByIds(catalog),
     );
     blocs.add(bloc);
     return bloc;
