@@ -411,6 +411,23 @@ class _CheckoutBody extends StatelessWidget {
         ],
       );
     }
+    if (cart.displayed.isEmpty && !checkoutUncertain(orderState)) {
+      final l10n = AppLocalizations.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Expanded(
+            child: CatalogFeedback(
+              title: l10n.checkoutCartEmpty,
+              icon: Icons.shopping_cart_outlined,
+              actionLabel: l10n.backToCart,
+              onAction: () => context.go('/cart'),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

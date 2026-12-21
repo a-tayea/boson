@@ -148,6 +148,7 @@ class _CatalogPagedViewState extends State<CatalogPagedView> {
   Widget build(BuildContext context) {
     return CustomScrollView(
       controller: _controller,
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         ...widget.slivers,
         if (widget.footer == CatalogPageFooter.loading)

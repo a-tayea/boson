@@ -7,6 +7,7 @@ import 'package:boson/features/catalog/presentation/bloc/product_list_event.dart
 import 'package:boson/features/catalog/presentation/bloc/product_list_state.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/catalog_list_body.dart';
+import 'package:boson/features/catalog/presentation/catalog_refresh.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_filter_sheet.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_list_controls.dart';
@@ -173,48 +174,88 @@ class _CategoryBody extends StatelessWidget {
         const SizedBox(height: BosonSpacing.md),
         Expanded(
           child: matched == null
-              ? CatalogFeedback(
-                  title: l10n.categoryNotFound,
-                  icon: Icons.category_outlined,
+              ? CatalogRefreshableEmpty(
+                  onRefresh: () =>
+                      refreshCatalogList(context.read<HomeProductListBloc>()),
+                  refreshFailureBanner: body.refreshFailure == null
+                      ? null
+                      : CatalogRefreshFailureBanner(
+                          onRetry: () {
+                            context.read<HomeProductListBloc>().add(
+                              const ProductListRefreshRequested(),
+                            );
+                          },
+                        ),
+                  child: CatalogFeedback(
+                    title: l10n.categoryNotFound,
+                    icon: Icons.category_outlined,
+                  ),
                 )
               : products.isEmpty
-              ? CatalogFeedback(
-                  title: filtered ? l10n.noMatchingProducts : l10n.noProducts,
-                  icon: filtered
-                      ? Icons.search_off
-                      : Icons.devices_other_outlined,
-                  actionLabel: filtered ? l10n.clearFilters : null,
-                  onAction: filtered
-                      ? () {
-                          context.read<HomeProductListBloc>().add(
-                            const ProductListFiltersCleared(),
-                          );
-                        }
-                      : null,
+              ? CatalogRefreshableEmpty(
+                  onRefresh: () =>
+                      refreshCatalogList(context.read<HomeProductListBloc>()),
+                  refreshFailureBanner: body.refreshFailure == null
+                      ? null
+                      : CatalogRefreshFailureBanner(
+                          onRetry: () {
+                            context.read<HomeProductListBloc>().add(
+                              const ProductListRefreshRequested(),
+                            );
+                          },
+                        ),
+                  child: CatalogFeedback(
+                    title: filtered ? l10n.noMatchingProducts : l10n.noProducts,
+                    icon: filtered
+                        ? Icons.search_off
+                        : Icons.devices_other_outlined,
+                    actionLabel: filtered ? l10n.clearFilters : null,
+                    onAction: filtered
+                        ? () {
+                            context.read<HomeProductListBloc>().add(
+                              const ProductListFiltersCleared(),
+                            );
+                          }
+                        : null,
+                  ),
                 )
-              : CatalogPagedView(
-                  itemCount: products.length,
-                  generation: body.generation,
-                  hasMore: body.hasMore,
-                  canRequest: body.canRequest,
-                  footer: body.footer,
-                  onLoadMore: () {
-                    context.read<HomeProductListBloc>().add(
-                      const ProductListLoadMore(),
-                    );
-                  },
-                  onRetry: () {
-                    context.read<HomeProductListBloc>().add(
-                      const ProductListRetried(),
-                    );
-                  },
-                  slivers: [
-                    ProductGrid(
-                      products: products,
-                      imageUrlFor: context.read<CatalogImageUrls>().urlFor,
-                      onOpen: (id) => context.push('/product/$id'),
-                    ),
-                  ],
+              : RefreshIndicator(
+                  onRefresh: () =>
+                      refreshCatalogList(context.read<HomeProductListBloc>()),
+                  child: CatalogPagedView(
+                    itemCount: products.length,
+                    generation: body.generation,
+                    hasMore: body.hasMore,
+                    canRequest: body.canRequest,
+                    footer: body.footer,
+                    onLoadMore: () {
+                      context.read<HomeProductListBloc>().add(
+                        const ProductListLoadMore(),
+                      );
+                    },
+                    onRetry: () {
+                      context.read<HomeProductListBloc>().add(
+                        const ProductListRetried(),
+                      );
+                    },
+                    slivers: [
+                      if (body.refreshFailure != null)
+                        SliverToBoxAdapter(
+                          child: CatalogRefreshFailureBanner(
+                            onRetry: () {
+                              context.read<HomeProductListBloc>().add(
+                                const ProductListRefreshRequested(),
+                              );
+                            },
+                          ),
+                        ),
+                      ProductGrid(
+                        products: products,
+                        imageUrlFor: context.read<CatalogImageUrls>().urlFor,
+                        onOpen: (id) => context.push('/product/$id'),
+                      ),
+                    ],
+                  ),
                 ),
         ),
       ],

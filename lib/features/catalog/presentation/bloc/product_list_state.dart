@@ -48,6 +48,8 @@ final class ProductListLoaded extends ProductListState {
     this.sort = ProductListSort.newest,
     this.hasMore = false,
     this.generation = 0,
+    this.refreshing = false,
+    this.refreshFailure,
   });
 
   /// Categories in insert order.
@@ -74,6 +76,12 @@ final class ProductListLoaded extends ProductListState {
   /// Generation of the request that produced this page.
   final int generation;
 
+  /// True while pull-to-refresh is in flight. The current rows stay.
+  final bool refreshing;
+
+  /// Last refresh failure, if the current rows are still on screen.
+  final Failure? refreshFailure;
+
   @override
   List<Object?> get props => [
     categories,
@@ -84,6 +92,8 @@ final class ProductListLoaded extends ProductListState {
     sort,
     hasMore,
     generation,
+    refreshing,
+    refreshFailure,
   ];
 }
 
@@ -100,6 +110,8 @@ final class ProductListEmpty extends ProductListState {
     this.filters = CatalogFilters.empty,
     this.sort = ProductListSort.newest,
     this.generation = 0,
+    this.refreshing = false,
+    this.refreshFailure,
   });
 
   /// Categories in insert order. Empty when the table itself is empty.
@@ -120,6 +132,12 @@ final class ProductListEmpty extends ProductListState {
   /// Generation of the request that produced this empty page.
   final int generation;
 
+  /// True while pull-to-refresh is in flight. The empty view stays.
+  final bool refreshing;
+
+  /// Last refresh failure, if the empty view is still on screen.
+  final Failure? refreshFailure;
+
   @override
   List<Object?> get props => [
     categories,
@@ -128,6 +146,8 @@ final class ProductListEmpty extends ProductListState {
     filters,
     sort,
     generation,
+    refreshing,
+    refreshFailure,
   ];
 }
 
@@ -236,6 +256,8 @@ final class ProductListLoadMoreFailure extends ProductListState {
     required this.sort,
     required this.hasMore,
     required this.generation,
+    this.refreshing = false,
+    this.refreshFailure,
   });
 
   /// Typed failure from the use case.
@@ -265,6 +287,12 @@ final class ProductListLoadMoreFailure extends ProductListState {
   /// Generation captured when this page started.
   final int generation;
 
+  /// True while pull-to-refresh is in flight. The current rows stay.
+  final bool refreshing;
+
+  /// Last refresh failure, if the current rows are still on screen.
+  final Failure? refreshFailure;
+
   @override
   List<Object?> get props => [
     failure,
@@ -276,5 +304,7 @@ final class ProductListLoadMoreFailure extends ProductListState {
     sort,
     hasMore,
     generation,
+    refreshing,
+    refreshFailure,
   ];
 }

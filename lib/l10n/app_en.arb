@@ -293,6 +293,14 @@
   "@categoryNotFound": {
     "description": "Shown when a category slug matches no category."
   },
+  "pageNotFound": "This page is not available",
+  "@pageNotFound": {
+    "description": "Shown when the router cannot match the current path."
+  },
+  "catalogRefreshFailed": "Couldn't refresh the catalog.",
+  "@catalogRefreshFailed": {
+    "description": "Shown when pull-to-refresh fails. The products already loaded stay."
+  },
   "noProducts": "No products available",
   "@noProducts": {
     "description": "Shown when a catalog list has no products."
@@ -671,6 +679,10 @@
   "checkoutCartEmpty": "Your cart is empty",
   "@checkoutCartEmpty": {
     "description": "Shown in the checkout summary when there are no lines. Normal place stays disabled."
+  },
+  "backToCart": "Back to cart",
+  "@backToCart": {
+    "description": "Returns to the cart from an empty checkout."
   },
   "itemUnavailableTitle": "An item in your cart is unavailable",
   "@itemUnavailableTitle": {

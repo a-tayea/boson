@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
@@ -38,6 +39,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     _getProducts = getProducts;
     on<ProductListRequested>(_onRequested, transformer: restartable());
     on<ProductListRetried>(_onRetried, transformer: restartable());
+    on<ProductListRefreshRequested>(_onRefresh);
     on<ProductListSearchChanged>(_onSearch);
     on<ProductListFiltersChanged>(
       _onFiltersChanged,
@@ -74,6 +76,18 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   /// subscription, so close never finishes. This flag is set before the
   /// first await, and the next handler cannot start until then.
   var _isLoadingMore = false;
+
+  /// Invalidates an in-flight load-more without waiting for that request.
+  ///
+  /// Refresh bumps this so the stale handler cannot clear a later page's
+  /// flag, and so a new load-more can start after refresh settles.
+  var _loadMoreToken = 0;
+
+  /// A second refresh returns while one reload is still running.
+  ///
+  /// Same close constraint as [_isLoadingMore]: the flag is set before the
+  /// first await.
+  var _isRefreshing = false;
 
   /// The search wait. Completing it lets that handler return.
   ///
@@ -134,6 +148,207 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
       add(const ProductListLoadMore());
     }
     return Future<void>.value();
+  }
+
+  Future<void> _onRefresh(
+    ProductListRefreshRequested _,
+    Emitter<ProductListState> emit,
+  ) async {
+    // Load-more may still be in flight. Refresh moves the generation, so
+    // that page is dropped and the first page reloads in place.
+    if (_isRefreshing) {
+      return;
+    }
+    final current = state;
+    if (current is! ProductListLoaded &&
+        current is! ProductListEmpty &&
+        current is! ProductListLoadMoreFailure &&
+        current is! ProductListLoadingMore) {
+      return;
+    }
+    _isRefreshing = true;
+    // Drop the in-flight page now. Its finally must not own the flag.
+    _loadMoreToken++;
+    _isLoadingMore = false;
+    try {
+      _releaseSearchWait();
+      final generation = ++_generation;
+      final categorySlug = _categorySlug;
+      final searchQuery = _searchQuery;
+      final filters = _filters;
+      final sort = _sort;
+      emit(_refreshingCopy(current, generation));
+      final categoriesResult = await _getCategories();
+      if (!_isCurrent(generation, emit)) {
+        return;
+      }
+      switch (categoriesResult) {
+        case Err(:final failure):
+          emit(_refreshFailedCopy(current, generation, failure));
+        case Ok(value: final categories):
+          final category = _categoryForSlug(categories, categorySlug);
+          if (categorySlug != null && category == null) {
+            emit(
+              ProductListEmpty(
+                categories: categories,
+                categorySlug: categorySlug,
+                searchQuery: searchQuery,
+                filters: filters,
+                sort: sort,
+                generation: generation,
+              ),
+            );
+            return;
+          }
+          final productsResult = await _getProducts(
+            _query(
+              routeCategoryId: category?.id,
+              offset: 0,
+              searchQuery: searchQuery,
+              filters: filters,
+              sort: sort,
+            ),
+          );
+          if (!_isCurrent(generation, emit)) {
+            return;
+          }
+          switch (productsResult) {
+            case Err(:final failure):
+              emit(_refreshFailedCopy(current, generation, failure));
+            case Ok(value: final products):
+              final page = _keepPage(products);
+              if (page.rows.isEmpty) {
+                emit(
+                  ProductListEmpty(
+                    categories: categories,
+                    categorySlug: categorySlug,
+                    searchQuery: searchQuery,
+                    filters: filters,
+                    sort: sort,
+                    generation: generation,
+                  ),
+                );
+              } else {
+                emit(
+                  ProductListLoaded(
+                    categories: categories,
+                    products: page.rows,
+                    categorySlug: categorySlug,
+                    searchQuery: searchQuery,
+                    filters: filters,
+                    sort: sort,
+                    hasMore: page.hasMore,
+                    generation: generation,
+                  ),
+                );
+              }
+          }
+      }
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
+  ProductListState _refreshingCopy(ProductListState current, int generation) {
+    return switch (current) {
+      ProductListLoaded() => ProductListLoaded(
+        categories: current.categories,
+        products: current.products,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        hasMore: current.hasMore,
+        generation: generation,
+        refreshing: true,
+      ),
+      ProductListEmpty() => ProductListEmpty(
+        categories: current.categories,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        generation: generation,
+        refreshing: true,
+      ),
+      ProductListLoadMoreFailure() => ProductListLoadMoreFailure(
+        current.failure,
+        categories: current.categories,
+        products: current.products,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        hasMore: current.hasMore,
+        generation: generation,
+        refreshing: true,
+      ),
+      ProductListLoadingMore() => ProductListLoaded(
+        categories: current.categories,
+        products: current.products,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        hasMore: current.hasMore,
+        generation: generation,
+        refreshing: true,
+      ),
+      _ => current,
+    };
+  }
+
+  ProductListState _refreshFailedCopy(
+    ProductListState current,
+    int generation,
+    Failure failure,
+  ) {
+    return switch (current) {
+      ProductListLoaded() => ProductListLoaded(
+        categories: current.categories,
+        products: current.products,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        hasMore: current.hasMore,
+        generation: generation,
+        refreshFailure: failure,
+      ),
+      ProductListEmpty() => ProductListEmpty(
+        categories: current.categories,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        generation: generation,
+        refreshFailure: failure,
+      ),
+      ProductListLoadMoreFailure() => ProductListLoadMoreFailure(
+        current.failure,
+        categories: current.categories,
+        products: current.products,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        hasMore: current.hasMore,
+        generation: generation,
+        refreshFailure: failure,
+      ),
+      ProductListLoadingMore() => ProductListLoaded(
+        categories: current.categories,
+        products: current.products,
+        categorySlug: current.categorySlug,
+        searchQuery: current.searchQuery,
+        filters: current.filters,
+        sort: current.sort,
+        hasMore: current.hasMore,
+        generation: generation,
+        refreshFailure: failure,
+      ),
+      _ => current,
+    };
   }
 
   Future<void> _onSearch(
@@ -208,19 +423,24 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     final current = state;
     final List<Category> categories;
     final List<ProductListing> products;
-    if (current is ProductListLoaded && current.hasMore) {
+    if (current is ProductListLoaded &&
+        current.hasMore &&
+        !current.refreshing) {
       categories = current.categories;
       products = current.products;
-    } else if (current is ProductListLoadMoreFailure && current.hasMore) {
+    } else if (current is ProductListLoadMoreFailure &&
+        current.hasMore &&
+        !current.refreshing) {
       categories = current.categories;
       products = current.products;
     } else {
       return;
     }
-    if (_isLoadingMore) {
+    if (_isLoadingMore || _isRefreshing) {
       return;
     }
     _isLoadingMore = true;
+    final loadMoreToken = ++_loadMoreToken;
     try {
       final generation = _generation;
       final categorySlug = _categorySlug;
@@ -286,7 +506,9 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
           );
       }
     } finally {
-      _isLoadingMore = false;
+      if (loadMoreToken == _loadMoreToken) {
+        _isLoadingMore = false;
+      }
     }
   }
 

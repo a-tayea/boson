@@ -8,6 +8,7 @@ import 'package:boson/features/catalog/presentation/bloc/product_list_state.dart
 import 'package:boson/features/catalog/presentation/bloc/search_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/catalog_list_body.dart';
+import 'package:boson/features/catalog/presentation/catalog_refresh.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_filter_sheet.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_list_controls.dart';
@@ -165,40 +166,71 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
     if (body.products.isEmpty) {
+      final searching = body.searchQuery.length >= 2;
       final filtered = body.filters != CatalogFilters.empty;
-      return CatalogFeedback(
-        title: l10n.noMatchingProducts,
-        icon: Icons.search_off,
-        actionLabel: filtered ? l10n.clearFilters : null,
-        onAction: filtered
-            ? () {
-                setState(() => _filters = CatalogFilters.empty);
-                context.read<SearchProductListBloc>().add(
-                  const ProductListFiltersCleared(),
-                );
-              }
-            : null,
+      final unmatched = searching || filtered;
+      return CatalogRefreshableEmpty(
+        onRefresh: () =>
+            refreshCatalogList(context.read<SearchProductListBloc>()),
+        refreshFailureBanner: body.refreshFailure == null
+            ? null
+            : CatalogRefreshFailureBanner(
+                onRetry: () {
+                  context.read<SearchProductListBloc>().add(
+                    const ProductListRefreshRequested(),
+                  );
+                },
+              ),
+        child: CatalogFeedback(
+          title: unmatched ? l10n.noMatchingProducts : l10n.noProducts,
+          icon: unmatched ? Icons.search_off : Icons.devices_other_outlined,
+          actionLabel: filtered ? l10n.clearFilters : null,
+          onAction: filtered
+              ? () {
+                  setState(() => _filters = CatalogFilters.empty);
+                  context.read<SearchProductListBloc>().add(
+                    const ProductListFiltersCleared(),
+                  );
+                }
+              : null,
+        ),
       );
     }
-    return CatalogPagedView(
-      itemCount: body.products.length,
-      generation: body.generation,
-      hasMore: body.hasMore,
-      canRequest: body.canRequest,
-      footer: body.footer,
-      onLoadMore: () {
-        context.read<SearchProductListBloc>().add(const ProductListLoadMore());
-      },
-      onRetry: () {
-        context.read<SearchProductListBloc>().add(const ProductListRetried());
-      },
-      slivers: [
-        ProductGrid(
-          products: body.products,
-          imageUrlFor: context.read<CatalogImageUrls>().urlFor,
-          onOpen: (id) => context.push('/product/$id'),
-        ),
-      ],
+    return RefreshIndicator(
+      onRefresh: () =>
+          refreshCatalogList(context.read<SearchProductListBloc>()),
+      child: CatalogPagedView(
+        itemCount: body.products.length,
+        generation: body.generation,
+        hasMore: body.hasMore,
+        canRequest: body.canRequest,
+        footer: body.footer,
+        onLoadMore: () {
+          context.read<SearchProductListBloc>().add(
+            const ProductListLoadMore(),
+          );
+        },
+        onRetry: () {
+          context.read<SearchProductListBloc>().add(const ProductListRetried());
+        },
+        slivers: [
+          if (body.refreshFailure != null)
+            SliverToBoxAdapter(
+              child: CatalogRefreshFailureBanner(
+                onRetry: () {
+                  context.read<SearchProductListBloc>().add(
+                    const ProductListRefreshRequested(),
+                  );
+                },
+              ),
+            ),
+          ProductGrid(
+            products: body.products,
+            imageUrlFor: context.read<CatalogImageUrls>().urlFor,
+            onOpen: (id) => context.push('/product/$id'),
+          ),
+        ],
+      ),
     );
   }
 }

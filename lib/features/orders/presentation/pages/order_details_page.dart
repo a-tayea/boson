@@ -143,7 +143,12 @@ class _LoadedDetails extends StatelessWidget {
           _DeliveryCard(order: order),
           if (state.cancelFailure != null) ...[
             const SizedBox(height: BosonSpacing.lg),
-            _CancelBanner(failure: state.cancelFailure!),
+            _CancelBanner(
+              failure: state.cancelFailure!,
+              onRetry: order.status == 'pending' && !state.cancelling
+                  ? () => _confirmCancel(context, order)
+                  : null,
+            ),
           ],
           if (order.status == 'pending') ...[
             const SizedBox(height: BosonSpacing.lg),
@@ -537,9 +542,10 @@ class _AmountRow extends StatelessWidget {
 }
 
 class _CancelBanner extends StatelessWidget {
-  const _CancelBanner({required this.failure});
+  const _CancelBanner({required this.failure, this.onRetry});
 
   final Failure failure;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -549,6 +555,7 @@ class _CancelBanner extends StatelessWidget {
     final text = failure is ValidationFailure
         ? l10n.cannotCancelOrder
         : l10n.orderCancelFailed;
+    final retry = onRetry;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.errorContainer,
@@ -556,9 +563,17 @@ class _CancelBanner extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Text(
-          text,
-          style: type.bodyMd.copyWith(color: scheme.onErrorContainer),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: type.bodyMd.copyWith(color: scheme.onErrorContainer),
+              ),
+            ),
+            if (retry != null)
+              TextButton(onPressed: retry, child: Text(l10n.retry)),
+          ],
         ),
       ),
     );
