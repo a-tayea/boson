@@ -37,4 +37,11 @@ abstract interface class CatalogRemoteDataSource {
   /// [ids]. Callers must not pass an empty list; PostgREST `in.()` is not a
   /// valid empty-set query.
   Future<List<Map<String, dynamic>>> fetchListingsByIds(List<String> ids);
+
+  /// Variant rows whose ids are in [ids], with the product name embedded.
+  ///
+  /// Unknown or inactive ids are absent. Result order is not the order of
+  /// [ids]. Callers must not pass an empty list; PostgREST `in.()` is not a
+  /// valid empty-set query.
+  Future<List<Map<String, dynamic>>> fetchVariantsByIds(List<String> ids);
 }

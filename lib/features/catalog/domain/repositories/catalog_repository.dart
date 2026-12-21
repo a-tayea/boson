@@ -3,6 +3,7 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 
 /// Public catalog reads, mapped to [Result].
@@ -34,4 +35,15 @@ abstract interface class CatalogRepository {
   /// success, not [NotFoundFailure]. Result order follows the source, not
   /// [ids]. The caller restores any required order.
   Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids);
+
+  /// Visible variants for [ids], including the product name.
+  ///
+  /// Reads `product_variants` with the product name embedded. An empty
+  /// [ids] list returns an empty list and does not query. Unknown or
+  /// inactive ids are omitted; that is success, not [NotFoundFailure].
+  /// Result order follows the source, not [ids]. The caller restores any
+  /// required order.
+  Future<Result<List<ProductVariantListing>>> getVariantsByIds(
+    List<String> ids,
+  );
 }

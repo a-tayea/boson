@@ -3,6 +3,7 @@ import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
 import 'package:boson/features/catalog/domain/entities/product_rating.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _phonesId = 'a1000000-0000-4000-8000-000000000001';
@@ -61,6 +62,23 @@ void main() {
       final second = _noOption(imagePaths: const ['appliances/kettle/2.png']);
 
       expect(first, isNot(equals(second)));
+    });
+  });
+
+  group('ProductVariantListing equality', () {
+    test('equal values share a hash code', () {
+      final first = _variantListing();
+      final second = _variantListing();
+
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
+    });
+
+    test('a different product name is not equal', () {
+      expect(
+        _variantListing(),
+        isNot(equals(_variantListing(productName: 'Pixel'))),
+      );
     });
   });
 
@@ -126,6 +144,25 @@ ProductVariant _noOption({
     stock: 0,
     thumbnailPath: 'appliances/kettle/1.png',
     imagePaths: List<String>.of(imagePaths),
+  );
+}
+
+ProductVariantListing _variantListing({
+  String productName = 'Galaxy S24 Ultra 5G',
+}) {
+  return ProductVariantListing(
+    id: _variantId,
+    productId: _productId,
+    productName: productName,
+    color: 'Titanium Gray',
+    storageOrSize: '256 GB',
+    pricePiasters: 4899000,
+    stock: 24,
+    thumbnailPath: 'phones/galaxy-s24-ultra-5g/titanium-gray/1.png',
+    imagePaths: const [
+      'phones/galaxy-s24-ultra-5g/titanium-gray/1.png',
+      'phones/galaxy-s24-ultra-5g/titanium-gray/2.png',
+    ],
   );
 }
 

@@ -3,6 +3,7 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:boson/features/catalog/domain/use_cases/catalog_use_cases.dart';
@@ -92,6 +93,24 @@ void main() {
       expect(repository.listingIds, same(ids));
     });
   });
+
+  group('GetVariantsByIds', () {
+    test('forwards the ids', () async {
+      const variants = Ok<List<ProductVariantListing>>(
+        <ProductVariantListing>[],
+      );
+      final repository = _FakeCatalogRepository(variantsByIdsResult: variants);
+      const ids = [
+        'a3000000-0000-4000-8000-000000000001',
+        'a3000000-0000-4000-8000-000000000002',
+      ];
+
+      final actual = await GetVariantsByIds(repository).call(ids);
+
+      expect(actual, same(variants));
+      expect(repository.variantIds, same(ids));
+    });
+  });
 }
 
 final class _FakeCatalogRepository implements CatalogRepository {
@@ -100,16 +119,19 @@ final class _FakeCatalogRepository implements CatalogRepository {
     this.productsResult = const Ok(<ProductListing>[]),
     this.detailsResult = const Err(NotFoundFailure()),
     this.listingsByIdsResult = const Ok(<ProductListing>[]),
+    this.variantsByIdsResult = const Ok(<ProductVariantListing>[]),
   });
 
   final Result<List<Category>> categoriesResult;
   final Result<List<ProductListing>> productsResult;
   final Result<Product> detailsResult;
   final Result<List<ProductListing>> listingsByIdsResult;
+  final Result<List<ProductVariantListing>> variantsByIdsResult;
   int categoryCalls = 0;
   ProductListQuery? query;
   String? productId;
   List<String>? listingIds;
+  List<String>? variantIds;
 
   @override
   Future<Result<List<Category>>> getCategories() {
@@ -133,5 +155,15 @@ final class _FakeCatalogRepository implements CatalogRepository {
   Future<Result<List<ProductListing>>> getListingsByIds(List<String> ids) {
     listingIds = ids;
     return Future<Result<List<ProductListing>>>.value(listingsByIdsResult);
+  }
+
+  @override
+  Future<Result<List<ProductVariantListing>>> getVariantsByIds(
+    List<String> ids,
+  ) {
+    variantIds = ids;
+    return Future<Result<List<ProductVariantListing>>>.value(
+      variantsByIdsResult,
+    );
   }
 }

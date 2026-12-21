@@ -2,6 +2,7 @@ import 'package:boson/core/error/result.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
+import 'package:boson/features/catalog/domain/entities/product_variant_listing.dart';
 import 'package:boson/features/catalog/domain/ilike_pattern.dart';
 import 'package:boson/features/catalog/domain/product_list_query.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
@@ -76,5 +77,22 @@ final class GetListingsByIds {
   /// Returns the repository result for [ids].
   Future<Result<List<ProductListing>>> call(List<String> ids) {
     return _repository.getListingsByIds(ids);
+  }
+}
+
+/// Loads visible variants for a set of variant ids, including product name.
+///
+/// Forwards to [CatalogRepository]. Empty input, omitted missing ids, and
+/// source order are repository rules. The caller restores any required
+/// order.
+final class GetVariantsByIds {
+  /// Creates a use case that calls [repository].
+  const GetVariantsByIds(this._repository);
+
+  final CatalogRepository _repository;
+
+  /// Returns the repository result for [ids].
+  Future<Result<List<ProductVariantListing>>> call(List<String> ids) {
+    return _repository.getVariantsByIds(ids);
   }
 }
