@@ -14,6 +14,8 @@ import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
+import 'package:boson/features/cart/data/datasources/guest_cart_local_data_source.dart';
+import 'package:boson/features/cart/data/datasources/guest_cart_preferences.dart';
 import 'package:boson/features/cart/data/datasources/supabase_cart_data_source.dart';
 import 'package:boson/features/cart/data/repositories/supabase_cart_repository.dart';
 import 'package:boson/features/cart/domain/use_cases/cart_use_cases.dart';
@@ -44,6 +46,7 @@ import 'package:boson/features/wishlist/presentation/bloc/wishlist_bloc.dart';
 import 'package:boson/features/wishlist/presentation/bloc/wishlist_event.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -62,6 +65,18 @@ Future<void> bootstrap() async {
     logger.logUnhandledPlatformError(error);
     return true;
   };
+
+  // Allow-list keeps clear() from touching GoTrue session keys on the
+  // same platform store. The source is retained on CartRepository until
+  // Task 3 adds guest reads and writes.
+  final guestCartCache = await SharedPreferencesWithCache.create(
+    cacheOptions: const SharedPreferencesWithCacheOptions(
+      allowList: <String>{guestCartStorageKey},
+    ),
+  );
+  final guestCartLocalDataSource = GuestCartLocalDataSource(
+    SharedPreferencesGuestCartStore(guestCartCache),
+  );
 
   final env = AppEnv.fromDefines();
   final recoveryAttempts = RecoveryAttemptStore(
@@ -98,7 +113,10 @@ Future<void> bootstrap() async {
     getCategories: getCategories,
     getProducts: getProducts,
   );
-  final cartRepository = SupabaseCartRepository(SupabaseCartDataSource(client));
+  final cartRepository = SupabaseCartRepository(
+    SupabaseCartDataSource(client),
+    guestCartLocalDataSource,
+  );
   final cartBloc = CartBloc(
     getCart: GetCart(cartRepository),
     setCartQuantity: SetCartQuantity(cartRepository),

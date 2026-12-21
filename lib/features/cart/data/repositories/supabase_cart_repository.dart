@@ -1,6 +1,7 @@
 import 'package:boson/core/error/failure_mapper.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/features/cart/data/datasources/cart_remote_data_source.dart';
+import 'package:boson/features/cart/data/datasources/guest_cart_local_data_source.dart';
 import 'package:boson/features/cart/data/models/cart_rows.dart';
 import 'package:boson/features/cart/domain/entities/cart_line.dart';
 import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
@@ -9,9 +10,18 @@ import 'package:boson/features/cart/domain/repositories/cart_repository.dart';
 final class SupabaseCartRepository implements CartRepository {
   /// [dataSource] performs the calls. Parsers run in this class so a bad
   /// snapshot becomes [UnexpectedFailure] at the repository boundary.
-  const SupabaseCartRepository(this._dataSource);
+  ///
+  /// [guestCartLocalDataSource] is retained for Task 3. Guest reads and
+  /// writes are not on [CartRepository] yet.
+  const SupabaseCartRepository(
+    this._dataSource, [
+    this.guestCartLocalDataSource,
+  ]);
 
   final CartRemoteDataSource _dataSource;
+
+  /// Local guest cart created during bootstrap. Unused until Task 3.
+  final GuestCartLocalDataSource? guestCartLocalDataSource;
 
   @override
   Future<Result<List<CartLine>>> getCart() {
