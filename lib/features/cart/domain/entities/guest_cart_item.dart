@@ -1,3 +1,8 @@
+/// Most distinct variants a guest cart can hold.
+///
+/// Same cap `merge_guest_cart` enforces on the payload array.
+const int guestCartDistinctLineCap = 50;
+
 /// One stored guest-cart line: a variant id and a quantity.
 ///
 /// Display fields are not stored. Guest hydration loads those later from

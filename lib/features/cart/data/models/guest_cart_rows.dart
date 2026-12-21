@@ -117,7 +117,9 @@ GuestCartItem? _tryParseItem(Object? element) {
 }
 
 /// 8-4-4-4-12 hex, either case. Same shape as the catalog id check.
-bool _isGuestCartId(String value) => _guestCartId.hasMatch(value);
+bool isGuestCartVariantId(String value) => _guestCartId.hasMatch(value);
+
+bool _isGuestCartId(String value) => isGuestCartVariantId(value);
 
 final RegExp _guestCartId = RegExp(
   '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\$',
