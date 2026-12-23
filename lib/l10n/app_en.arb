@@ -116,7 +116,7 @@
   "@hidePassword": {
     "description": "Semantic label for hiding a password."
   },
-  "newToBoson": "New to BOSON?",
+  "newToBoson": "New to Boson?",
   "@newToBoson": {
     "description": "Prompt above the create-account link on login."
   },
@@ -124,7 +124,7 @@
   "@createAccount": {
     "description": "Registration heading and primary action."
   },
-  "joinBoson": "Join BOSON",
+  "joinBoson": "Join Boson",
   "@joinBoson": {
     "description": "Heading on the registration screen."
   },
@@ -208,7 +208,7 @@
   "@chooseNewPassword": {
     "description": "Heading on the new-password screen."
   },
-  "newPasswordBody": "Enter a new password for your BOSON account.",
+  "newPasswordBody": "Enter a new password for your Boson account.",
   "@newPasswordBody": {
     "description": "Supporting line on the new-password screen."
   },
