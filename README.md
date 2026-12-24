@@ -287,7 +287,8 @@ Sign-up, sign-in, and checkout store the account email and order contact and add
 
 ## Contact
 
-Questions and reports can go to [GitHub Issues](https://github.com/a-tayea/boson/issues).
+For issues and suggestions, open a [GitHub Issues](https://github.com/a-tayea/boson/issues)
+report or email [ahmed.dev@agentmail.to](mailto:ahmed.dev@agentmail.to).
 
 ## Licence
 
