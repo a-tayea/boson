@@ -13,6 +13,16 @@ This repository is a public source snapshot of a proprietary product, published 
 | Launcher name | Boson |
 | Platform | Android |
 
+## Languages and platforms
+
+| | |
+| --- | --- |
+| Platform | Android |
+| Languages | English only. [`lib/l10n`](lib/l10n) currently contains `app_en.arb`. |
+| Android SDK | `minSdk`, `targetSdk`, and `compileSdk` use the Flutter defaults (`flutter.minSdkVersion`, `flutter.targetSdkVersion`, and `flutter.compileSdkVersion`). [`android/app/build.gradle.kts`](android/app/build.gradle.kts) does not pin numeric SDK versions. |
+
+The `ios/` directory is the unused Flutter template. This project currently targets Android.
+
 ## Screenshots
 
 These screenshots come from a debug build against the local demo catalog.
@@ -51,6 +61,20 @@ Guests can open home, search, category, product, and cart pages, and can add ite
 A guest who taps Proceed to checkout is sent to login and returned to checkout after sign-in. A guest who taps a wishlist heart sees a sign-in message and can open login from that message.
 
 Search and category lists can be sorted by newest, price low to high, price high to low, or rating. Filters cover category, price range, in-stock items, and a minimum rating of 3+ or 4+. Catalog and order lists load 8 items at a time. Home, category, and search lists support pull-to-refresh.
+
+## Demo
+
+A local walkthrough uses a debug build against the local HTTP stack. A hosted walkthrough uses a signed release build against hosted `boson-dev`. On hosted, complete confirmation-on signup and the password-reset deep link, and open those email links on the phone.
+
+1. Open the app. The catalog loads without login.
+2. Search and filter. Open a product, switch variants, swipe the carousel, and use the rating filter.
+3. Add to cart as a guest.
+4. Open the cart. Change quantity. Remove a line.
+5. Proceed to checkout, sign in, wait for the guest-cart merge, enter phone and address if missing, and place the cash-on-delivery order.
+6. Open orders. Cancel the pending order.
+7. Edit the profile.
+8. Add to the wishlist and open the list.
+9. Sign out, add as a guest, sign in, and confirm the merge.
 
 ## Requirements
 
@@ -118,6 +142,14 @@ A signed release build also needs a local [`android/key.properties`](android/key
 
 The main Android manifest requests `INTERNET`, sets `allowBackup="false"`, and excludes app data from backup and device transfer.
 
+## Hosted run
+
+A hosted debug or release run uses the `boson-dev` HTTPS API URL and the hosted publishable key. Those values belong in a local dart-defines file. The app uses the publishable client key.
+
+Hosted Auth uses email confirmation, a minimum password length of 8, custom SMTP, and the deep link `io.github.atayea.boson://login-callback`. Confirmation and reset messages are opened on the phone so the app can complete the sign-in flow.
+
+A signed release build also needs a local [`android/key.properties`](android/key.properties.example) file. Packaging stops if that file or the keystore is missing.
+
 ## Architecture
 
 The Flutter app uses a feature-first layout. Each feature has `data`, `domain`, and `presentation` layers.
@@ -173,7 +205,19 @@ Local development uses Supabase Auth, Postgres 15, and Storage. The hosted proje
 
 Seed data lives in `supabase/seed.sql`. Image files live in `supabase/buckets/product-images/`. Customers can cancel an order only while it is pending. Later status changes follow `pending`, `confirmed`, `shipped`, and `delivered`.
 
-The seed images are demo catalog assets.
+The seed images are demo catalog assets. This repository does not record a separate licence or source statement for those files.
+
+## Hosted Supabase
+
+Hosted schema, catalog, and image notes for `boson-dev` are in [`supabase/README.md`](supabase/README.md). Hosted commands use the Supabase CLI `--remote` flag. Catalog SQL is applied when the hosted catalog is empty. Product images are uploaded after the catalog rows exist.
+
+Local Auth confirmation stays off in [`supabase/config.toml`](supabase/config.toml). Hosted Auth uses email confirmation.
+
+## Order status
+
+Customers can cancel an order only while it is pending, and only through the app. The customer app has no admin screens.
+
+Forward status changes follow `pending` → `confirmed` → `shipped` → `delivered`. Those moves are made from the Supabase dashboard. A dashboard cancel is blocked. Cancel happens only while the order is pending.
 
 ## Testing
 
@@ -208,6 +252,12 @@ GitHub Actions builds a signed release APK for version tags such as `v1.0.0` and
 
 The release signing key and `android/key.properties` stay out of git. The committed template is [`android/key.properties.example`](android/key.properties.example). Required keys are `storePassword`, `keyPassword`, `keyAlias`, and `storeFile`.
 
+## Release signing recovery
+
+The release signing key, credential copy, and `android/key.properties` stay out of git. GitHub Actions secrets hold the CI copy of the signing material.
+
+If the local signing files are missing, restore `android/key.properties` from the backed-up credentials, point `storeFile` at the restored keystore, and rebuild the signed APK. Keep the keystore, credentials, and `key.properties` out of this repository.
+
 ## Design
 
 The app uses Material 3 in light mode. The visual system is a calm, minimal electronics storefront: Midnight Navy (`#233A5E`) as the primary colour, a cool canvas (`#F7F8FA`), and hairline borders.
@@ -222,7 +272,33 @@ The in-app brand mark is the `BOSON` wordmark. Launcher artwork lives in [`asset
 
 ## Out of scope for v1
 
-Arabic UI, an iOS release, reviews, admin screens, and card payments.
+Out of scope for v1.0.0 — see Roadmap.
+
+## Roadmap
+
+These items are planned or coming soon. None of them is available in the current app, and none has a date.
+
+| Item | Status |
+| --- | --- |
+| iOS app, from the same Flutter codebase | Coming soon, no date |
+| Arabic UI and localization | Coming soon, no date. The app is English-only today. |
+| Online and card payments | Planned, no date. Cash on delivery is currently the only payment method. |
+| Customer reviews | Planned, no date. Product pages currently show a rating summary only. |
+| Admin dashboard and screens | Planned, no date |
+| Dark mode | Planned, no date. The app currently ships a light theme only. |
+| Google Play Store release | Planned, no date. Signed APKs are currently built by [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml) on `v*` tags, and `v1.0.0` is tagged. |
+
+## How to get the app
+
+There is no GitHub Release and no Google Play Store listing yet. A signed APK is produced by the Release APK workflow on `v*` tags, and `v1.0.0` is tagged. See [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml).
+
+## Privacy
+
+Sign-up, sign-in, and checkout store the account email and order contact and address details in Supabase. No formal privacy policy is published yet.
+
+## Contact
+
+Questions and reports can go to [GitHub Issues](https://github.com/a-tayea/boson/issues).
 
 ## Licence
 
