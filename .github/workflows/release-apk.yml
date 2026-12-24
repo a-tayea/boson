@@ -1,0 +1,256 @@
+name: Release APK
+
+# Signed release APKs are built only for version tags and manual dispatch.
+# Ordinary pull-request and master CI stays in ci.yml.
+on:
+  push:
+    tags:
+      - "v*"
+      - "!v*-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-apk:
+    name: Signed release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: "3.47.5"
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Reject lockfile changes
+        run: git diff --exit-code -- pubspec.lock
+
+      - name: Require release secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+
+          required = [
+              "ANDROID_KEYSTORE_BASE64",
+              "ANDROID_KEYSTORE_PASSWORD",
+              "ANDROID_KEY_PASSWORD",
+              "ANDROID_KEY_ALIAS",
+              "SUPABASE_URL",
+              "SUPABASE_PUBLISHABLE_KEY",
+          ]
+          missing = [name for name in required if not os.environ.get(name, "").strip()]
+          if missing:
+              print("Missing required secrets: " + ", ".join(missing))
+              sys.exit(1)
+          PY
+
+      - name: Require hosted HTTPS URL
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          from urllib.parse import urlparse
+
+          parsed = urlparse(os.environ.get("SUPABASE_URL", "").strip())
+          if parsed.scheme != "https" or not parsed.netloc:
+              print("SUPABASE_URL must be an https URL with a host.")
+              sys.exit(1)
+          PY
+
+      - name: Write signing files and dart-defines
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          def escape_property(value: str) -> str:
+              escaped = []
+              for char in value:
+                  if char == "\\":
+                      escaped.append("\\\\")
+                  elif char == "\n":
+                      escaped.append("\\n")
+                  elif char == "\r":
+                      escaped.append("\\r")
+                  elif char == "\t":
+                      escaped.append("\\t")
+                  elif char in " =:#!":
+                      escaped.append("\\" + char)
+                  else:
+                      escaped.append(char)
+              return "".join(escaped)
+
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          keystore_path = runner_temp / "boson-release.jks"
+          encoded = "".join(os.environ["ANDROID_KEYSTORE_BASE64"].split())
+          try:
+              keystore_bytes = base64.b64decode(encoded, validate=True)
+          except Exception:
+              print("Release signing key could not be decoded.")
+              sys.exit(1)
+          if not keystore_bytes:
+              print("Release signing key could not be decoded.")
+              sys.exit(1)
+
+          keystore_path.write_bytes(keystore_bytes)
+          keystore_path.chmod(0o600)
+
+          properties = "\n".join(
+              [
+                  "storePassword=" + escape_property(os.environ["ANDROID_KEYSTORE_PASSWORD"]),
+                  "keyPassword=" + escape_property(os.environ["ANDROID_KEY_PASSWORD"]),
+                  "keyAlias=" + escape_property(os.environ["ANDROID_KEY_ALIAS"].strip()),
+                  "storeFile=" + escape_property(str(keystore_path)),
+                  "",
+              ]
+          )
+          key_properties = Path("android/key.properties")
+          key_properties.write_text(properties, encoding="utf-8")
+          key_properties.chmod(0o600)
+
+          dart_defines = Path("config/dart_defines.json")
+          dart_defines.write_text(
+              json.dumps(
+                  {
+                      "SUPABASE_URL": os.environ["SUPABASE_URL"].strip(),
+                      "SUPABASE_PUBLISHABLE_KEY": os.environ[
+                          "SUPABASE_PUBLISHABLE_KEY"
+                      ].strip(),
+                  },
+                  indent=2,
+              )
+              + "\n",
+              encoding="utf-8",
+          )
+          dart_defines.chmod(0o600)
+          PY
+
+      - name: Build signed release APK
+        run: flutter build apk --release --dart-define-from-file=config/dart_defines.json
+
+      - name: Verify release signature
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          expected = "48629ed55142a5ba65588b4e828dddf796157d611f890d2ba458f5d3b06bfe66"
+          apk = Path("build/app/outputs/flutter-apk/app-release.apk")
+          android_home = os.environ.get("ANDROID_HOME", "").strip()
+          if not android_home:
+              print("ANDROID_HOME is not set.")
+              sys.exit(1)
+
+          build_tools = Path(android_home) / "build-tools"
+          if not build_tools.is_dir():
+              print("ANDROID_HOME/build-tools is missing.")
+              sys.exit(1)
+
+          listed = subprocess.run(
+              ["bash", "-lc", 'ls -1 "$ANDROID_HOME/build-tools" | sort -V'],
+              check=False,
+              capture_output=True,
+              text=True,
+          )
+          versions = [line.strip() for line in listed.stdout.splitlines() if line.strip()]
+          if listed.returncode != 0 or not versions:
+              print("No Android build-tools versions are installed.")
+              sys.exit(1)
+
+          apksigner = build_tools / versions[-1] / "apksigner"
+          if not apksigner.is_file() or not os.access(apksigner, os.X_OK):
+              print("apksigner is missing from ANDROID_HOME/build-tools.")
+              sys.exit(1)
+
+          if not apk.is_file():
+              print("Release APK is missing.")
+              sys.exit(1)
+
+          result = subprocess.run(
+              [str(apksigner), "verify", "--print-certs", str(apk)],
+              check=False,
+              capture_output=True,
+              text=True,
+          )
+          output = (result.stdout or "") + (result.stderr or "")
+          if result.returncode != 0:
+              print("Release APK signature verification failed.")
+              sys.exit(1)
+
+          digest_match = re.search(
+              r"SHA-256 digest:\s*([0-9A-Fa-f:]+)",
+              output,
+          )
+          if digest_match is None:
+              print("Release APK certificate SHA-256 digest was not found.")
+              sys.exit(1)
+
+          actual = digest_match.group(1).replace(":", "").lower()
+          if actual != expected:
+              print("Release APK is not signed with the expected release certificate.")
+              sys.exit(1)
+
+          if re.search(r"CN=Android Debug\b", output):
+              print("Release APK is signed with the Android debug certificate.")
+              sys.exit(1)
+
+          print("Release APK is signed with the expected release certificate.")
+          print("SHA-256: " + actual)
+          PY
+
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: boson-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Delete runner signing files
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/boson-release.jks"
+          rm -f android/key.properties
+          rm -f config/dart_defines.json
