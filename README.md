@@ -11,7 +11,6 @@ This repository is a public source snapshot of a proprietary product, published 
 | Version | `1.0.0+1` |
 | Package | `io.github.atayea.boson` |
 | Launcher name | Boson |
-| Platform | Android |
 
 ## Languages and platforms
 
@@ -64,7 +63,7 @@ Search and category lists can be sorted by newest, price low to high, price high
 
 ## Demo
 
-A local walkthrough uses a debug build against the local HTTP stack. A hosted walkthrough uses a signed release build against hosted `boson-dev`. On hosted, complete confirmation-on signup and the password-reset deep link, and open those email links on the phone.
+A local walkthrough uses a debug build against the local HTTP stack. A hosted walkthrough uses a signed release build against hosted `boson-dev`. On hosted, confirm signup by email and use the password-reset deep link; open those links on the phone.
 
 1. Open the app. The catalog loads without login.
 2. Search and filter. Open a product, switch variants, swipe the carousel, and use the rating filter.
@@ -83,8 +82,6 @@ A local walkthrough uses a debug build against the local HTTP stack. A hosted wa
 - Docker, for local Supabase
 - Supabase CLI 3.5.0
 - An Android emulator, or a USB-connected Android phone
-
-The `ios/` directory is the unused Flutter template. This project currently targets Android.
 
 ## Getting started
 
@@ -134,21 +131,13 @@ The app reads two values from `--dart-define-from-file`:
 | `SUPABASE_URL` | Supabase API URL. The example file uses the local stack. Release builds require HTTPS. |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable client key. The example value is empty and is filled in locally. |
 
-A hosted debug or release run uses the hosted HTTPS API URL and the hosted publishable key in a local dart-defines file.
+A hosted debug or release run uses the `boson-dev` HTTPS API URL and the hosted publishable key in a local dart-defines file. The app uses the publishable client key.
 
-Hosted Auth uses email confirmation, a minimum password length of 8, custom SMTP, and the same deep link. Confirmation and reset messages are opened on the phone so the app can complete sign-in.
+Hosted Auth uses email confirmation, a minimum password length of 8, custom SMTP, and the deep link `io.github.atayea.boson://login-callback`. Confirmation and reset messages are opened on the phone so the app can complete sign-in.
 
 A signed release build also needs a local [`android/key.properties`](android/key.properties.example) file. Packaging stops if that file or the keystore is missing.
 
 The main Android manifest requests `INTERNET`, sets `allowBackup="false"`, and excludes app data from backup and device transfer.
-
-## Hosted run
-
-A hosted debug or release run uses the `boson-dev` HTTPS API URL and the hosted publishable key. Those values belong in a local dart-defines file. The app uses the publishable client key.
-
-Hosted Auth uses email confirmation, a minimum password length of 8, custom SMTP, and the deep link `io.github.atayea.boson://login-callback`. Confirmation and reset messages are opened on the phone so the app can complete the sign-in flow.
-
-A signed release build also needs a local [`android/key.properties`](android/key.properties.example) file. Packaging stops if that file or the keystore is missing.
 
 ## Architecture
 
@@ -203,7 +192,7 @@ Local development uses Supabase Auth, Postgres 15, and Storage. The hosted proje
 | Shipping | Fixed fee of `50.00 EGP` |
 | Payments | Cash on delivery |
 
-Seed data lives in `supabase/seed.sql`. Image files live in `supabase/buckets/product-images/`. Customers can cancel an order only while it is pending. Later status changes follow `pending`, `confirmed`, `shipped`, and `delivered`.
+Seed data lives in `supabase/seed.sql`. Image files live in `supabase/buckets/product-images/`.
 
 The seed images are demo catalog assets. This repository does not record a separate licence or source statement for those files.
 
@@ -217,7 +206,7 @@ Local Auth confirmation stays off in [`supabase/config.toml`](supabase/config.to
 
 Customers can cancel an order only while it is pending, and only through the app. The customer app has no admin screens.
 
-Forward status changes follow `pending` → `confirmed` → `shipped` → `delivered`. Those moves are made from the Supabase dashboard. A dashboard cancel is blocked. Cancel happens only while the order is pending.
+Forward status changes follow `pending` → `confirmed` → `shipped` → `delivered`. Those moves are made from the Supabase dashboard. A dashboard cancel is blocked.
 
 ## Testing
 
@@ -272,7 +261,7 @@ The in-app brand mark is the `BOSON` wordmark. Launcher artwork lives in [`asset
 
 ## Out of scope for v1
 
-Out of scope for v1.0.0 — see Roadmap.
+v1.0.0 does not include Arabic UI, an iOS release, customer reviews, admin screens, or card payments. See Roadmap.
 
 ## Roadmap
 
@@ -286,11 +275,11 @@ These items are planned or coming soon. None of them is available in the current
 | Customer reviews | Planned, no date. Product pages currently show a rating summary only. |
 | Admin dashboard and screens | Planned, no date |
 | Dark mode | Planned, no date. The app currently ships a light theme only. |
-| Google Play Store release | Planned, no date. Signed APKs are currently built by [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml) on `v*` tags, and `v1.0.0` is tagged. |
+| Google Play Store release | Planned, no date |
 
 ## How to get the app
 
-There is no GitHub Release and no Google Play Store listing yet. A signed APK is produced by the Release APK workflow on `v*` tags, and `v1.0.0` is tagged. See [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml).
+There is no GitHub Release and no Google Play Store listing yet. `v1.0.0` is tagged. Signed APK builds are described in [Release builds](#release-builds).
 
 ## Privacy
 
