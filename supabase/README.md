@@ -2,45 +2,41 @@
 
 `seed.sql` holds the demo categories, products, and variants. Image paths in that file are object keys relative to `buckets/product-images/`.
 
-On CLI 3.5.0, local `supabase db reset` loads `seed.sql` and, when Storage is running, also uploads every file under `buckets/product-images/`. Each object is uploaded with overwrite. Migration `0003` inserts the `product-images` bucket before that step, so the CLI asks whether to overwrite the bucket's properties. `--yes` answers yes. The file upload still runs either way; answering no skips the property update only. `db reset` requires a running stack, so a fresh stack and an already-initialized stack take the same path: recreate the database, then upload. `supabase start` uploads the same files and does not ask about bucket properties.
+On CLI 3.5.0, a local `supabase db reset` loads `seed.sql` and, when Storage is running, uploads every file under `buckets/product-images/`. Each object is uploaded with overwrite. Migration `0003` creates the `product-images` bucket before that step, so the CLI asks whether to overwrite the bucket properties. `--yes` answers yes. The file upload still runs either way; answering no skips the property update. `db reset` needs a running stack, so a fresh stack and an already-initialized stack follow the same path: recreate the database, then upload. `supabase start` uploads the same files and does not ask about bucket properties.
 
-`--no-seed` skips `seed.sql` only.
+`--no-seed` skips `seed.sql`.
 
-Do not run `supabase seed buckets` after a reset or start that already printed `Uploading:` lines. That command uploads the same files again. Run it when reset warns that storage seeding was skipped, or when the image files changed and you are not resetting:
+`supabase seed buckets` uploads the image files again. Use it when a reset warns that storage seeding was skipped, or when the image files changed and you are not resetting the database:
 
 ```sh
 supabase seed buckets
 ```
 
-Local `supabase test db` and `supabase db reset` stay on the local stack. Do not point those commands at a hosted project.
+Local `supabase test db` and `supabase db reset` run against the local stack.
 
-## Hosted boson-dev
+## Hosted project
 
-The CLI is v3, so hosted flags use `--remote`, not `--linked`. Hosted work targets `boson-dev` (`qzvzmkligezbibqtotsd`). Confirm the CLI `Target:` line identifies `boson-dev` before reviewing a preview or applying a push. If `Target:` is missing or names any other project, stop.
+The CLI is v3, so hosted commands use `--remote`. The hosted project is `boson-dev` (`qzvzmkligezbibqtotsd`).
 
-Preview the missing frozen migrations first:
+Preview the migrations first:
 
 ```sh
 supabase db push --dry-run --remote=qzvzmkligezbibqtotsd --skip-vault
 ```
 
-Apply the reviewed push only after that preview:
+Apply the reviewed push after that preview:
 
 ```sh
 supabase db push --remote=qzvzmkligezbibqtotsd --skip-vault
 ```
 
-Never pass `--include-seed`. Never put the database password on the command line. `--skip-vault` keeps vault contents out of the push.
-
-Catalog SQL is applied separately, and only when the hosted catalog is empty:
+`--skip-vault` keeps vault contents out of the push. Catalog SQL is applied separately, when the hosted catalog is empty:
 
 ```sh
 supabase db query --remote=qzvzmkligezbibqtotsd --file supabase/seed.sql
 ```
 
-`seed.sql` uses plain inserts and is not idempotent. If frozen catalog rows already exist, stop. Do not delete or overwrite unexpected rows.
-
-Upload product images after the catalog rows exist:
+`seed.sql` uses plain inserts. Upload product images after the catalog rows exist:
 
 ```sh
 supabase seed buckets --remote=qzvzmkligezbibqtotsd
@@ -48,4 +44,4 @@ supabase seed buckets --remote=qzvzmkligezbibqtotsd
 
 That command reads `[storage.buckets.product-images]` and uploads the committed files under `buckets/product-images/`.
 
-Hosted Auth uses confirmation on, a minimum password length of 8, custom SMTP, and the app deep link. Local [`config.toml`](config.toml) keeps confirmation off. Do not push local Auth config onto the hosted project.
+Hosted Auth uses email confirmation, a minimum password length of 8, custom SMTP, and the app deep link. Local [`config.toml`](config.toml) keeps confirmation off.
