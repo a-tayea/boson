@@ -37,7 +37,7 @@ class AuthScreenHeader extends StatelessWidget {
         IconButton(
           tooltip: backLabel,
           onPressed: onBack,
-          icon: const Icon(Icons.arrow_back),
+          icon: const BackButtonIcon(),
         ),
         Expanded(
           child:

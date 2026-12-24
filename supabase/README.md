@@ -12,4 +12,40 @@ Do not run `supabase seed buckets` after a reset or start that already printed `
 supabase seed buckets
 ```
 
-The hosted upload is `supabase seed buckets --remote`. That step belongs to milestone 11. The CLI is v3, so the flag is `--remote`, not `--linked`.
+Local `supabase test db` and `supabase db reset` stay on the local stack. Do not point those commands at a hosted project.
+
+## Hosted boson-dev
+
+The CLI is v3, so hosted flags use `--remote`, not `--linked`. Hosted work targets `boson-dev` (`qzvzmkligezbibqtotsd`). Confirm the CLI `Target:` line identifies `boson-dev` before reviewing a preview or applying a push. If `Target:` is missing or names any other project, stop.
+
+Preview the missing frozen migrations first:
+
+```sh
+supabase db push --dry-run --remote=qzvzmkligezbibqtotsd --skip-vault
+```
+
+Apply the reviewed push only after that preview:
+
+```sh
+supabase db push --remote=qzvzmkligezbibqtotsd --skip-vault
+```
+
+Never pass `--include-seed`. Never put the database password on the command line. `--skip-vault` keeps vault contents out of the push.
+
+Catalog SQL is applied separately, and only when the hosted catalog is empty:
+
+```sh
+supabase db query --remote=qzvzmkligezbibqtotsd --file supabase/seed.sql
+```
+
+`seed.sql` uses plain inserts and is not idempotent. If frozen catalog rows already exist, stop. Do not delete or overwrite unexpected rows.
+
+Upload product images after the catalog rows exist:
+
+```sh
+supabase seed buckets --remote=qzvzmkligezbibqtotsd
+```
+
+That command reads `[storage.buckets.product-images]` and uploads the committed files under `buckets/product-images/`.
+
+Hosted Auth uses confirmation on, a minimum password length of 8, custom SMTP, and the app deep link. Local [`config.toml`](config.toml) keeps confirmation off. Do not push local Auth config onto the hosted project.

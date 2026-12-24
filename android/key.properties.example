@@ -1,0 +1,4 @@
+storePassword=<store-password>
+keyPassword=<key-password>
+keyAlias=boson
+storeFile=D:\\App Development\\Boson\\boson-signing\\boson-release.jks

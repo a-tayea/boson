@@ -34,6 +34,16 @@ final class ProductListRetried extends ProductListEvent {
   const ProductListRetried();
 }
 
+/// Reloads the first page and keeps the current list or empty view.
+///
+/// Uses the stored slug, search text, filters, and sort. Does not clear
+/// Home or Search query state. Accepted from a loaded, empty, load-more,
+/// or load-more-failure list. A refresh during load-more drops that page.
+final class ProductListRefreshRequested extends ProductListEvent {
+  /// Creates a refresh.
+  const ProductListRefreshRequested();
+}
+
 /// Commits a new search string.
 ///
 /// The trimmed text is stored when this event is delivered. The handler then

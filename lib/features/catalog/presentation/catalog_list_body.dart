@@ -1,3 +1,4 @@
+import 'package:boson/core/error/failure.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
@@ -32,6 +33,8 @@ final class CatalogListBody {
     required this.hasMore,
     required this.generation,
     required this.footer,
+    this.refreshing = false,
+    this.refreshFailure,
   });
 
   /// Categories in insert order.
@@ -61,12 +64,22 @@ final class CatalogListBody {
   /// Footer under [products].
   final CatalogPageFooter footer;
 
+  /// True while pull-to-refresh is in flight. The current rows stay.
+  final bool refreshing;
+
+  /// Last refresh failure, if the current rows or empty view stay.
+  final Failure? refreshFailure;
+
   /// True only for a loaded page that still has more rows.
   ///
   /// Load-more loading and load-more failure keep the rows but do not ask
-  /// for another page on their own. Retry is a separate action.
+  /// for another page on their own. Retry is a separate action. Refresh
+  /// also holds the next page until the first page settles.
   bool get canRequest =>
-      footer == CatalogPageFooter.none && hasMore && products.isNotEmpty;
+      !refreshing &&
+      footer == CatalogPageFooter.none &&
+      hasMore &&
+      products.isNotEmpty;
 }
 
 /// The body for [state], or null when the screen should not keep the grid.
@@ -82,6 +95,8 @@ CatalogListBody? catalogListBody(ProductListState state) {
       hasMore: state.hasMore,
       generation: state.generation,
       footer: CatalogPageFooter.none,
+      refreshing: state.refreshing,
+      refreshFailure: state.refreshFailure,
     ),
     ProductListEmpty() => CatalogListBody(
       categories: state.categories,
@@ -93,6 +108,8 @@ CatalogListBody? catalogListBody(ProductListState state) {
       hasMore: false,
       generation: state.generation,
       footer: CatalogPageFooter.none,
+      refreshing: state.refreshing,
+      refreshFailure: state.refreshFailure,
     ),
     ProductListLoadingMore() => CatalogListBody(
       categories: state.categories,
@@ -115,6 +132,8 @@ CatalogListBody? catalogListBody(ProductListState state) {
       hasMore: state.hasMore,
       generation: state.generation,
       footer: CatalogPageFooter.failed,
+      refreshing: state.refreshing,
+      refreshFailure: state.refreshFailure,
     ),
     _ => null,
   };

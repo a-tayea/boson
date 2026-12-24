@@ -370,6 +370,33 @@ void main() {
     verify(() => repository.removeItem(variantId: _oldVariant)).called(1);
   });
 
+  testWidgets('remove exposes a semantics label for the line', (tester) async {
+    stubLoad([_line()]);
+    when(() => repository.removeItem(variantId: _phoneVariant))
+        .thenAnswer((_) async => const Ok([]));
+    final bloc = buildBloc();
+    await settleLoad(bloc);
+    await pumpCart(tester, bloc);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Remove Phone'), findsOneWidget);
+    expect(find.byTooltip('Remove Phone'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Remove Phone')),
+      matchesSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+        label: 'Remove Phone',
+      ),
+    );
+
+    tester.semantics.tap(find.semantics.byLabel('Remove Phone'));
+    await tester.pumpAndSettle();
+    verify(() => repository.removeItem(variantId: _phoneVariant)).called(1);
+  });
+
   testWidgets('a short line can decrease and cannot increase', (tester) async {
     stubLoad([
       _line(
@@ -511,6 +538,17 @@ void main() {
     expect(iconButton(tester, 'Increase quantity').onPressed, isNull);
     expect(iconButton(tester, 'Decrease quantity').onPressed, isNull);
     expect(iconButton(tester, 'Remove Phone').onPressed, isNull);
+    expect(find.bySemanticsLabel('Remove Phone'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Remove Phone')),
+      matchesSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+        label: 'Remove Phone',
+      ),
+    );
 
     await tester.tap(find.text('Phone'));
     await tester.pumpAndSettle();
@@ -791,6 +829,17 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
     expect(iconButton(tester, 'Increase quantity').onPressed, isNull);
     expect(iconButton(tester, 'Remove Phone').onPressed, isNull);
+    expect(find.bySemanticsLabel('Remove Phone'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Remove Phone')),
+      matchesSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+        label: 'Remove Phone',
+      ),
+    );
     expect(
       tester
           .widget<FilledButton>(

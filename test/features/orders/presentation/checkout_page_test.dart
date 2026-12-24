@@ -787,6 +787,35 @@ void main() {
     expect(getCartCalls, 2);
   });
 
+  testWidgets(
+    'an empty cart shows a dedicated empty state and can go to cart',
+    (tester) async {
+      remoteLines = [];
+      final cartBloc = buildCartBloc();
+      await settleSignedIn(cartBloc);
+      final orderBloc = buildOrderBloc();
+      final profileCubit = await loadedProfile();
+
+      await pumpCheckout(
+        tester,
+        cartBloc: cartBloc,
+        orderBloc: orderBloc,
+        profileCubit: profileCubit,
+      );
+      await flushCheckout(tester);
+
+      expect(find.text('Your cart is empty'), findsOneWidget);
+      expect(find.text('Back to cart'), findsOneWidget);
+      expect(find.textContaining('Place order'), findsNothing);
+      expect(find.text('Contact & delivery'), findsNothing);
+
+      await tester.tap(find.text('Back to cart'));
+      await flushCheckout(tester);
+
+      expect(find.text('Cart'), findsOneWidget);
+    },
+  );
+
   testWidgets('uncertain retry stays available when the cart is emptied', (
     tester,
   ) async {

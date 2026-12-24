@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:boson/core/error/result.dart';
+import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_theme.dart';
 import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
@@ -198,6 +199,77 @@ void main() {
     expect(find.text('5'), findsOneWidget);
     expect(stepperButton(tester, 'Increase quantity').onPressed, isNotNull);
     expect(stepperButton(tester, 'Decrease quantity').onPressed, isNotNull);
+  });
+
+  testWidgets('the details stepper announces quantity for the product', (
+    tester,
+  ) async {
+    await pumpDetails(
+      tester,
+      _product(variants: [_variant(id: 'a', pricePiasters: 20000, stock: 6)]),
+    );
+
+    expect(
+      find.bySemanticsLabel(RegExp('Quantity for Tornado washer')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Decrease quantity'), findsOneWidget);
+    expect(find.byTooltip('Increase quantity'), findsOneWidget);
+  });
+
+  testWidgets('a variant chip keeps a 48 dp interactive target', (
+    tester,
+  ) async {
+    await pumpDetails(
+      tester,
+      _product(
+        variants: [
+          _variant(
+            id: 'a',
+            color: 'White',
+            storageOrSize: '8 kg',
+            pricePiasters: 10000,
+            stock: 6,
+          ),
+          _variant(
+            id: 'b',
+            color: 'Silver',
+            storageOrSize: '7 kg',
+            pricePiasters: 20000,
+            stock: 8,
+          ),
+        ],
+      ),
+    );
+
+    final chip = find.widgetWithText(ChoiceChip, 'Silver');
+    expect(chip, findsOneWidget);
+    final chipRect = tester.getRect(chip);
+    final visualRect = tester.getRect(
+      find.descendant(of: chip, matching: find.byType(Material)).first,
+    );
+    const target = BosonSpacing.touchTarget;
+    final center = chipRect.center;
+    final probes = <Offset>[
+      Offset(center.dx - target / 2 + 1, center.dy),
+      Offset(center.dx + target / 2 - 1, center.dy),
+      Offset(center.dx, center.dy - target / 2 + 1),
+      Offset(center.dx, center.dy + target / 2 - 1),
+    ];
+    for (final point in probes) {
+      expect(
+        _hitsFinder(tester, chip, point),
+        isTrue,
+        reason: 'chip should receive a hit at $point inside a 48 dp target',
+      );
+    }
+
+    final paddedTap = Offset(center.dx, chipRect.top + 1);
+    expect(visualRect.contains(paddedTap), isFalse);
+    await tester.tapAt(paddedTap);
+    await tester.pumpAndSettle();
+    expect(find.text('Silver'), findsNWidgets(2));
+    expect(find.text('200.00 EGP'), findsOneWidget);
   });
 
   testWidgets('the other color snaps size, price, stock, and quantity', (
@@ -451,6 +523,25 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+bool _hitsFinder(WidgetTester tester, Finder finder, Offset globalPosition) {
+  final targets = <RenderObject>{};
+  for (final element in finder.evaluate()) {
+    void collect(Element current) {
+      final renderObject = current.renderObject;
+      if (renderObject != null) {
+        targets.add(renderObject);
+      }
+      current.visitChildren(collect);
+    }
+
+    collect(element);
+  }
+  return tester
+      .hitTestOnBinding(globalPosition)
+      .path
+      .any((entry) => targets.contains(entry.target));
 }
 
 Product _product({

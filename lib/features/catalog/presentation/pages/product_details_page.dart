@@ -420,6 +420,7 @@ class _PurchaseBar extends StatelessWidget {
         child: Row(
           children: [
             _QuantityStepper(
+              productName: productName,
               quantity: quantity,
               canDecrease: canDecrease,
               canIncrease: canIncrease,
@@ -443,6 +444,7 @@ class _PurchaseBar extends StatelessWidget {
 
 class _QuantityStepper extends StatelessWidget {
   const _QuantityStepper({
+    required this.productName,
     required this.quantity,
     required this.canDecrease,
     required this.canIncrease,
@@ -450,6 +452,7 @@ class _QuantityStepper extends StatelessWidget {
     required this.onIncrease,
   });
 
+  final String productName;
   final int quantity;
   final bool canDecrease;
   final bool canIncrease;
@@ -461,36 +464,40 @@ class _QuantityStepper extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(BosonRadii.full),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _StepperButton(
-            tooltip: l10n.decreaseQuantity,
-            icon: Icons.remove,
-            enabled: canDecrease,
-            onPressed: onDecrease,
-          ),
-          SizedBox(
-            width: BosonSpacing.xxl,
-            child: Text(
-              '$quantity',
-              textAlign: TextAlign.center,
-              style: type.monoSm.copyWith(color: scheme.onSurface),
+    return Semantics(
+      container: true,
+      label: l10n.quantityFor(productName),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(BosonRadii.full),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _StepperButton(
+              tooltip: l10n.decreaseQuantity,
+              icon: Icons.remove,
+              enabled: canDecrease,
+              onPressed: onDecrease,
             ),
-          ),
-          _StepperButton(
-            tooltip: l10n.increaseQuantity,
-            icon: Icons.add,
-            enabled: canIncrease,
-            onPressed: onIncrease,
-          ),
-        ],
+            SizedBox(
+              width: BosonSpacing.xxl,
+              child: Text(
+                '$quantity',
+                textAlign: TextAlign.center,
+                style: type.monoSm.copyWith(color: scheme.onSurface),
+              ),
+            ),
+            _StepperButton(
+              tooltip: l10n.increaseQuantity,
+              icon: Icons.add,
+              enabled: canIncrease,
+              onPressed: onIncrease,
+            ),
+          ],
+        ),
       ),
     );
   }

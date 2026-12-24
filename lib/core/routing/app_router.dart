@@ -1,6 +1,7 @@
 import 'package:boson/core/routing/app_shell.dart';
 import 'package:boson/core/routing/auth_redirect.dart';
 import 'package:boson/core/routing/splash_page.dart';
+import 'package:boson/core/routing/unknown_route_page.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
 import 'package:boson/features/auth/presentation/pages/confirm_email_page.dart';
 import 'package:boson/features/auth/presentation/pages/login_page.dart';
@@ -59,6 +60,7 @@ GoRouter buildAppRouter({
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: refreshListenable,
+    errorBuilder: (context, state) => const UnknownRoutePage(),
     redirect: (_, state) {
       return resolveAuthRedirect(
         authState: readAuthState(),

@@ -227,6 +227,188 @@ void main() {
     },
   );
 
+  blocTest<ProductListBloc, ProductListState>(
+    'retry from a loaded list does nothing',
+    build: buildBloc,
+    seed: () => ProductListLoaded(
+      categories: [_phones()],
+      products: [_listing()],
+      categorySlug: null,
+      generation: 1,
+    ),
+    act: (bloc) => bloc.add(const ProductListRetried()),
+    expect: () => const <ProductListState>[],
+    verify: (_) {
+      verifyNever(repository.getCategories);
+      verifyNever(() => repository.getProducts(any()));
+    },
+  );
+
+  test('refresh from loaded keeps query, filters, sort, and slug', () {
+    fakeAsync((async) {
+      stubCategories([_phones()]);
+      stubProducts([_listing()]);
+      final bloc = buildBloc();
+      bloc.add(const ProductListRequested(categorySlug: 'phones'));
+      _settle(async);
+      bloc.add(const ProductListSearchChanged('galaxy'));
+      async.elapse(catalogSearchDebounce);
+      _settle(async);
+      bloc.add(ProductListFiltersChanged(CatalogFilters(inStockOnly: true)));
+      _settle(async);
+      bloc.add(const ProductListSortChanged(ProductListSort.priceAscending));
+      _settle(async);
+      expect(bloc.state, isA<ProductListLoaded>());
+
+      stubProducts([_listing(index: 2)]);
+      bloc.add(const ProductListRefreshRequested());
+      _settle(async);
+
+      final loaded = bloc.state as ProductListLoaded;
+      expect(loaded.categorySlug, 'phones');
+      expect(loaded.searchQuery, 'galaxy');
+      expect(loaded.filters, CatalogFilters(inStockOnly: true));
+      expect(loaded.sort, ProductListSort.priceAscending);
+      expect(loaded.products, [_listing(index: 2)]);
+      expect(loaded.refreshing, isFalse);
+      final query =
+          verify(() => repository.getProducts(captureAny())).captured.last
+              as ProductListQuery;
+      expect(query.categoryId, _phonesId);
+      expect(query.searchText, 'galaxy');
+      expect(query.filters, CatalogFilters(inStockOnly: true));
+      expect(query.sort, ProductListSort.priceAscending);
+      _finish(bloc, async);
+    });
+  });
+
+  test('refresh from empty reloads the first page', () async {
+    stubCategories([_phones()]);
+    stubProducts(const []);
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    bloc.add(const ProductListRequested());
+    await _flush();
+    expect(bloc.state, isA<ProductListEmpty>());
+
+    stubProducts([_listing()]);
+    bloc.add(const ProductListRefreshRequested());
+    await _flush();
+
+    expect(
+      bloc.state,
+      ProductListLoaded(
+        categories: [_phones()],
+        products: [_listing()],
+        categorySlug: null,
+        generation: 2,
+      ),
+    );
+  });
+
+  test('refresh does not clear Home filters', () async {
+    stubCategories([_phones()]);
+    stubProducts([_listing()]);
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    bloc.add(const ProductListRequested());
+    await _flush();
+    bloc.add(ProductListFiltersChanged(CatalogFilters(inStockOnly: true)));
+    await _flush();
+
+    bloc.add(const ProductListRefreshRequested());
+    await _flush();
+
+    final loaded = bloc.state as ProductListLoaded;
+    expect(loaded.categorySlug, isNull);
+    expect(loaded.filters, CatalogFilters(inStockOnly: true));
+    final query =
+        verify(() => repository.getProducts(captureAny())).captured.last
+            as ProductListQuery;
+    expect(query.filters, CatalogFilters(inStockOnly: true));
+    expect(query.categoryId, isNull);
+  });
+
+  test('refresh failure keeps the previous list', () async {
+    stubCategories([_phones()]);
+    stubProducts([_listing()]);
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    bloc.add(const ProductListRequested());
+    await _flush();
+    expect(bloc.state, isA<ProductListLoaded>());
+
+    when(repository.getCategories)
+        .thenAnswer((_) async => const Err(NetworkFailure()));
+    bloc.add(const ProductListRefreshRequested());
+    await _flush();
+
+    expect(
+      bloc.state,
+      ProductListLoaded(
+        categories: [_phones()],
+        products: [_listing()],
+        categorySlug: null,
+        generation: 2,
+        refreshFailure: const NetworkFailure(),
+      ),
+    );
+  });
+
+  test('refresh during load more reloads the first page', () async {
+    stubCategories([_phones()]);
+    when(() => repository.getProducts(any())).thenAnswer((invocation) async {
+      final query = invocation.positionalArguments.single as ProductListQuery;
+      if (query.offset == 0) {
+        return Ok(
+          List.generate(catalogPageSize + 1, (index) {
+            return _listing(index: index + 1);
+          }),
+        );
+      }
+      return Ok([_listing(index: catalogPageSize + 1)]);
+    });
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    bloc.add(const ProductListRequested());
+    await _flush();
+    expect((bloc.state as ProductListLoaded).hasMore, isTrue);
+
+    final loadMore = Completer<Result<List<ProductListing>>>();
+    when(() => repository.getProducts(any())).thenAnswer((invocation) {
+      final query = invocation.positionalArguments.single as ProductListQuery;
+      if (query.offset > 0) {
+        return loadMore.future;
+      }
+      return Future.value(Ok([_listing(index: 2)]));
+    });
+    bloc.add(const ProductListLoadMore());
+    await _flush();
+    expect(bloc.state, isA<ProductListLoadingMore>());
+
+    bloc.add(const ProductListRefreshRequested());
+    await _flush();
+    loadMore.complete(Ok([_listing(index: catalogPageSize + 1)]));
+    await _flush();
+
+    final loaded = bloc.state as ProductListLoaded;
+    expect(loaded.products, [_listing(index: 2)]);
+    expect(loaded.refreshing, isFalse);
+    expect(loaded.hasMore, isFalse);
+  });
+
+  blocTest<ProductListBloc, ProductListState>(
+    'refresh from loading does nothing',
+    build: buildBloc,
+    seed: () => const ProductListLoading(generation: 1),
+    act: (bloc) => bloc.add(const ProductListRefreshRequested()),
+    expect: () => const <ProductListState>[],
+    verify: (_) {
+      verifyNever(repository.getCategories);
+      verifyNever(() => repository.getProducts(any()));
+    },
+  );
+
   test('a slower home response does not replace a newer category', () async {
     final gates = _Gates();
     gates.stub(repository);

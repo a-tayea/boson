@@ -6,6 +6,7 @@ import 'package:boson/features/catalog/presentation/bloc/product_list_event.dart
 import 'package:boson/features/catalog/presentation/bloc/product_list_state.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/catalog_list_body.dart';
+import 'package:boson/features/catalog/presentation/catalog_refresh.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_paged_view.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dart';
@@ -68,63 +69,75 @@ class _HomeContent extends StatelessWidget {
       letterSpacing: (type.titleLg.fontSize ?? 0) * 0.06,
       color: scheme.primary,
     );
-    return CatalogPagedView(
-      itemCount: products.length,
-      generation: body.generation,
-      hasMore: body.hasMore,
-      canRequest: body.canRequest,
-      footer: body.footer,
-      onLoadMore: () {
-        context.read<HomeProductListBloc>().add(const ProductListLoadMore());
-      },
-      onRetry: () {
-        context.read<HomeProductListBloc>().add(const ProductListRetried());
-      },
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              BosonSpacing.pageMargin,
-              BosonSpacing.lg,
-              BosonSpacing.pageMargin,
-              BosonSpacing.lg,
+    final bloc = context.read<HomeProductListBloc>();
+    return RefreshIndicator(
+      onRefresh: () => refreshCatalogList(bloc),
+      child: CatalogPagedView(
+        itemCount: products.length,
+        generation: body.generation,
+        hasMore: body.hasMore,
+        canRequest: body.canRequest,
+        footer: body.footer,
+        onLoadMore: () {
+          context.read<HomeProductListBloc>().add(const ProductListLoadMore());
+        },
+        onRetry: () {
+          context.read<HomeProductListBloc>().add(const ProductListRetried());
+        },
+        slivers: [
+          if (body.refreshFailure != null)
+            SliverToBoxAdapter(
+              child: CatalogRefreshFailureBanner(
+                onRetry: () {
+                  bloc.add(const ProductListRefreshRequested());
+                },
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.appTitle, style: wordmark),
-                const SizedBox(height: BosonSpacing.lg),
-                const _SearchEntry(),
-                if (categories.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                BosonSpacing.pageMargin,
+                BosonSpacing.lg,
+                BosonSpacing.pageMargin,
+                BosonSpacing.lg,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.appTitle, style: wordmark),
+                  const SizedBox(height: BosonSpacing.lg),
+                  const _SearchEntry(),
+                  if (categories.isNotEmpty) ...[
+                    const SizedBox(height: BosonSpacing.xl),
+                    Text(
+                      l10n.shopByCategory,
+                      style: type.headlineSm.copyWith(color: scheme.onSurface),
+                    ),
+                    const SizedBox(height: BosonSpacing.md),
+                    _CategoryRow(categories: categories),
+                  ],
                   const SizedBox(height: BosonSpacing.xl),
                   Text(
-                    l10n.shopByCategory,
+                    l10n.newestProducts,
                     style: type.headlineSm.copyWith(color: scheme.onSurface),
                   ),
-                  const SizedBox(height: BosonSpacing.md),
-                  _CategoryRow(categories: categories),
                 ],
-                const SizedBox(height: BosonSpacing.xl),
-                Text(
-                  l10n.newestProducts,
-                  style: type.headlineSm.copyWith(color: scheme.onSurface),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-        if (products.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: CatalogFeedback(title: l10n.noProducts),
-          )
-        else
-          ProductGrid(
-            products: products,
-            imageUrlFor: context.read<CatalogImageUrls>().urlFor,
-            onOpen: (id) => context.push('/product/$id'),
-          ),
-      ],
+          if (products.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: CatalogFeedback(title: l10n.noProducts),
+            )
+          else
+            ProductGrid(
+              products: products,
+              imageUrlFor: context.read<CatalogImageUrls>().urlFor,
+              onOpen: (id) => context.push('/product/$id'),
+            ),
+        ],
+      ),
     );
   }
 }
