@@ -24,7 +24,7 @@ The `ios/` directory is the unused Flutter template. This project currently targ
 
 ## Screenshots
 
-These screens are rendered from the app code with sample data and the demo catalog images.
+These screenshots come from the app running on an Android phone against the local demo catalog, with a demo account.
 
 | Home | Search |
 | --- | --- |
