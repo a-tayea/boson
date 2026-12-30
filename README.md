@@ -24,7 +24,7 @@ The `ios/` directory is the unused Flutter template. This project currently targ
 
 ## Screenshots
 
-These screenshots come from a debug build against the local demo catalog.
+These screens are rendered from the app code with sample data and the demo catalog images.
 
 | Home | Search |
 | --- | --- |
@@ -249,7 +249,7 @@ If the local signing files are missing, restore `android/key.properties` from th
 
 ## Design
 
-The app uses Material 3 in light mode. The visual system is a calm, minimal electronics storefront: ink (`#0F1D33`) on white, soft grey stages (`#EEF1F4`) under the product photos, and hairline dividers. One teal particle (`#0E7C78`) marks the current choice, stock, and order progress, and it circles the name on the splash screen.
+The app uses Material 3 in light mode. The visual system is a calm, minimal electronics storefront: ink (`#0F1D33`) on white, soft grey stages (`#EEF1F4`) under the product photos, and hairline dividers. One teal particle (`#0E7C78`) marks the current choice, stock, and order progress, and it circles the name on the splash screen while the app loads. Rings on other screens have no particle.
 
 Typography is bundled locally:
 
