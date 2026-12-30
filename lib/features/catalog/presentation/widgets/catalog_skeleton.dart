@@ -1,5 +1,4 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/widgets/boson_orbit.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -62,13 +61,9 @@ class CatalogListSkeleton extends StatelessWidget {
                       const Bone(width: 170, height: 22, uniRadius: 8),
                     if (showsCategories) ...[
                       const SizedBox(height: BosonSpacing.lg),
-                      const Skeleton.keep(
-                        child: _LoadingStage(
-                          aspectRatio: 1,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(BosonRadii.xl),
-                          ),
-                        ),
+                      const AspectRatio(
+                        aspectRatio: 1,
+                        child: Bone(uniRadius: BosonRadii.xl),
                       ),
                       const SizedBox(height: BosonSpacing.lg),
                     ],
@@ -94,30 +89,6 @@ class CatalogListSkeleton extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A stage with the particle circling where the photo will be.
-class _LoadingStage extends StatelessWidget {
-  const _LoadingStage({required this.aspectRatio, required this.borderRadius});
-
-  final double aspectRatio;
-  final BorderRadius borderRadius;
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: aspectRatio,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          borderRadius: borderRadius,
-        ),
-        child: const Center(
-          child: BosonOrbit(size: 64, period: Duration(milliseconds: 1600)),
-        ),
       ),
     );
   }
@@ -202,17 +173,19 @@ class ProductDetailsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _LoadingStage(
-          aspectRatio: 1.08,
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(BosonRadii.sheet),
+    return const Skeletonizer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1.08,
+            child: Bone(
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(BosonRadii.sheet),
+              ),
+            ),
           ),
-        ),
-        Skeletonizer(
-          child: Padding(
+          Padding(
             padding: EdgeInsetsDirectional.fromSTEB(
               BosonSpacing.pageMargin,
               BosonSpacing.xl,
@@ -232,8 +205,8 @@ class ProductDetailsSkeleton extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

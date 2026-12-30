@@ -75,7 +75,6 @@ class _ConfirmEmailPageState extends State<ConfirmEmailPage> {
                         children: [
                           const BosonOrbit(
                             size: 132,
-                            angle: -45,
                             child: BosonGlyph(
                               BosonGlyphs.mail,
                               size: 44,

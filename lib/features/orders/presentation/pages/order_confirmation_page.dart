@@ -140,9 +140,7 @@ class _SuccessHeader extends StatelessWidget {
           children: [
             const BosonOrbit(
               size: 116,
-              particleSize: 14,
               ringColor: BosonColors.orbitOnInk,
-              particleColor: BosonColors.particleOnInk,
               child: BosonGlyph(
                 BosonGlyphs.check,
                 size: 46,

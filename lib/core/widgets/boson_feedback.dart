@@ -1,14 +1,13 @@
-import 'package:boson/core/theme/boson_colors.dart';
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/widgets/boson_glyph.dart';
 import 'package:boson/core/widgets/boson_orbit.dart';
 import 'package:flutter/material.dart';
 
-/// Empty and error states: an orbit around a line drawing, a title, and at
+/// Empty and error states: a ring around a line drawing, a title, and at
 /// most one button.
 ///
-/// [BosonGlyphs.alert] breaks the ring and turns the particle red.
+/// [BosonGlyphs.alert] breaks the ring.
 class BosonFeedback extends StatelessWidget {
   /// Creates a state message.
   const BosonFeedback({
@@ -39,7 +38,6 @@ class BosonFeedback extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    final failed = glyph == BosonGlyphs.alert;
     final text = body;
     final label = actionLabel;
     final action = onAction;
@@ -55,9 +53,7 @@ class BosonFeedback extends StatelessWidget {
         children: [
           BosonOrbit(
             size: 112,
-            angle: failed ? -50 : 60,
-            dashed: failed,
-            particleColor: failed ? scheme.error : BosonColors.secondary,
+            dashed: glyph == BosonGlyphs.alert,
             child: BosonGlyph(glyph),
           ),
           const SizedBox(height: 28),

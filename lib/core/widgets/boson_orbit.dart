@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:boson/core/theme/boson_colors.dart';
 import 'package:flutter/material.dart';
 
-/// A thin ring with one particle on it, the mark of the app.
+/// A thin ring, with a particle travelling around it while something loads.
 ///
-/// With a [period] the particle travels around the ring without stopping.
-/// Without one it rests at [angle].
+/// Set a [period] only while work is under way: the particle then circles
+/// without stopping. Without one there is just the ring.
 class BosonOrbit extends StatefulWidget {
   /// Creates an orbit [size] logical pixels across.
   const BosonOrbit({
@@ -30,10 +30,10 @@ class BosonOrbit extends StatefulWidget {
   /// Sits still in the middle of the ring.
   final Widget? child;
 
-  /// Degrees clockwise from three o'clock. A turning particle starts here.
+  /// Where the particle starts, in degrees clockwise from three o'clock.
   final double angle;
 
-  /// Time for one full turn. Null keeps the particle at rest.
+  /// Time for one full turn. Null leaves the particle out.
   final Duration? period;
 
   /// Particle diameter. Defaults to a tenth of [size], and at least 10.
@@ -115,25 +115,26 @@ class _BosonOrbitState extends State<BosonOrbit>
             ),
           ),
           ?widget.child,
-          Positioned.fill(
-            child: RotationTransition(
-              turns: turns ?? AlwaysStoppedAnimation(rest),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Transform.translate(
-                  offset: Offset(particle / 2 - _ringWidth / 2, 0),
-                  child: DecoratedBox(
-                    key: BosonOrbit.particleKey,
-                    decoration: BoxDecoration(
-                      color: widget.particleColor,
-                      shape: BoxShape.circle,
+          if (turns != null)
+            Positioned.fill(
+              child: RotationTransition(
+                turns: turns,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Transform.translate(
+                    offset: Offset(particle / 2 - _ringWidth / 2, 0),
+                    child: DecoratedBox(
+                      key: BosonOrbit.particleKey,
+                      decoration: BoxDecoration(
+                        color: widget.particleColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: SizedBox.square(dimension: particle),
                     ),
-                    child: SizedBox.square(dimension: particle),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

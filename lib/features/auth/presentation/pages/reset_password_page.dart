@@ -149,7 +149,6 @@ class _ResetSentCard extends StatelessWidget {
           children: [
             const BosonOrbit(
               size: 84,
-              angle: -45,
               child: BosonGlyph(BosonGlyphs.mail, size: 30),
             ),
             const SizedBox(height: BosonSpacing.pageMargin),
