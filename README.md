@@ -249,13 +249,12 @@ If the local signing files are missing, restore `android/key.properties` from th
 
 ## Design
 
-The app uses Material 3 in light mode. The visual system is a calm, minimal electronics storefront: Midnight Navy (`#233A5E`) as the primary colour, a cool canvas (`#F7F8FA`), and hairline borders.
+The app uses Material 3 in light mode. The visual system is a calm, minimal electronics storefront: ink (`#0F1D33`) on white, soft grey stages (`#EEF1F4`) under the product photos, and hairline dividers. One teal particle (`#0E7C78`) marks the current choice, stock, and order progress, and it circles the name on the splash screen.
 
 Typography is bundled locally:
 
-- Red Hat Display for headings
-- Commissioner for body text
-- Reddit Mono for prices and technical values
+- Alexandria for headings, buttons, and prices
+- IBM Plex Sans for body text and figures
 
 The in-app brand mark is the `BOSON` wordmark. Launcher artwork lives in [`assets/brand/`](assets/brand/). Android launcher icons are generated from those sources.
 

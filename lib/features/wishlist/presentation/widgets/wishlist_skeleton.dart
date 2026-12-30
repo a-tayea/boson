@@ -22,16 +22,16 @@ class WishlistSkeleton extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: _WishlistCardBone()),
-              SizedBox(width: BosonSpacing.md),
+              SizedBox(width: 14),
               Expanded(child: _WishlistCardBone()),
             ],
           ),
-          SizedBox(height: BosonSpacing.md),
+          SizedBox(height: 28),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: _WishlistCardBone()),
-              SizedBox(width: BosonSpacing.md),
+              SizedBox(width: 14),
               Expanded(child: _WishlistCardBone()),
             ],
           ),
@@ -46,26 +46,20 @@ class _WishlistCardBone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(
-              aspectRatio: 4 / 3,
-              child: Bone(uniRadius: BosonRadii.sm),
-            ),
-            SizedBox(height: BosonSpacing.sm),
-            Bone.text(width: 120),
-            SizedBox(height: BosonSpacing.xs),
-            Bone.text(width: 72),
-            SizedBox(height: BosonSpacing.sm),
-            Bone(height: BosonSpacing.touchTarget, uniRadius: BosonRadii.full),
-          ],
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 1 / 1.12,
+          child: Bone(uniRadius: BosonRadii.stage),
         ),
-      ),
+        SizedBox(height: BosonSpacing.md),
+        Bone.text(width: 120),
+        SizedBox(height: BosonSpacing.sm),
+        Bone.text(width: 72),
+        SizedBox(height: BosonSpacing.md),
+        Bone(height: BosonSpacing.touchTarget, uniRadius: BosonRadii.control),
+      ],
     );
   }
 }

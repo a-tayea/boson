@@ -1,9 +1,11 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
-/// Back control and an optional centered title for an auth screen.
+/// Back control with a title next to it, or a centered lockup.
 class AuthScreenHeader extends StatelessWidget {
   /// Creates a header. [middle] replaces [title] when the screen has a lockup.
   const AuthScreenHeader({
@@ -20,7 +22,7 @@ class AuthScreenHeader extends StatelessWidget {
   /// Back action. Null disables the button. The screen decides where it goes.
   final VoidCallback? onBack;
 
-  /// Centered title. Ignored when [middle] is set.
+  /// Short title. Ignored when [middle] is set.
   final String? title;
 
   /// Centered lockup. Used by the login screen.
@@ -28,50 +30,72 @@ class AuthScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final lockup = middle;
-    final label = title;
-    return Row(
-      children: [
-        IconButton(
-          tooltip: backLabel,
-          onPressed: onBack,
-          icon: const BackButtonIcon(),
-        ),
-        Expanded(
-          child:
-              lockup ??
-              (label == null
-                  ? const SizedBox.shrink()
-                  : Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: type.titleMd.copyWith(color: scheme.onSurface),
-                    )),
-        ),
-        const SizedBox(width: BosonSpacing.touchTarget),
-      ],
+    if (lockup == null) {
+      return BosonBackBar(tooltip: backLabel, onBack: onBack, title: title);
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: BosonSpacing.sm,
+        vertical: BosonSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: backLabel,
+            onPressed: onBack,
+            icon: const BackButtonIcon(),
+          ),
+          Expanded(child: Center(child: lockup)),
+          const SizedBox(width: BosonSpacing.touchTarget),
+        ],
+      ),
     );
   }
 }
 
-/// White form card used by the auth screens.
-class AuthFormCard extends StatelessWidget {
-  /// Creates a card around [child].
-  const AuthFormCard({required this.child, super.key});
+/// Large light title with one quiet line under it.
+class AuthHeading extends StatelessWidget {
+  /// Creates the heading. [large] is the size used by the sign-in screen.
+  const AuthHeading({
+    required this.title,
+    required this.subtitle,
+    this.large = false,
+    super.key,
+  });
 
-  /// Form contents.
-  final Widget child;
+  /// What the screen is for.
+  final String title;
+
+  /// What happens next.
+  final String subtitle;
+
+  /// Uses the display size.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: child,
-      ),
+    final type = BosonTypeScale.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: (large ? type.displayLg : type.displayLgMobile).copyWith(
+              color: scheme.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          subtitle,
+          style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: BosonSpacing.xxl),
+      ],
     );
   }
 }
@@ -99,20 +123,31 @@ class AuthPageBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            BosonSpacing.pageMargin,
-            0,
-            BosonSpacing.pageMargin,
-            BosonSpacing.xl,
-          ),
-          child: Column(
-            children: [
-              header,
-              Expanded(child: ListView(children: children)),
-              ?footer,
-            ],
-          ),
+        child: Column(
+          children: [
+            header,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  BosonSpacing.xl,
+                  BosonSpacing.xl,
+                  BosonSpacing.xl,
+                  BosonSpacing.xl,
+                ),
+                children: children,
+              ),
+            ),
+            if (footer != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  BosonSpacing.xl,
+                  BosonSpacing.xs,
+                  BosonSpacing.xl,
+                  BosonSpacing.md,
+                ),
+                child: footer,
+              ),
+          ],
         ),
       ),
     );
@@ -132,37 +167,12 @@ class AuthErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final retry = onRetry;
-    return Semantics(
+    return BosonNotice(
+      kind: BosonNoticeKind.error,
+      message: message,
+      actionLabel: AppLocalizations.of(context).retry,
+      onAction: onRetry,
       liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: const BorderRadius.all(Radius.circular(BosonRadii.md)),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(Icons.error_outline, color: scheme.error),
-              ),
-              const SizedBox(width: BosonSpacing.sm),
-              Expanded(
-                child: Text(
-                  message,
-                  style: type.bodySm.copyWith(color: scheme.onErrorContainer),
-                ),
-              ),
-              if (retry != null)
-                TextButton(onPressed: retry, child: Text(l10n.retry)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

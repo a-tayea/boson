@@ -19,7 +19,7 @@ class OrdersListSkeleton extends StatelessWidget {
           BosonSpacing.xl,
         ),
         itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(height: BosonSpacing.md),
+        separatorBuilder: (_, _) => const SizedBox(height: 40),
         itemBuilder: (_, _) => const _OrderCardBone(),
       ),
     );
@@ -60,15 +60,23 @@ class OrderDetailsSkeleton extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Bone.text(width: 180),
-            SizedBox(height: BosonSpacing.sm),
-            Bone.text(width: 120),
-            SizedBox(height: BosonSpacing.lg),
-            Bone(height: 48),
-            SizedBox(height: BosonSpacing.lg),
-            Bone(height: 120),
-            SizedBox(height: BosonSpacing.lg),
-            Bone(height: 88),
+            Bone(width: 200, height: 28, uniRadius: BosonRadii.sm),
+            SizedBox(height: BosonSpacing.md),
+            Bone.text(width: 140),
+            SizedBox(height: BosonSpacing.xl),
+            Bone(width: double.infinity, height: 48, uniRadius: BosonRadii.md),
+            SizedBox(height: BosonSpacing.section),
+            Bone(
+              width: double.infinity,
+              height: 120,
+              uniRadius: BosonRadii.stage,
+            ),
+            SizedBox(height: BosonSpacing.section),
+            Bone(
+              width: double.infinity,
+              height: 160,
+              uniRadius: BosonRadii.stage,
+            ),
           ],
         ),
       ),
@@ -81,29 +89,23 @@ class _OrderCardBone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Bone.text(width: 140),
+        SizedBox(height: BosonSpacing.sm),
+        Bone.text(width: 88),
+        SizedBox(height: 14),
+        Row(
           children: [
-            Bone.text(width: 140),
-            SizedBox(height: BosonSpacing.sm),
-            Bone.text(width: 88),
-            SizedBox(height: BosonSpacing.md),
-            Row(
-              children: [
-                Bone.square(size: 48),
-                SizedBox(width: BosonSpacing.sm),
-                Bone.square(size: 48),
-              ],
-            ),
-            SizedBox(height: BosonSpacing.md),
-            Bone.text(width: 96),
+            Bone(width: 60, height: 60, uniRadius: BosonRadii.md),
+            SizedBox(width: BosonSpacing.sm),
+            Bone(width: 60, height: 60, uniRadius: BosonRadii.md),
           ],
         ),
-      ),
+        SizedBox(height: 14),
+        Bone.text(width: 110),
+      ],
     );
   }
 }

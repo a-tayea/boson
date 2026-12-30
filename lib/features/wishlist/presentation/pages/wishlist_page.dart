@@ -1,5 +1,6 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
 import 'package:boson/features/wishlist/presentation/bloc/wishlist_bloc.dart';
@@ -90,32 +91,17 @@ class _WishlistHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        BosonSpacing.xs,
-        BosonSpacing.xs,
-        BosonSpacing.pageMargin,
-        BosonSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: l10n.backToProfile,
-            onPressed: onLeave,
-            icon: const BackButtonIcon(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BosonBackBar(tooltip: l10n.backToProfile, onBack: onLeave),
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: BosonSpacing.pageMargin,
           ),
-          Expanded(
-            child: Text(
-              l10n.wishlist,
-              textAlign: TextAlign.center,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
-            ),
-          ),
-          const SizedBox.square(dimension: BosonSpacing.touchTarget),
-        ],
-      ),
+          child: BosonPageTitle(l10n.wishlist),
+        ),
+      ],
     );
   }
 }
@@ -133,7 +119,7 @@ class _WishlistBody extends StatelessWidget {
       WishlistInitial() || WishlistLoading() => const WishlistSkeleton(),
       WishlistLoadFailure() => CatalogFeedback(
         title: l10n.couldNotLoadWishlist,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: onRetry,
       ),
@@ -157,7 +143,7 @@ class _ReadyWishlist extends StatelessWidget {
     if (state.listStatus == WishlistListStatus.failure) {
       return CatalogFeedback(
         title: l10n.couldNotLoadWishlist,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: onRetry,
       );

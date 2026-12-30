@@ -13,24 +13,25 @@ class CartSkeleton extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(
           BosonSpacing.pageMargin,
-          BosonSpacing.lg,
+          BosonSpacing.xl,
           BosonSpacing.pageMargin,
           BosonSpacing.xl,
         ),
         children: const [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Bone.text(width: 72),
-              SizedBox(width: BosonSpacing.sm),
+              Bone(width: 104, height: 36, uniRadius: 10),
+              SizedBox(width: BosonSpacing.md),
               Bone.text(width: 64),
             ],
           ),
-          SizedBox(height: BosonSpacing.lg),
+          SizedBox(height: BosonSpacing.xxl),
           _LineBone(),
-          SizedBox(height: BosonSpacing.md),
+          SizedBox(height: 40),
           _LineBone(),
-          SizedBox(height: BosonSpacing.lg),
-          Bone(height: 148, uniRadius: BosonRadii.lg),
+          SizedBox(height: 40),
+          Bone(height: 190, uniRadius: BosonRadii.panel),
         ],
       ),
     );
@@ -42,30 +43,24 @@ class _LineBone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Bone(width: 96, height: 96, uniRadius: BosonRadii.md),
-            SizedBox(width: BosonSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Bone.text(width: 140),
-                  SizedBox(height: BosonSpacing.sm),
-                  Bone.text(width: 96),
-                  SizedBox(height: BosonSpacing.md),
-                  Bone.text(width: 72),
-                ],
-              ),
-            ),
-          ],
+    return const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Bone(width: 104, height: 104, uniRadius: BosonRadii.lg),
+        SizedBox(width: BosonSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Bone.text(width: 140),
+              SizedBox(height: BosonSpacing.sm),
+              Bone.text(width: 96),
+              SizedBox(height: BosonSpacing.md),
+              Bone.text(width: 72),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

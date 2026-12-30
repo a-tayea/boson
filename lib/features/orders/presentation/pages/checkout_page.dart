@@ -4,6 +4,11 @@ import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_status_colors.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/boson_dot.dart';
+import 'package:boson/core/widgets/boson_dot_label.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/features/cart/domain/entities/cart_line.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
@@ -11,7 +16,6 @@ import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
 import 'package:boson/features/cart/presentation/cart_display.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
-import 'package:boson/features/catalog/presentation/widgets/catalog_image.dart';
 import 'package:boson/features/orders/domain/entities/cart_total.dart';
 import 'package:boson/features/orders/presentation/bloc/order_bloc.dart';
 import 'package:boson/features/orders/presentation/bloc/order_event.dart';
@@ -20,6 +24,7 @@ import 'package:boson/features/orders/presentation/checkout_messages.dart';
 import 'package:boson/features/orders/presentation/checkout_session.dart';
 import 'package:boson/features/orders/presentation/widgets/checkout_banner.dart';
 import 'package:boson/features/orders/presentation/widgets/checkout_skeleton.dart';
+import 'package:boson/features/orders/presentation/widgets/order_parts.dart';
 import 'package:boson/features/profile/domain/egyptian_phone.dart';
 import 'package:boson/features/profile/domain/entities/profile.dart';
 import 'package:boson/features/profile/domain/use_cases/profile_use_cases.dart';
@@ -420,7 +425,7 @@ class _CheckoutBody extends StatelessWidget {
           Expanded(
             child: CatalogFeedback(
               title: l10n.checkoutCartEmpty,
-              icon: Icons.shopping_cart_outlined,
+              glyph: BosonGlyphs.cart,
               actionLabel: l10n.backToCart,
               onAction: () => context.go('/cart'),
             ),
@@ -459,7 +464,7 @@ class _CheckoutBody extends StatelessWidget {
     if (checkoutCartMergeFailed(cartState)) {
       return CatalogFeedback(
         title: l10n.cartMergeFailed,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () {
           context.read<CartBloc>().add(const CartRetryRequested());
@@ -469,7 +474,7 @@ class _CheckoutBody extends StatelessWidget {
     if (checkoutCartPersistBlocked(cartState)) {
       return CatalogFeedback(
         title: l10n.cartPersistFailed,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () {
           context.read<CartBloc>().add(const CartRetryRequested());
@@ -479,7 +484,7 @@ class _CheckoutBody extends StatelessWidget {
     if (cartState is CartLoadFailure) {
       return CatalogFeedback(
         title: l10n.cartLoadFailed,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () {
           context.read<CartBloc>().add(const CartRetryRequested());
@@ -490,7 +495,7 @@ class _CheckoutBody extends StatelessWidget {
         _savedProfile(profileState) == null) {
       return CatalogFeedback(
         title: l10n.profileLoadFailed,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () {
           context.read<ProfileCubit>().load();
@@ -501,7 +506,7 @@ class _CheckoutBody extends StatelessWidget {
         checkoutDisplayedTotal(orderState) == null) {
       return CatalogFeedback(
         title: l10n.checkoutTotalFailed,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () {
           context.read<OrderBloc>().add(const OrderTotalReloadRequested());
@@ -551,9 +556,9 @@ class _CheckoutBody extends StatelessWidget {
             area: area,
             enabled: fieldsEnabled,
           ),
-          const SizedBox(height: BosonSpacing.lg),
+          const SizedBox(height: BosonSpacing.section),
           const _CashOnDeliveryCard(),
-          const SizedBox(height: BosonSpacing.lg),
+          const SizedBox(height: BosonSpacing.section),
           _SummaryCard(lines: lines, total: total, l10n: l10n),
         ],
       ),
@@ -562,16 +567,13 @@ class _CheckoutBody extends StatelessWidget {
 
   List<Widget> _notices(BuildContext context, List<CartLine> lines) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final status = BosonStatusColors.of(context);
     final notices = <Widget>[];
     if (checkoutUncertain(orderState)) {
       notices.add(
         CheckoutBanner(
           title: l10n.orderUncertainTitle,
           body: l10n.orderUncertainBody,
-          background: scheme.secondaryContainer,
-          foreground: scheme.onSecondaryContainer,
+          kind: BosonNoticeKind.info,
         ),
       );
     } else if (priceChanged || _failureIs<PriceChangedFailure>(orderState)) {
@@ -579,8 +581,7 @@ class _CheckoutBody extends StatelessWidget {
         CheckoutBanner(
           title: l10n.priceChangedTitle,
           body: l10n.priceChangedBody,
-          background: status.warningContainer,
-          foreground: status.onWarningContainer,
+          kind: BosonNoticeKind.warning,
         ),
       );
     } else if (_lineUnavailable(lines)) {
@@ -588,8 +589,7 @@ class _CheckoutBody extends StatelessWidget {
         CheckoutBanner(
           title: l10n.itemUnavailableTitle,
           body: l10n.itemUnavailableBody,
-          background: scheme.errorContainer,
-          foreground: scheme.onErrorContainer,
+          kind: BosonNoticeKind.error,
         ),
       );
     } else if (_lineShort(lines) || _failureIs<StockFailure>(orderState)) {
@@ -597,8 +597,7 @@ class _CheckoutBody extends StatelessWidget {
         CheckoutBanner(
           title: l10n.insufficientStockTitle,
           body: l10n.insufficientStockBody(_shortStock(lines)),
-          background: status.warningContainer,
-          foreground: status.onWarningContainer,
+          kind: BosonNoticeKind.warning,
         ),
       );
     } else if (orderState case final OrderPlaceFailure failure) {
@@ -606,8 +605,7 @@ class _CheckoutBody extends StatelessWidget {
         CheckoutBanner(
           title: l10n.checkoutPlaceFailed,
           body: checkoutFailureText(l10n, failure.failure),
-          background: scheme.errorContainer,
-          foreground: scheme.onErrorContainer,
+          kind: BosonNoticeKind.error,
         ),
       );
     } else if (profileState case final ProfileSaveFailure saveFailure) {
@@ -615,8 +613,7 @@ class _CheckoutBody extends StatelessWidget {
         CheckoutBanner(
           title: l10n.checkoutPlaceFailed,
           body: checkoutFailureText(l10n, saveFailure.failure),
-          background: scheme.errorContainer,
-          foreground: scheme.onErrorContainer,
+          kind: BosonNoticeKind.error,
         ),
       );
     }
@@ -626,7 +623,7 @@ class _CheckoutBody extends StatelessWidget {
     return [
       for (final notice in notices) ...[
         notice,
-        const SizedBox(height: BosonSpacing.md),
+        const SizedBox(height: BosonSpacing.xl),
       ],
     ];
   }
@@ -674,44 +671,28 @@ class _CheckoutHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        BosonSpacing.xs,
-        BosonSpacing.xs,
-        BosonSpacing.pageMargin,
-        BosonSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: l10n.back,
-            onPressed: canLeave ? onLeave : null,
-            icon: const BackButtonIcon(),
+    return BosonBackBar(
+      tooltip: l10n.back,
+      title: l10n.checkoutTitle,
+      onBack: canLeave ? onLeave : null,
+      trailing: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(BosonRadii.sm),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 10,
+            vertical: 6,
           ),
-          Expanded(
-            child: Text(
-              l10n.checkoutTitle,
-              textAlign: TextAlign.center,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
+          child: Text(
+            l10n.checkoutCodChip,
+            style: type.caption.copyWith(
+              fontWeight: FontWeight.w500,
+              color: scheme.onSurface,
             ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainer,
-              borderRadius: const BorderRadius.all(Radius.circular(999)),
-            ),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: BosonSpacing.sm,
-                vertical: BosonSpacing.xs,
-              ),
-              child: Text(
-                l10n.checkoutCodChip,
-                style: type.labelSm.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -743,89 +724,76 @@ class _DeliveryCard extends StatelessWidget {
         saved != null &&
         ((saved!.addressLine ?? '').isNotEmpty ||
             (saved!.city ?? '').isNotEmpty);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.contactAndDelivery,
-                    style: type.titleMd.copyWith(color: scheme.onSurface),
-                  ),
-                ),
-                if (hasSaved)
-                  Text(
-                    l10n.savedAddress,
-                    style: type.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: BosonSpacing.md),
-            _CheckoutField(
-              controller: phone,
-              label: l10n.phoneNumber,
-              hint: l10n.phoneHint,
-              enabled: enabled,
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.next,
-              style: type.monoMd,
-              validator: (value) => _phoneError(l10n, value ?? ''),
-            ),
-            const SizedBox(height: BosonSpacing.md),
-            _CheckoutField(
-              controller: address,
-              label: l10n.addressLine,
-              enabled: enabled,
-              textInputAction: TextInputAction.next,
-              maxLines: 2,
-              maxLength: UpdateProfile.addressLineMaxLength,
-              validator: (value) => _requiredError(
-                l10n,
-                value ?? '',
-                empty: l10n.addressLineRequired,
-                maxLength: UpdateProfile.addressLineMaxLength,
+            Expanded(child: OrderSectionTitle(l10n.contactAndDelivery)),
+            if (hasSaved)
+              Text(
+                l10n.savedAddress,
+                style: type.caption.copyWith(color: scheme.onSurfaceVariant),
               ),
-            ),
-            const SizedBox(height: BosonSpacing.md),
-            _CheckoutField(
-              controller: city,
-              label: l10n.city,
-              enabled: enabled,
-              textInputAction: TextInputAction.next,
-              maxLength: UpdateProfile.cityMaxLength,
-              validator: (value) => _requiredError(
-                l10n,
-                value ?? '',
-                empty: l10n.cityRequired,
-                maxLength: UpdateProfile.cityMaxLength,
-              ),
-            ),
-            const SizedBox(height: BosonSpacing.md),
-            _CheckoutField(
-              controller: area,
-              label: l10n.areaOptional,
-              hint: l10n.areaHint,
-              enabled: enabled,
-              textInputAction: TextInputAction.done,
-              maxLength: UpdateProfile.areaMaxLength,
-              validator: (value) {
-                final text = (value ?? '').trim();
-                if (text.length > UpdateProfile.areaMaxLength) {
-                  return l10n.fieldTooLong;
-                }
-                return null;
-              },
-            ),
           ],
         ),
-      ),
+        const SizedBox(height: BosonSpacing.lg),
+        _CheckoutField(
+          controller: phone,
+          label: l10n.phoneNumber,
+          hint: l10n.phoneHint,
+          enabled: enabled,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          style: type.figuresMd,
+          validator: (value) => _phoneError(l10n, value ?? ''),
+        ),
+        const SizedBox(height: BosonSpacing.lg),
+        _CheckoutField(
+          controller: address,
+          label: l10n.addressLine,
+          enabled: enabled,
+          textInputAction: TextInputAction.next,
+          maxLines: 2,
+          maxLength: UpdateProfile.addressLineMaxLength,
+          validator: (value) => _requiredError(
+            l10n,
+            value ?? '',
+            empty: l10n.addressLineRequired,
+            maxLength: UpdateProfile.addressLineMaxLength,
+          ),
+        ),
+        const SizedBox(height: BosonSpacing.lg),
+        _CheckoutField(
+          controller: city,
+          label: l10n.city,
+          enabled: enabled,
+          textInputAction: TextInputAction.next,
+          maxLength: UpdateProfile.cityMaxLength,
+          validator: (value) => _requiredError(
+            l10n,
+            value ?? '',
+            empty: l10n.cityRequired,
+            maxLength: UpdateProfile.cityMaxLength,
+          ),
+        ),
+        const SizedBox(height: BosonSpacing.lg),
+        _CheckoutField(
+          controller: area,
+          label: l10n.areaOptional,
+          hint: l10n.areaHint,
+          enabled: enabled,
+          textInputAction: TextInputAction.done,
+          maxLength: UpdateProfile.areaMaxLength,
+          validator: (value) {
+            final text = (value ?? '').trim();
+            if (text.length > UpdateProfile.areaMaxLength) {
+              return l10n.fieldTooLong;
+            }
+            return null;
+          },
+        ),
+      ],
     );
   }
 }
@@ -911,69 +879,53 @@ class _CashOnDeliveryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.paymentMethod,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OrderSectionTitle(l10n.paymentMethod),
+        const SizedBox(height: 14),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(BosonRadii.lg),
+            border: Border.all(color: scheme.primary, width: 1.5),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 18,
+              vertical: BosonSpacing.lg,
             ),
-            const SizedBox(height: BosonSpacing.md),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(BosonRadii.md),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.payments_outlined,
+                  size: 28,
+                  color: scheme.onSurface,
                 ),
-                border: Border.all(color: scheme.primary, width: 2),
-              ),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-                child: Row(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(BosonRadii.sm),
+                const SizedBox(width: BosonSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.cashOnDelivery,
+                        style: type.titleMd.copyWith(color: scheme.onSurface),
+                      ),
+                      Text(
+                        l10n.payOnArrival,
+                        style: type.bodySm.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      child: SizedBox.square(
-                        dimension: 40,
-                        child: Icon(Icons.payments, color: scheme.onPrimary),
-                      ),
-                    ),
-                    const SizedBox(width: BosonSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.cashOnDelivery,
-                            style: type.titleSm.copyWith(
-                              color: scheme.onSurface,
-                            ),
-                          ),
-                          Text(
-                            l10n.payOnArrival,
-                            style: type.bodySm.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.check_circle, color: scheme.primary),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: BosonSpacing.sm),
+                const BosonDot(size: 12),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -993,42 +945,38 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.orderSummary,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OrderSectionTitle(l10n.orderSummary),
+        const SizedBox(height: 6),
+        if (lines.isEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: BosonSpacing.md,
             ),
-            const SizedBox(height: BosonSpacing.md),
-            if (lines.isEmpty)
-              Text(
-                l10n.checkoutCartEmpty,
-                style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
-              )
-            else
-              for (final line in lines) ...[
-                _SummaryLine(line: line),
-                const SizedBox(height: BosonSpacing.md),
-              ],
-            const Divider(),
-            const SizedBox(height: BosonSpacing.sm),
-            _MoneyRow(label: l10n.subtotal, amount: total.subtotal),
-            const SizedBox(height: BosonSpacing.sm),
-            _MoneyRow(label: l10n.shippingFee, amount: total.shipping),
-            const SizedBox(height: BosonSpacing.sm),
-            _MoneyRow(
-              label: l10n.finalPayableTotal,
-              amount: total.total,
-              emphasize: true,
+            child: Text(
+              l10n.checkoutCartEmpty,
+              style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
             ),
+          )
+        else
+          for (final (index, line) in lines.indexed) ...[
+            if (index > 0) const Divider(),
+            _SummaryLine(line: line),
           ],
+        const Divider(),
+        const SizedBox(height: BosonSpacing.lg),
+        OrderAmountRow(label: l10n.subtotal, amount: total.subtotal),
+        const SizedBox(height: BosonSpacing.sm),
+        OrderAmountRow(label: l10n.shippingFee, amount: total.shipping),
+        const SizedBox(height: BosonSpacing.md),
+        OrderAmountRow(
+          label: l10n.finalPayableTotal,
+          amount: total.total,
+          emphasize: true,
         ),
-      ),
+      ],
     );
   }
 }
@@ -1041,7 +989,6 @@ class _SummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
     final l10n = AppLocalizations.of(context);
     final variant = cartVariantLabel(line);
     final meta = <String>[
@@ -1049,123 +996,29 @@ class _SummaryLine extends StatelessWidget {
       l10n.lineQuantity(line.quantity),
     ].join(' · ');
     final urls = context.read<CatalogImageUrls>();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox.square(
-          dimension: 56,
-          child: CatalogImage(url: urls.urlFor(line.thumbnailPath)),
-        ),
-        const SizedBox(width: BosonSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                line.name,
-                style: type.titleSm.copyWith(color: scheme.onSurface),
-              ),
-              Text(
-                meta,
-                style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              if (!line.isAvailable) ...[
-                const SizedBox(height: BosonSpacing.xs),
-                _LineFlag(
-                  label: l10n.unavailable,
-                  background: scheme.errorContainer,
-                  foreground: scheme.onErrorContainer,
-                ),
-              ] else if (line.isShort) ...[
-                const SizedBox(height: BosonSpacing.xs),
-                _LineFlag(
-                  label: l10n.onlyLeft(line.stock),
-                  background: BosonStatusColors.of(context).warningContainer,
-                  foreground: BosonStatusColors.of(context).onWarningContainer,
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: BosonSpacing.sm),
-        Text(
-          formatPiasters(line.unitPricePiasters * line.quantity),
-          style: type.priceSm.copyWith(color: scheme.onSurface),
-        ),
-      ],
-    );
-  }
-}
-
-class _LineFlag extends StatelessWidget {
-  const _LineFlag({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      widthFactor: 1,
-      heightFactor: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: const BorderRadius.all(
-            Radius.circular(BosonRadii.full),
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.sm,
-            vertical: BosonSpacing.xs,
-          ),
-          child: Text(
-            label,
-            style: BosonTypeScale.of(context).labelSm
-                .copyWith(color: foreground),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MoneyRow extends StatelessWidget {
-  const _MoneyRow({
-    required this.label,
-    required this.amount,
-    this.emphasize = false,
-  });
-
-  final String label;
-  final int amount;
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final labelStyle = emphasize
-        ? type.titleMd.copyWith(color: scheme.onSurface)
-        : type.bodyMd.copyWith(color: scheme.onSurfaceVariant);
-    final amountStyle = emphasize
-        ? type.priceLg.copyWith(color: scheme.primary)
-        : type.monoMd.copyWith(color: scheme.onSurface);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Expanded(child: Text(label, style: labelStyle)),
-        const SizedBox(width: BosonSpacing.md),
-        Text(formatPiasters(amount), style: amountStyle),
-      ],
+    final warning = BosonStatusColors.of(context).warning;
+    final Widget? flag;
+    if (!line.isAvailable) {
+      flag = BosonDotLabel(
+        label: l10n.unavailable,
+        dot: BosonDot(size: 8, color: scheme.error, fill: BosonDotFill.none),
+        color: scheme.error,
+      );
+    } else if (line.isShort) {
+      flag = BosonDotLabel(
+        label: l10n.onlyLeft(line.stock),
+        dot: BosonDot(size: 8, color: warning, fill: BosonDotFill.half),
+        color: warning,
+      );
+    } else {
+      flag = null;
+    }
+    return OrderProductLine(
+      imageUrl: urls.urlFor(line.thumbnailPath),
+      name: line.name,
+      meta: meta,
+      flag: flag,
+      amount: formatPiasters(line.unitPricePiasters * line.quantity),
     );
   }
 }
@@ -1235,10 +1088,11 @@ class _PlaceBar extends StatelessWidget {
                     ? _PlacingLabel(label: l10n.placingOrder)
                     : Text(
                         l10n.placeOrderWithTotal(formatPiasters(total.total)),
+                        textAlign: TextAlign.center,
                       ),
               ),
               if (canRetry) ...[
-                const SizedBox(height: BosonSpacing.sm),
+                const SizedBox(height: 10),
                 OutlinedButton(
                   onPressed: onRetry,
                   child: Text(l10n.retryPlaceOrder),

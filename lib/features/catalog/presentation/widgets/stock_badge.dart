@@ -1,11 +1,11 @@
-import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_status_colors.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_dot.dart';
+import 'package:boson/core/widgets/boson_dot_label.dart';
 import 'package:boson/features/catalog/domain/variant_selection.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
-/// Stock pill. Cards use the boolean. Details passes the selected count.
+/// Stock state. Cards use the boolean. Details passes the selected count.
 class StockBadge extends StatelessWidget {
   /// Creates a badge for [inStock].
   ///
@@ -29,44 +29,30 @@ class StockBadge extends StatelessWidget {
     final label = count == null
         ? (inStock ? StockLabel.inStock : StockLabel.outOfStock)
         : stockLabelFor(count);
-    final Color background;
-    final Color foreground;
-    final String text;
-    switch (label) {
-      case StockLabel.outOfStock:
-        background = scheme.errorContainer;
-        foreground = scheme.onErrorContainer;
-        text = l10n.outOfStock;
-      case StockLabel.lowStock:
-        background = status.warningContainer;
-        foreground = status.onWarningContainer;
-        text = l10n.onlyLeft(count!);
-      case StockLabel.inStock:
-        background = status.successContainer;
-        foreground = status.onSuccessContainer;
-        text = l10n.inStock;
-    }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      widthFactor: 1,
-      heightFactor: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(BosonRadii.full),
+    final large = count != null;
+    return switch (label) {
+      StockLabel.outOfStock => BosonDotLabel(
+        label: l10n.outOfStock,
+        dot: BosonDot(
+          size: 8,
+          color: scheme.onSurfaceVariant,
+          fill: BosonDotFill.none,
         ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.sm,
-            vertical: BosonSpacing.xs,
-          ),
-          child: Text(
-            text,
-            style: BosonTypeScale.of(context).labelSm
-                .copyWith(color: foreground),
-          ),
-        ),
+        color: scheme.onSurfaceVariant,
+        large: large,
       ),
-    );
+      StockLabel.lowStock => BosonDotLabel(
+        label: l10n.onlyLeft(count!),
+        dot: BosonDot(size: 8, color: status.warning, fill: BosonDotFill.half),
+        color: status.warning,
+        large: large,
+      ),
+      StockLabel.inStock => BosonDotLabel(
+        label: l10n.inStock,
+        dot: BosonDot(color: status.success),
+        color: scheme.onSurface,
+        large: large,
+      ),
+    };
   }
 }

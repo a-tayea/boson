@@ -1,4 +1,3 @@
-import 'package:boson/core/theme/boson_colors.dart';
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/features/catalog/domain/entities/product_rating.dart';
@@ -47,17 +46,29 @@ class _Rated extends StatelessWidget {
     final type = BosonTypeScale.of(context);
     final variant = Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.star, size: 16, color: BosonColors.warning),
+        Icon(
+          Icons.star_rounded,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
         const SizedBox(width: BosonSpacing.xs),
         Text(
           average.toStringAsFixed(1),
-          style: type.monoSm.copyWith(
+          style: type.caption.copyWith(
+            fontWeight: FontWeight.w500,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         const SizedBox(width: BosonSpacing.xs),
-        Text('($count)', style: type.caption.copyWith(color: variant)),
+        Flexible(
+          child: Text(
+            '($count)',
+            overflow: TextOverflow.ellipsis,
+            style: type.caption.copyWith(color: variant),
+          ),
+        ),
       ],
     );
   }

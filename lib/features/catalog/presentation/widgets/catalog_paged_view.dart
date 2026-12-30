@@ -1,5 +1,5 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/features/catalog/presentation/catalog_list_body.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dart';
 import 'package:boson/l10n/app_localizations.dart';
@@ -168,38 +168,18 @@ class _LoadMoreError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final retry = onRetry;
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         BosonSpacing.pageMargin,
-        BosonSpacing.md,
+        0,
         BosonSpacing.pageMargin,
-        BosonSpacing.xl,
+        BosonSpacing.xxl,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(BosonRadii.md),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-          child: Row(
-            children: [
-              Icon(Icons.error_outline, color: scheme.error),
-              const SizedBox(width: BosonSpacing.sm),
-              Expanded(
-                child: Text(
-                  l10n.couldNotLoadMore,
-                  style: type.bodySm.copyWith(color: scheme.onErrorContainer),
-                ),
-              ),
-              if (retry != null)
-                TextButton(onPressed: retry, child: Text(l10n.retry)),
-            ],
-          ),
-        ),
+      child: BosonNotice(
+        kind: BosonNoticeKind.error,
+        message: l10n.couldNotLoadMore,
+        actionLabel: l10n.retry,
+        onAction: onRetry,
       ),
     );
   }

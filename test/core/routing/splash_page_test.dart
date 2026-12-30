@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/core/routing/splash_page.dart';
 import 'package:boson/core/theme/boson_theme.dart';
+import 'package:boson/core/widgets/boson_orbit.dart';
+import 'package:boson/core/widgets/boson_wordmark.dart';
 import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
@@ -85,5 +87,60 @@ void main() {
 
     expect(bloc.state, isA<AuthInitial>());
     verifyNever(repository.getCurrentUser);
+  });
+
+  Future<void> expectFullTurn(WidgetTester tester) async {
+    final particle = find.byKey(BosonOrbit.particleKey);
+    final middle = tester.getCenter(find.byType(BosonOrbit));
+    final quarter = SplashPage.orbitPeriod ~/ 4;
+
+    final start = tester.getCenter(particle) - middle;
+    await tester.pump(quarter);
+    final afterQuarter = tester.getCenter(particle) - middle;
+    await tester.pump(quarter);
+    final afterHalf = tester.getCenter(particle) - middle;
+    await tester.pump(quarter * 2);
+    final afterFull = tester.getCenter(particle) - middle;
+
+    // Same distance from the middle all the way, clockwise.
+    expect(afterQuarter.distance, moreOrLessEquals(start.distance));
+    expect(
+      afterQuarter,
+      offsetMoreOrLessEquals(Offset(-start.dy, start.dx), epsilon: 0.5),
+    );
+    expect(afterHalf, offsetMoreOrLessEquals(-start, epsilon: 0.5));
+    expect(afterFull, offsetMoreOrLessEquals(start, epsilon: 0.5));
+  }
+
+  testWidgets('the name and its orbit sit in the middle', (tester) async {
+    await pumpSplash(tester);
+    final middle = tester.getCenter(find.byType(SplashPage));
+
+    expect(
+      tester.getCenter(find.byType(BosonOrbit)),
+      offsetMoreOrLessEquals(middle, epsilon: 1),
+    );
+    expect(
+      tester.getCenter(find.byType(BosonWordmark)),
+      offsetMoreOrLessEquals(middle, epsilon: 1),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the particle keeps turning around the name', (tester) async {
+    await pumpSplash(tester);
+    await expectFullTurn(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the particle still turns when animations are reduced', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpSplash(tester);
+    await expectFullTurn(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

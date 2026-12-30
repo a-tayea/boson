@@ -1,5 +1,6 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:flutter/material.dart';
 
@@ -18,27 +19,35 @@ class CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    final radius = BorderRadius.circular(18);
+    return Material(
+      color: scheme.surfaceContainer,
+      borderRadius: radius,
       child: InkWell(
         onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.sm,
-            vertical: BosonSpacing.md,
-          ),
-          child: Column(
-            children: [
-              ExcludeSemantics(child: Icon(_iconFor(category.slug), size: 22)),
-              const SizedBox(height: BosonSpacing.sm),
-              Text(
-                category.name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: type.labelMd.copyWith(color: scheme.onSurface),
-              ),
-            ],
+        borderRadius: radius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 124),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 14),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BosonGlyph(
+                  _glyphFor(category.slug),
+                  size: 50,
+                  strokeWidth: 1.4,
+                ),
+                const SizedBox(height: BosonSpacing.sm),
+                Text(
+                  category.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.labelMd.copyWith(color: scheme.onSurface),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -46,12 +55,12 @@ class CategoryCard extends StatelessWidget {
   }
 }
 
-/// Seed slugs use the design's icons. Any later slug gets one fallback.
-IconData _iconFor(String slug) {
+/// Seed slugs have their own drawing. Any later slug gets one fallback.
+BosonGlyphs _glyphFor(String slug) {
   return switch (slug) {
-    'phones' => Icons.smartphone,
-    'tablets' => Icons.tablet_mac,
-    'appliances' => Icons.kitchen,
-    _ => Icons.devices_other,
+    'phones' => BosonGlyphs.phone,
+    'tablets' => BosonGlyphs.tablet,
+    'appliances' => BosonGlyphs.appliance,
+    _ => BosonGlyphs.parcel,
   };
 }

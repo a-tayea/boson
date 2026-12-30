@@ -1,5 +1,5 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/features/catalog/presentation/bloc/product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/bloc/product_list_event.dart';
 import 'package:boson/features/catalog/presentation/bloc/product_list_state.dart';
@@ -55,36 +55,18 @@ class CatalogRefreshFailureBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         BosonSpacing.pageMargin,
         BosonSpacing.md,
         BosonSpacing.pageMargin,
-        0,
+        BosonSpacing.md,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(BosonRadii.md),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-          child: Row(
-            children: [
-              Icon(Icons.error_outline, color: scheme.error),
-              const SizedBox(width: BosonSpacing.sm),
-              Expanded(
-                child: Text(
-                  l10n.catalogRefreshFailed,
-                  style: type.bodySm.copyWith(color: scheme.onErrorContainer),
-                ),
-              ),
-              TextButton(onPressed: onRetry, child: Text(l10n.retry)),
-            ],
-          ),
-        ),
+      child: BosonNotice(
+        kind: BosonNoticeKind.error,
+        message: l10n.catalogRefreshFailed,
+        actionLabel: l10n.retry,
+        onAction: onRetry,
       ),
     );
   }
@@ -119,8 +101,10 @@ class CatalogRefreshableEmpty extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           ?refreshFailureBanner,
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.6,
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.sizeOf(context).height * 0.6,
+            ),
             child: child,
           ),
         ],

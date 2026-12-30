@@ -41,14 +41,14 @@ class WishlistGrid extends StatelessWidget {
             : null;
         return Padding(
           padding: EdgeInsetsDirectional.only(
-            bottom: index == rows - 1 ? 0 : BosonSpacing.md,
+            bottom: index == rows - 1 ? 0 : 28,
           ),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: _card(left)),
-                const SizedBox(width: BosonSpacing.md),
+                const SizedBox(width: 14),
                 Expanded(
                   child: right == null ? const SizedBox.shrink() : _card(right),
                 ),

@@ -30,7 +30,7 @@ class ProductGrid extends StatelessWidget {
         BosonSpacing.pageMargin,
         0,
         BosonSpacing.pageMargin,
-        BosonSpacing.xl,
+        BosonSpacing.xxl,
       ),
       sliver: SliverList.builder(
         itemCount: rows,
@@ -42,13 +42,13 @@ class ProductGrid extends StatelessWidget {
               : null;
           return Padding(
             padding: EdgeInsetsDirectional.only(
-              bottom: index == rows - 1 ? 0 : BosonSpacing.md,
+              bottom: index == rows - 1 ? 0 : 28,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: _card(left)),
-                const SizedBox(width: BosonSpacing.md),
+                const SizedBox(width: 14),
                 Expanded(
                   child: right == null ? const SizedBox.shrink() : _card(right),
                 ),

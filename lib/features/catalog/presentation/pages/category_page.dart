@@ -1,5 +1,7 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
@@ -41,7 +43,7 @@ class CategoryPage extends StatelessWidget {
                   Expanded(
                     child: CatalogFeedback(
                       title: AppLocalizations.of(context).catalogLoadFailed,
-                      icon: Icons.error_outline,
+                      glyph: BosonGlyphs.alert,
                       actionLabel: AppLocalizations.of(context).retry,
                       onAction: () {
                         context.read<HomeProductListBloc>().add(
@@ -94,18 +96,15 @@ class _CategoryBody extends StatelessWidget {
               BosonSpacing.pageMargin,
               0,
               BosonSpacing.pageMargin,
-              BosonSpacing.md,
+              BosonSpacing.lg,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  matched.name,
-                  style: type.headlineSm.copyWith(color: scheme.onSurface),
-                ),
+                BosonPageTitle(matched.name),
                 Text(
                   l10n.productCount(products.length),
-                  style: type.caption.copyWith(color: scheme.onSurfaceVariant),
+                  style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -171,7 +170,7 @@ class _CategoryBody extends StatelessWidget {
               context.go('/category/${Uri.encodeComponent(next)}');
             },
           ),
-        const SizedBox(height: BosonSpacing.md),
+        const SizedBox(height: BosonSpacing.lg),
         Expanded(
           child: matched == null
               ? CatalogRefreshableEmpty(
@@ -188,7 +187,7 @@ class _CategoryBody extends StatelessWidget {
                         ),
                   child: CatalogFeedback(
                     title: l10n.categoryNotFound,
-                    icon: Icons.category_outlined,
+                    glyph: BosonGlyphs.parcel,
                   ),
                 )
               : products.isEmpty
@@ -206,9 +205,7 @@ class _CategoryBody extends StatelessWidget {
                         ),
                   child: CatalogFeedback(
                     title: filtered ? l10n.noMatchingProducts : l10n.noProducts,
-                    icon: filtered
-                        ? Icons.search_off
-                        : Icons.devices_other_outlined,
+                    glyph: filtered ? BosonGlyphs.search : BosonGlyphs.parcel,
                     actionLabel: filtered ? l10n.clearFilters : null,
                     onAction: filtered
                         ? () {
@@ -268,13 +265,9 @@ class _BackToHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: IconButton(
-        tooltip: AppLocalizations.of(context).backToHome,
-        onPressed: () => context.go('/'),
-        icon: const BackButtonIcon(),
-      ),
+    return BosonBackBar(
+      tooltip: AppLocalizations.of(context).backToHome,
+      onBack: () => context.go('/'),
     );
   }
 }

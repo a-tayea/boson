@@ -1,6 +1,11 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/boson_choice_chip.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/core/widgets/boson_stepper.dart';
+import 'package:boson/core/widgets/price_text.dart';
 import 'package:boson/features/catalog/domain/entities/product_variant.dart';
 import 'package:boson/features/catalog/domain/variant_selection.dart';
 import 'package:boson/features/catalog/presentation/product_details_cubit.dart';
@@ -29,25 +34,29 @@ class ProductDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            const _DetailsHeader(),
-            Expanded(
-              child: BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
-                builder: (context, state) {
-                  return switch (state) {
+      body: BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
+        builder: (context, state) {
+          final l10n = AppLocalizations.of(context);
+          final showsPhoto =
+              state is ProductDetailsLoading || state is ProductDetailsLoaded;
+          return Column(
+            children: [
+              _DetailsHeader(onStage: showsPhoto),
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  child: switch (state) {
                     ProductDetailsLoading() => const SingleChildScrollView(
                       child: ProductDetailsSkeleton(),
                     ),
                     ProductDetailsNotFound() => CatalogFeedback(
-                      title: AppLocalizations.of(context).productNotFound,
-                      icon: Icons.search_off,
+                      title: l10n.productNotFound,
+                      glyph: BosonGlyphs.search,
                     ),
                     ProductDetailsFailure() => CatalogFeedback(
-                      title: AppLocalizations.of(context).productLoadFailed,
-                      icon: Icons.error_outline,
-                      actionLabel: AppLocalizations.of(context).retry,
+                      title: l10n.productLoadFailed,
+                      glyph: BosonGlyphs.alert,
+                      actionLabel: l10n.retry,
                       onAction: () =>
                           context.read<ProductDetailsCubit>().retry(),
                     ),
@@ -55,45 +64,43 @@ class ProductDetailsPage extends StatelessWidget {
                       loaded: state,
                       onAddToCart: onAddToCart,
                     ),
-                  };
-                },
+                  },
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _DetailsHeader extends StatelessWidget {
-  const _DetailsHeader();
+  const _DetailsHeader({required this.onStage});
+
+  /// Continues the stage of the photo below, up to the top of the screen.
+  final bool onStage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        IconButton(
+    return Material(
+      color: onStage ? scheme.surfaceContainer : scheme.surface,
+      child: SafeArea(
+        bottom: false,
+        child: BosonBackBar(
           tooltip: l10n.back,
-          onPressed: () {
+          title: l10n.productDetails,
+          onBack: () {
             if (context.canPop()) {
               context.pop();
             } else {
               context.go('/');
             }
           },
-          icon: const BackButtonIcon(),
         ),
-        Expanded(
-          child: Text(
-            l10n.productDetails,
-            style: type.titleMd.copyWith(color: scheme.onSurface),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -153,58 +160,69 @@ class _DetailsContentState extends State<_DetailsContent> {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              BosonSpacing.pageMargin,
-              0,
-              BosonSpacing.pageMargin,
-              BosonSpacing.xl,
-            ),
+            padding: EdgeInsets.zero,
             children: [
               ProductImageCarousel(
                 key: ValueKey(variant?.id ?? 'none'),
                 paths: variant == null ? const [] : variantImagePaths(variant),
                 productName: product.name,
               ),
-              const SizedBox(height: BosonSpacing.lg),
-              Row(
-                children: [
-                  StockBadge(inStock: stock > 0, stockCount: stock),
-                  const SizedBox(width: BosonSpacing.sm),
-                  Flexible(child: RatingLabel(rating: product.rating)),
-                ],
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  BosonSpacing.pageMargin,
+                  BosonSpacing.xl,
+                  BosonSpacing.pageMargin,
+                  BosonSpacing.xl,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: BosonSpacing.lg,
+                      runSpacing: BosonSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        StockBadge(inStock: stock > 0, stockCount: stock),
+                        RatingLabel(rating: product.rating),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      product.name,
+                      style: type.headlineLg.copyWith(color: scheme.onSurface),
+                    ),
+                    if (variant != null) ...[
+                      const SizedBox(height: 6),
+                      PriceText(
+                        formatPiasters(variant.pricePiasters),
+                        style: type.priceLg.copyWith(color: scheme.onSurface),
+                      ),
+                    ],
+                    if (selection.hasChoice) ...[
+                      const SizedBox(height: 28),
+                      _VariantChoices(selection: selection),
+                    ],
+                    if (description != null) ...[
+                      const SizedBox(height: BosonSpacing.section),
+                      Text(
+                        l10n.description,
+                        style: type.headlineSm.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: BosonSpacing.sm),
+                      Text(
+                        description,
+                        style: type.bodyMd.copyWith(color: scheme.onSurface),
+                      ),
+                    ],
+                    if (specs != null && specs.isNotEmpty) ...[
+                      const SizedBox(height: BosonSpacing.xxl),
+                      _Specifications(specs: specs),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(height: BosonSpacing.sm),
-              Text(
-                product.name,
-                style: type.headlineMd.copyWith(color: scheme.onSurface),
-              ),
-              if (variant != null) ...[
-                const SizedBox(height: BosonSpacing.sm),
-                Text(
-                  formatPiasters(variant.pricePiasters),
-                  style: type.priceLg.copyWith(color: scheme.onSurface),
-                ),
-              ],
-              if (selection.hasChoice) ...[
-                const SizedBox(height: BosonSpacing.xl),
-                _VariantCard(selection: selection),
-              ],
-              if (description != null) ...[
-                const SizedBox(height: BosonSpacing.xl),
-                Text(
-                  l10n.description,
-                  style: type.titleMd.copyWith(color: scheme.onSurface),
-                ),
-                const SizedBox(height: BosonSpacing.sm),
-                Text(
-                  description,
-                  style: type.bodyMd.copyWith(color: scheme.onSurface),
-                ),
-              ],
-              if (specs != null && specs.isNotEmpty) ...[
-                const SizedBox(height: BosonSpacing.xl),
-                _Specifications(specs: specs),
-              ],
             ],
           ),
         ),
@@ -231,49 +249,38 @@ int _openingQuantity(ProductVariant? variant) {
   return 1;
 }
 
-class _VariantCard extends StatelessWidget {
-  const _VariantCard({required this.selection});
+class _VariantChoices extends StatelessWidget {
+  const _VariantChoices({required this.selection});
 
   final VariantSelection selection;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final colors = selection.colors;
     final sizes = selection.sizes;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (colors.isNotEmpty)
-              _VariantAxis(
-                title: l10n.variantColor,
-                selected: selection.color,
-                options: colors,
-                selectedFill: scheme.primary,
-                selectedForeground: scheme.onPrimary,
-                onSelected: (value) =>
-                    context.read<ProductDetailsCubit>().selectColor(value),
-              ),
-            if (colors.isNotEmpty && sizes.isNotEmpty)
-              const SizedBox(height: BosonSpacing.lg),
-            if (sizes.isNotEmpty)
-              _VariantAxis(
-                title: l10n.variantStorage,
-                selected: selection.storageOrSize,
-                options: sizes,
-                selectedFill: scheme.secondaryContainer,
-                selectedForeground: scheme.onSecondaryContainer,
-                onSelected: (value) =>
-                    context.read<ProductDetailsCubit>().selectSize(value),
-              ),
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (colors.isNotEmpty)
+          _VariantAxis(
+            title: l10n.variantColor,
+            selected: selection.color,
+            options: colors,
+            onSelected: (value) =>
+                context.read<ProductDetailsCubit>().selectColor(value),
+          ),
+        if (colors.isNotEmpty && sizes.isNotEmpty)
+          const SizedBox(height: BosonSpacing.xl),
+        if (sizes.isNotEmpty)
+          _VariantAxis(
+            title: l10n.variantStorage,
+            selected: selection.storageOrSize,
+            options: sizes,
+            onSelected: (value) =>
+                context.read<ProductDetailsCubit>().selectSize(value),
+          ),
+      ],
     );
   }
 }
@@ -283,16 +290,12 @@ class _VariantAxis extends StatelessWidget {
     required this.title,
     required this.selected,
     required this.options,
-    required this.selectedFill,
-    required this.selectedForeground,
     required this.onSelected,
   });
 
   final String title;
   final String? selected;
   final List<VariantOption> options;
-  final Color selectedFill;
-  final Color selectedForeground;
   final ValueChanged<String> onSelected;
 
   @override
@@ -304,8 +307,16 @@ class _VariantAxis extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(title, style: type.titleMd.copyWith(color: scheme.onSurface)),
+            Text(
+              title,
+              style: type.titleSm.copyWith(
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
+            ),
             const SizedBox(width: BosonSpacing.sm),
             if (value != null)
               Expanded(
@@ -313,7 +324,7 @@ class _VariantAxis extends StatelessWidget {
                   value,
                   textAlign: TextAlign.end,
                   overflow: TextOverflow.ellipsis,
-                  style: type.bodyMd.copyWith(color: scheme.onSurface),
+                  style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
           ],
@@ -321,60 +332,20 @@ class _VariantAxis extends StatelessWidget {
         const SizedBox(height: BosonSpacing.sm),
         Wrap(
           spacing: BosonSpacing.sm,
-          runSpacing: BosonSpacing.sm,
+          runSpacing: BosonSpacing.xs,
           children: [
             for (final option in options)
-              _VariantChip(
+              BosonChoiceChip(
                 label: option.value,
                 selected: option.value == selected,
-                enabled: option.isEnabled,
-                selectedFill: selectedFill,
-                selectedForeground: selectedForeground,
-                onSelected: () => onSelected(option.value),
+                onSelected: option.isEnabled
+                    ? (_) => onSelected(option.value)
+                    : null,
               ),
           ],
         ),
       ],
     );
-  }
-}
-
-class _VariantChip extends StatelessWidget {
-  const _VariantChip({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.selectedFill,
-    required this.selectedForeground,
-    required this.onSelected,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final Color selectedFill;
-  final Color selectedForeground;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final chip = ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: selectedFill,
-      backgroundColor: scheme.surfaceContainer,
-      labelStyle: type.labelSm.copyWith(
-        color: selected ? selectedForeground : scheme.onSurface,
-      ),
-      onSelected: enabled ? (_) => onSelected() : null,
-    );
-    if (enabled) {
-      return chip;
-    }
-    return Opacity(opacity: 0.4, child: chip);
   }
 }
 
@@ -413,120 +384,41 @@ class _PurchaseBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
           BosonSpacing.pageMargin,
+          BosonSpacing.md,
           BosonSpacing.sm,
-          BosonSpacing.pageMargin,
-          BosonSpacing.sm,
+          BosonSpacing.md,
         ),
         child: Row(
           children: [
-            _QuantityStepper(
+            BosonStepper(
               productName: productName,
               quantity: quantity,
-              canDecrease: canDecrease,
-              canIncrease: canIncrease,
-              onDecrease: onDecrease,
-              onIncrease: onIncrease,
+              onDecrease: canDecrease ? onDecrease : null,
+              onIncrease: canIncrease ? onIncrease : null,
             ),
-            const SizedBox(width: BosonSpacing.md),
+            const SizedBox(width: 10),
             Expanded(
               child: FilledButton(
                 onPressed: onAdd,
-                child: Text(canAdd ? l10n.addToCart : l10n.outOfStock),
+                style: const ButtonStyle(
+                  padding: WidgetStatePropertyAll(
+                    EdgeInsetsDirectional.symmetric(
+                      horizontal: BosonSpacing.sm,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  canAdd ? l10n.addToCart : l10n.outOfStock,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
+            const SizedBox(width: BosonSpacing.xs),
             WishlistButton(productId: productId, productName: productName),
           ],
         ),
       ),
     );
-  }
-}
-
-class _QuantityStepper extends StatelessWidget {
-  const _QuantityStepper({
-    required this.productName,
-    required this.quantity,
-    required this.canDecrease,
-    required this.canIncrease,
-    required this.onDecrease,
-    required this.onIncrease,
-  });
-
-  final String productName;
-  final int quantity;
-  final bool canDecrease;
-  final bool canIncrease;
-  final VoidCallback onDecrease;
-  final VoidCallback onIncrease;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    return Semantics(
-      container: true,
-      label: l10n.quantityFor(productName),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(BosonRadii.full),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _StepperButton(
-              tooltip: l10n.decreaseQuantity,
-              icon: Icons.remove,
-              enabled: canDecrease,
-              onPressed: onDecrease,
-            ),
-            SizedBox(
-              width: BosonSpacing.xxl,
-              child: Text(
-                '$quantity',
-                textAlign: TextAlign.center,
-                style: type.monoSm.copyWith(color: scheme.onSurface),
-              ),
-            ),
-            _StepperButton(
-              tooltip: l10n.increaseQuantity,
-              icon: Icons.add,
-              enabled: canIncrease,
-              onPressed: onIncrease,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StepperButton extends StatelessWidget {
-  const _StepperButton({
-    required this.tooltip,
-    required this.icon,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final button = IconButton(
-      tooltip: tooltip,
-      onPressed: enabled ? onPressed : null,
-      icon: Icon(icon),
-    );
-    if (enabled) {
-      return button;
-    }
-    return Opacity(opacity: 0.4, child: button);
   }
 }
 
@@ -540,51 +432,45 @@ class _Specifications extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
     final entries = specs.entries.toList(growable: false);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              AppLocalizations.of(context).specifications,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
-            ),
-            const SizedBox(height: BosonSpacing.md),
-            for (var index = 0; index < entries.length; index++) ...[
-              if (index > 0) const Divider(),
-              Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  vertical: BosonSpacing.sm,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        entries[index].key,
-                        style: type.bodyMd.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        entries[index].value,
-                        textAlign: TextAlign.end,
-                        style: type.bodyMd.copyWith(color: scheme.onSurface),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          AppLocalizations.of(context).specifications,
+          style: type.headlineSm.copyWith(color: scheme.onSurface),
         ),
-      ),
+        const SizedBox(height: 6),
+        for (var index = 0; index < entries.length; index++) ...[
+          if (index > 0) const Divider(),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(vertical: 13),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    entries[index].key,
+                    style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: BosonSpacing.lg),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    entries[index].value,
+                    textAlign: TextAlign.end,
+                    style: type.bodyMd.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

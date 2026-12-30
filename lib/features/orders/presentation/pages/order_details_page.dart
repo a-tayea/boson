@@ -2,15 +2,19 @@ import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
-import 'package:boson/features/catalog/presentation/widgets/catalog_image.dart';
 import 'package:boson/features/orders/domain/entities/order.dart';
 import 'package:boson/features/orders/domain/entities/order_item.dart';
 import 'package:boson/features/orders/presentation/bloc/order_bloc.dart';
 import 'package:boson/features/orders/presentation/bloc/order_event.dart';
 import 'package:boson/features/orders/presentation/bloc/order_state.dart';
 import 'package:boson/features/orders/presentation/order_display.dart';
+import 'package:boson/features/orders/presentation/widgets/order_parts.dart';
+import 'package:boson/features/orders/presentation/widgets/order_progress_track.dart';
 import 'package:boson/features/orders/presentation/widgets/order_status_badge.dart';
 import 'package:boson/features/orders/presentation/widgets/orders_skeleton.dart';
 import 'package:boson/l10n/app_localizations.dart';
@@ -60,11 +64,11 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                     ),
                     OrderDetailsNotFound() => CatalogFeedback(
                       title: l10n.orderNotFound,
-                      icon: Icons.search_off,
+                      glyph: BosonGlyphs.search,
                     ),
                     OrderDetailsFailure() => CatalogFeedback(
                       title: l10n.orderLoadFailed,
-                      icon: Icons.error_outline,
+                      glyph: BosonGlyphs.alert,
                       actionLabel: l10n.retry,
                       onAction: () {
                         context.read<OrderBloc>().add(
@@ -94,23 +98,10 @@ class _DetailsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        IconButton(
-          tooltip: l10n.backToOrders,
-          onPressed: () => context.go('/orders'),
-          icon: const BackButtonIcon(),
-        ),
-        Expanded(
-          child: Text(
-            title,
-            style: type.titleMd.copyWith(color: scheme.onSurface),
-          ),
-        ),
-      ],
+    return BosonBackBar(
+      tooltip: AppLocalizations.of(context).backToOrders,
+      title: title,
+      onBack: () => context.go('/orders'),
     );
   }
 }
@@ -134,13 +125,13 @@ class _LoadedDetails extends StatelessWidget {
           BosonSpacing.xl,
         ),
         children: [
-          _SummaryCard(order: order),
-          const SizedBox(height: BosonSpacing.lg),
-          _LinesCard(order: order),
-          const SizedBox(height: BosonSpacing.lg),
-          _BreakdownCard(order: order),
-          const SizedBox(height: BosonSpacing.lg),
-          _DeliveryCard(order: order),
+          _Summary(order: order),
+          const SizedBox(height: BosonSpacing.section),
+          _Lines(order: order),
+          const SizedBox(height: BosonSpacing.section),
+          _Breakdown(order: order),
+          const SizedBox(height: BosonSpacing.section),
+          _Delivery(order: order),
           if (state.cancelFailure != null) ...[
             const SizedBox(height: BosonSpacing.lg),
             _CancelBanner(
@@ -151,8 +142,11 @@ class _LoadedDetails extends StatelessWidget {
             ),
           ],
           if (order.status == 'pending') ...[
-            const SizedBox(height: BosonSpacing.lg),
+            const SizedBox(height: BosonSpacing.xl),
             OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
               onPressed: state.cancelling
                   ? null
                   : () => _confirmCancel(context, order),
@@ -193,6 +187,9 @@ class _LoadedDetails extends StatelessWidget {
               child: Text(l10n.keepOrder),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(l10n.cancelOrder),
             ),
@@ -207,8 +204,8 @@ class _LoadedDetails extends StatelessWidget {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.order});
+class _Summary extends StatelessWidget {
+  const _Summary({required this.order});
 
   final Order order;
 
@@ -218,110 +215,48 @@ class _SummaryCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
     final progress = orderProgressIndex(order.status);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: BosonSpacing.md,
+          runSpacing: BosonSpacing.xs,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.orderNumberLabel(order.orderNumber),
-                        style: type.titleMd.copyWith(color: scheme.onSurface),
-                      ),
-                      Text(
-                        l10n.orderPlacedOn(
-                          formatOrderDate(order.createdAt),
-                          orderUnitCount(order),
-                        ),
-                        style: type.bodySm.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                OrderStatusBadge(status: order.status),
-              ],
-            ),
-            const SizedBox(height: BosonSpacing.lg),
-            if (progress == null)
-              Text(
-                l10n.orderCancelledNotice,
-                style: type.bodyMd.copyWith(color: scheme.onErrorContainer),
-              )
-            else
-              _ProgressTrack(current: progress),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProgressTrack extends StatelessWidget {
-  const _ProgressTrack({required this.current});
-
-  final int current;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final labels = [
-      l10n.orderStatusPending,
-      l10n.orderStatusConfirmed,
-      l10n.orderStatusShipped,
-      l10n.orderStatusDelivered,
-    ];
-    return Semantics(
-      label: l10n.orderProgress,
-      child: Row(
-        children: [
-          for (var index = 0; index < labels.length; index++) ...[
-            if (index > 0) const SizedBox(width: BosonSpacing.xs),
-            Expanded(
-              child: Column(
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: index <= current
-                          ? scheme.primary
-                          : scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const SizedBox(height: 6, width: double.infinity),
-                  ),
-                  const SizedBox(height: BosonSpacing.xs),
-                  Text(
-                    labels[index],
-                    textAlign: TextAlign.center,
-                    style: (index == current ? type.labelSm : type.caption)
-                        .copyWith(
-                          color: index <= current
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
+            Text(
+              l10n.orderNumberLabel(order.orderNumber),
+              style: type.headlineLg.copyWith(
+                fontSize: 28,
+                color: scheme.onSurface,
               ),
             ),
+            OrderStatusBadge(status: order.status),
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: BosonSpacing.xs),
+        Text(
+          l10n.orderPlacedOn(
+            formatOrderDate(order.createdAt),
+            orderUnitCount(order),
+          ),
+          style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: BosonSpacing.xl),
+        if (progress == null)
+          Text(
+            l10n.orderCancelledNotice,
+            style: type.bodyMd.copyWith(color: scheme.onSurface),
+          )
+        else
+          OrderProgressTrack(current: progress),
+      ],
     );
   }
 }
 
-class _LinesCard extends StatelessWidget {
-  const _LinesCard({required this.order});
+class _Lines extends StatelessWidget {
+  const _Lines({required this.order});
 
   final Order order;
 
@@ -330,31 +265,27 @@ class _LinesCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.purchasedProducts,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OrderSectionTitle(l10n.purchasedProducts),
+        const SizedBox(height: 6),
+        if (order.items.isEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: BosonSpacing.sm,
             ),
-            const SizedBox(height: BosonSpacing.md),
-            if (order.items.isEmpty)
-              Text(
-                l10n.noOrderItems,
-                style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
-              )
-            else
-              for (final item in order.items) ...[
-                _DetailsLine(item: item),
-                const SizedBox(height: BosonSpacing.md),
-              ],
+            child: Text(
+              l10n.noOrderItems,
+              style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          )
+        else
+          for (final (index, item) in order.items.indexed) ...[
+            if (index > 0) const Divider(),
+            _DetailsLine(item: item),
           ],
-        ),
-      ),
+      ],
     );
   }
 }
@@ -366,8 +297,6 @@ class _DetailsLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
     final l10n = AppLocalizations.of(context);
     final parts = <String>[
       if (item.colorSnapshot != null && item.colorSnapshot!.isNotEmpty)
@@ -376,78 +305,66 @@ class _DetailsLine extends StatelessWidget {
         item.sizeSnapshot!,
       l10n.lineQuantity(item.quantity),
     ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox.square(
-          dimension: 56,
-          child: CatalogImage(
-            url: context.read<CatalogImageUrls>().urlFor(item.imageSnapshot),
-          ),
-        ),
-        const SizedBox(width: BosonSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.nameSnapshot,
-                style: type.titleSm.copyWith(color: scheme.onSurface),
-              ),
-              Text(
-                parts.join(' · '),
-                style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              Text(
-                formatPiasters(item.unitPricePiasters),
-                style: type.monoSm.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-        Text(
-          formatPiasters(item.unitPricePiasters * item.quantity),
-          style: type.monoMd.copyWith(color: scheme.onSurface),
-        ),
-      ],
+    return OrderProductLine(
+      imageUrl: context.read<CatalogImageUrls>().urlFor(item.imageSnapshot),
+      name: item.nameSnapshot,
+      meta: parts.join(' · '),
+      unitPrice: formatPiasters(item.unitPricePiasters),
+      amount: formatPiasters(item.unitPricePiasters * item.quantity),
     );
   }
 }
 
-class _BreakdownCard extends StatelessWidget {
-  const _BreakdownCard({required this.order});
+class _Breakdown extends StatelessWidget {
+  const _Breakdown({required this.order});
 
   final Order order;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(BosonRadii.stage),
+      ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
+        padding: const EdgeInsetsDirectional.all(20),
         child: Column(
           children: [
-            _AmountRow(label: l10n.subtotal, amount: order.subtotalPiasters),
+            OrderAmountRow(
+              label: l10n.subtotal,
+              amount: order.subtotalPiasters,
+            ),
             const SizedBox(height: BosonSpacing.sm),
-            _AmountRow(
+            OrderAmountRow(
               label: l10n.shippingFee,
               amount: order.shippingFeePiasters,
             ),
-            const SizedBox(height: BosonSpacing.sm),
-            _AmountRow(
+            const SizedBox(height: BosonSpacing.md),
+            OrderAmountRow(
               label: l10n.orderTotal,
               amount: order.totalPiasters,
               emphasize: true,
             ),
-            const SizedBox(height: BosonSpacing.md),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                l10n.cashOnDelivery,
-                style: BosonTypeScale.of(context).titleSm
-                    .copyWith(color: Theme.of(context).colorScheme.onSurface),
-              ),
+            const SizedBox(height: BosonSpacing.lg),
+            Row(
+              children: [
+                Icon(
+                  Icons.payments_outlined,
+                  size: 22,
+                  color: scheme.onSurface,
+                ),
+                const SizedBox(width: BosonSpacing.md),
+                Expanded(
+                  child: Text(
+                    l10n.cashOnDelivery,
+                    style: BosonTypeScale.of(context).titleSm
+                        .copyWith(color: scheme.onSurface),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -456,8 +373,8 @@ class _BreakdownCard extends StatelessWidget {
   }
 }
 
-class _DeliveryCard extends StatelessWidget {
-  const _DeliveryCard({required this.order});
+class _Delivery extends StatelessWidget {
+  const _Delivery({required this.order});
 
   final Order order;
 
@@ -467,75 +384,27 @@ class _DeliveryCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
     final name = order.fullNameSnapshot;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.deliveryInformation,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
-            ),
-            const SizedBox(height: BosonSpacing.md),
-            if (name != null && name.isNotEmpty)
-              Text(name, style: type.bodyMd.copyWith(color: scheme.onSurface)),
-            Text(
-              order.phoneSnapshot,
-              style: type.bodyMd.copyWith(color: scheme.onSurface),
-            ),
-            Text(
-              order.addressLine,
-              style: type.bodyMd.copyWith(color: scheme.onSurface),
-            ),
-            Text(
-              order.city,
-              style: type.bodyMd.copyWith(color: scheme.onSurface),
-            ),
-            if (order.area != null && order.area!.isNotEmpty)
-              Text(
-                order.area!,
-                style: type.bodyMd.copyWith(color: scheme.onSurface),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AmountRow extends StatelessWidget {
-  const _AmountRow({
-    required this.label,
-    required this.amount,
-    this.emphasize = false,
-  });
-
-  final String label;
-  final int amount;
-  final bool emphasize;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: (emphasize ? type.titleMd : type.bodyMd).copyWith(
-              color: emphasize ? scheme.onSurface : scheme.onSurfaceVariant,
-            ),
-          ),
+        OrderSectionTitle(l10n.deliveryInformation),
+        const SizedBox(height: BosonSpacing.md),
+        if (name != null && name.isNotEmpty)
+          Text(name, style: type.bodyMd.copyWith(color: scheme.onSurface)),
+        Text(
+          order.phoneSnapshot,
+          style: type.bodyMd.copyWith(color: scheme.onSurface),
         ),
         Text(
-          formatPiasters(amount),
-          style: (emphasize ? type.priceMd : type.monoMd).copyWith(
-            color: emphasize ? scheme.primary : scheme.onSurface,
-          ),
+          order.addressLine,
+          style: type.bodyMd.copyWith(color: scheme.onSurface),
         ),
+        Text(order.city, style: type.bodyMd.copyWith(color: scheme.onSurface)),
+        if (order.area != null && order.area!.isNotEmpty)
+          Text(
+            order.area!,
+            style: type.bodyMd.copyWith(color: scheme.onSurface),
+          ),
       ],
     );
   }
@@ -550,32 +419,13 @@ class _CancelBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final text = failure is ValidationFailure
-        ? l10n.cannotCancelOrder
-        : l10n.orderCancelFailed;
-    final retry = onRetry;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(BosonRadii.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                text,
-                style: type.bodyMd.copyWith(color: scheme.onErrorContainer),
-              ),
-            ),
-            if (retry != null)
-              TextButton(onPressed: retry, child: Text(l10n.retry)),
-          ],
-        ),
-      ),
+    return BosonNotice(
+      kind: BosonNoticeKind.error,
+      message: failure is ValidationFailure
+          ? l10n.cannotCancelOrder
+          : l10n.orderCancelFailed,
+      actionLabel: l10n.retry,
+      onAction: onRetry,
     );
   }
 }

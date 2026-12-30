@@ -1,14 +1,19 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/boson_feedback.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
+import 'package:boson/core/widgets/price_text.dart';
 import 'package:boson/features/catalog/presentation/catalog_image_urls.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
-import 'package:boson/features/catalog/presentation/widgets/catalog_image.dart';
 import 'package:boson/features/orders/domain/entities/order.dart';
 import 'package:boson/features/orders/presentation/bloc/order_bloc.dart';
 import 'package:boson/features/orders/presentation/bloc/order_event.dart';
 import 'package:boson/features/orders/presentation/bloc/order_state.dart';
 import 'package:boson/features/orders/presentation/order_display.dart';
+import 'package:boson/features/orders/presentation/widgets/order_parts.dart';
 import 'package:boson/features/orders/presentation/widgets/order_status_badge.dart';
 import 'package:boson/features/orders/presentation/widgets/orders_skeleton.dart';
 import 'package:boson/l10n/app_localizations.dart';
@@ -56,8 +61,6 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -68,12 +71,9 @@ class _OrdersPageState extends State<OrdersPage> {
                 BosonSpacing.pageMargin,
                 BosonSpacing.lg,
                 BosonSpacing.pageMargin,
-                BosonSpacing.md,
+                BosonSpacing.xs,
               ),
-              child: Text(
-                l10n.tabOrders,
-                style: type.headlineSm.copyWith(color: scheme.onSurface),
-              ),
+              child: BosonPageTitle(l10n.tabOrders),
             ),
             Expanded(
               child: BlocBuilder<OrderBloc, OrderState>(
@@ -83,7 +83,7 @@ class _OrdersPageState extends State<OrdersPage> {
                     OrderInitial() => const OrdersListSkeleton(),
                     OrderListFailure() => CatalogFeedback(
                       title: l10n.couldNotLoadOrders,
-                      icon: Icons.error_outline,
+                      glyph: BosonGlyphs.alert,
                       actionLabel: l10n.retry,
                       onAction: () {
                         context.read<OrderBloc>().add(
@@ -144,30 +144,18 @@ class _EmptyOrders extends StatelessWidget {
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.6,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CatalogFeedback(
-                  title: l10n.noOrdersYet,
-                  icon: Icons.receipt_long,
-                  actionLabel: l10n.startShopping,
-                  onAction: () => context.go('/'),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: BosonSpacing.xl,
-                  ),
-                  child: Text(
-                    l10n.noOrdersBody,
-                    textAlign: TextAlign.center,
-                    style: BosonTypeScale.of(context).bodyMd.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.sizeOf(context).height * 0.6,
+            ),
+            child: Center(
+              child: BosonFeedback(
+                glyph: BosonGlyphs.receipt,
+                title: l10n.noOrdersYet,
+                body: l10n.noOrdersBody,
+                actionLabel: l10n.startShopping,
+                onAction: () => context.go('/'),
+              ),
             ),
           ),
         ],
@@ -278,7 +266,9 @@ class _OrdersListState extends State<_OrdersList> {
           BosonSpacing.xl,
         ),
         itemCount: widget.orders.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: BosonSpacing.md),
+        separatorBuilder: (_, index) => index < widget.orders.length - 1
+            ? const Divider()
+            : const SizedBox(height: BosonSpacing.md),
         itemBuilder: (context, index) {
           if (index < widget.orders.length) {
             return _OrderCard(order: widget.orders[index]);
@@ -312,98 +302,96 @@ class _OrderCard extends StatelessWidget {
     final type = BosonTypeScale.of(context);
     final preview = orderPreviewItems(order);
     final overflow = orderPreviewOverflow(order);
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.go('/orders/${order.id}'),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.orderNumberLabel(order.orderNumber),
-                          style: type.titleSm.copyWith(color: scheme.onSurface),
+    return InkWell(
+      onTap: () => context.go('/orders/${order.id}'),
+      borderRadius: BorderRadius.circular(BosonRadii.md),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(vertical: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.orderNumberLabel(order.orderNumber),
+                        style: type.titleMd.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
                         ),
-                        Text(
-                          formatOrderDate(order.createdAt),
-                          style: type.bodySm.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        formatOrderDate(order.createdAt),
+                        style: type.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: BosonSpacing.sm),
+                OrderStatusBadge(status: order.status),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                for (final item in preview) ...[
+                  OrderThumbnail(
+                    imageUrl: context.read<CatalogImageUrls>().urlFor(
+                      item.imageSnapshot,
+                    ),
+                    extent: 60,
+                  ),
+                  const SizedBox(width: BosonSpacing.sm),
+                ],
+                if (overflow > 0)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: BosonSpacing.xs,
+                    ),
+                    child: Text(
+                      l10n.orderPreviewOverflow(overflow),
+                      style: type.figuresSm.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  OrderStatusBadge(status: order.status),
-                ],
-              ),
-              const SizedBox(height: BosonSpacing.md),
-              Row(
-                children: [
-                  for (final item in preview) ...[
-                    SizedBox.square(
-                      dimension: 48,
-                      child: CatalogImage(
-                        url: context.read<CatalogImageUrls>().urlFor(
-                          item.imageSnapshot,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: BosonSpacing.sm),
-                  ],
-                  if (overflow > 0)
-                    SizedBox.square(
-                      dimension: 48,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(BosonRadii.xs),
-                        ),
-                        child: Center(
-                          child: Text(
-                            l10n.orderPreviewOverflow(overflow),
-                            style: type.monoSm.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const Spacer(),
-                  Text(
+                Expanded(
+                  child: Text(
                     l10n.orderItemCount(orderUnitCount(order)),
+                    textAlign: TextAlign.end,
                     style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
                   ),
-                ],
-              ),
-              const SizedBox(height: BosonSpacing.md),
-              const Divider(height: 1),
-              const SizedBox(height: BosonSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      formatPiasters(order.totalPiasters),
-                      style: type.priceMd.copyWith(color: scheme.onSurface),
-                    ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: PriceText(
+                    formatPiasters(order.totalPiasters),
+                    style: type.priceMd.copyWith(color: scheme.onSurface),
                   ),
-                  Text(
-                    l10n.viewDetails,
-                    style: type.labelMd.copyWith(color: scheme.primary),
+                ),
+                Text(
+                  l10n.viewDetails,
+                  style: type.labelMd.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: scheme.secondary,
                   ),
-                  Icon(Icons.chevron_right, color: scheme.primary),
-                ],
-              ),
-            ],
-          ),
+                ),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right, size: 18, color: scheme.secondary),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -418,29 +406,11 @@ class _LoadMoreError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(BosonRadii.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Row(
-          children: [
-            Icon(Icons.error_outline, color: scheme.error),
-            const SizedBox(width: BosonSpacing.sm),
-            Expanded(
-              child: Text(
-                l10n.couldNotLoadMoreOrders,
-                style: type.bodySm.copyWith(color: scheme.onErrorContainer),
-              ),
-            ),
-            TextButton(onPressed: onRetry, child: Text(l10n.retry)),
-          ],
-        ),
-      ),
+    return BosonNotice(
+      kind: BosonNoticeKind.error,
+      message: l10n.couldNotLoadMoreOrders,
+      actionLabel: l10n.retry,
+      onAction: onRetry,
     );
   }
 }

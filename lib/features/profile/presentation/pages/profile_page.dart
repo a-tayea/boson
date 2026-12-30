@@ -1,5 +1,7 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
@@ -25,8 +27,6 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -39,10 +39,7 @@ class ProfilePage extends StatelessWidget {
                 BosonSpacing.pageMargin,
                 BosonSpacing.md,
               ),
-              child: Text(
-                l10n.tabProfile,
-                style: type.headlineSm.copyWith(color: scheme.onSurface),
-              ),
+              child: BosonPageTitle(l10n.tabProfile),
             ),
             Expanded(
               child: BlocBuilder<AuthBloc, AuthState>(
@@ -90,7 +87,7 @@ class _ProfileBody extends StatelessWidget {
           Expanded(
             child: CatalogFeedback(
               title: l10n.profileCouldNotLoad,
-              icon: Icons.error_outline,
+              glyph: BosonGlyphs.alert,
               actionLabel: l10n.retry,
               onAction: () => context.read<ProfileCubit>().load(),
             ),
@@ -125,20 +122,20 @@ class _LoadedProfile extends StatelessWidget {
         BosonSpacing.xl,
       ),
       children: [
-        _IdentityCard(profile: profile, email: email),
-        const SizedBox(height: BosonSpacing.lg),
-        _AddressCard(profile: profile),
-        const SizedBox(height: BosonSpacing.lg),
-        const _ActionsCard(),
-        const SizedBox(height: BosonSpacing.lg),
+        _Identity(profile: profile, email: email),
+        const SizedBox(height: 28),
+        _AddressPanel(profile: profile),
+        const SizedBox(height: BosonSpacing.md),
+        const _Actions(),
+        const SizedBox(height: BosonSpacing.xl),
         const _SignOutButton(),
       ],
     );
   }
 }
 
-class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({required this.profile, required this.email});
+class _Identity extends StatelessWidget {
+  const _Identity({required this.profile, required this.email});
 
   final Profile profile;
   final String email;
@@ -152,63 +149,51 @@ class _IdentityCard extends StatelessWidget {
     final hasName = name != null && name.isNotEmpty;
     final phone = profile.phone?.trim();
     final hasPhone = phone != null && phone.isNotEmpty;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-        child: Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox.square(
-                dimension: 56,
-                child: Center(
-                  child: Text(
-                    profileInitials(fullName: profile.fullName, email: email),
-                    style: type.titleLg.copyWith(
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  ),
+    final quiet = type.bodySm.copyWith(color: scheme.onSurfaceVariant);
+    return Row(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.primary,
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox.square(
+            dimension: 76,
+            child: Center(
+              child: Text(
+                profileInitials(fullName: profile.fullName, email: email),
+                style: type.headlineMd.copyWith(
+                  fontSize: 25,
+                  color: scheme.onPrimary,
                 ),
               ),
             ),
-            const SizedBox(width: BosonSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    hasName ? name : l10n.profileNameEmpty,
-                    style: type.titleMd.copyWith(
-                      color: hasName
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    email,
-                    style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: BosonSpacing.xs),
-                  Text(
-                    hasPhone ? phone : l10n.profilePhoneEmpty,
-                    style: type.monoSm.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hasName ? name : l10n.profileNameEmpty,
+                style: type.headlineSm.copyWith(
+                  color: hasName ? scheme.onSurface : scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: BosonSpacing.xs),
+              Text(email, style: quiet),
+              Text(hasPhone ? phone : l10n.profilePhoneEmpty, style: quiet),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _AddressCard extends StatelessWidget {
-  const _AddressCard({required this.profile});
+class _AddressPanel extends StatelessWidget {
+  const _AddressPanel({required this.profile});
 
   final Profile profile;
 
@@ -224,10 +209,13 @@ class _AddressCard extends StatelessWidget {
     final area = profile.area?.trim();
     final hasArea = area != null && area.isNotEmpty;
     final isEmpty = line == null && !hasArea;
-    return Card(
-      margin: EdgeInsets.zero,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(BosonRadii.stage),
+      ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -244,9 +232,9 @@ class _AddressCard extends StatelessWidget {
                     top: BosonSpacing.xs,
                   ),
                   child: Icon(
-                    Icons.location_on,
+                    Icons.location_on_outlined,
                     size: 20,
-                    color: scheme.primary,
+                    color: scheme.onSurface,
                   ),
                 ),
                 const SizedBox(width: BosonSpacing.sm),
@@ -287,33 +275,28 @@ class _AddressCard extends StatelessWidget {
   }
 }
 
-class _ActionsCard extends StatelessWidget {
-  const _ActionsCard();
+class _Actions extends StatelessWidget {
+  const _Actions();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          _ActionRow(
-            icon: Icons.favorite,
-            title: l10n.wishlist,
-            subtitle: l10n.wishlistSavedProducts,
-            onTap: () => context.push('/wishlist'),
-          ),
-          Divider(height: 1, color: scheme.outlineVariant),
-          _ActionRow(
-            icon: Icons.person_outline,
-            title: l10n.editProfile,
-            subtitle: l10n.editProfileSubtitle,
-            onTap: () => context.push('/profile/edit'),
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        _ActionRow(
+          icon: Icons.favorite_border,
+          title: l10n.wishlist,
+          subtitle: l10n.wishlistSavedProducts,
+          onTap: () => context.push('/wishlist'),
+        ),
+        const Divider(),
+        _ActionRow(
+          icon: Icons.person_outline,
+          title: l10n.editProfile,
+          subtitle: l10n.editProfileSubtitle,
+          onTap: () => context.push('/profile/edit'),
+        ),
+      ],
     );
   }
 }
@@ -338,25 +321,24 @@ class _ActionRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: BosonSpacing.touchTarget),
       child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: BosonSpacing.lg,
-          vertical: BosonSpacing.md,
-        ),
+        padding: const EdgeInsetsDirectional.symmetric(vertical: 18),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: scheme.primary),
-            const SizedBox(width: BosonSpacing.md),
+            Icon(icon, size: 24, color: scheme.onSurface),
+            const SizedBox(width: BosonSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: type.titleSm.copyWith(color: scheme.onSurface),
+                    style: type.titleMd.copyWith(color: scheme.onSurface),
                   ),
                   Text(
                     subtitle,
-                    style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
+                    style: type.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -374,6 +356,7 @@ class _ActionRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
+          borderRadius: BorderRadius.circular(BosonRadii.md),
           child: ExcludeSemantics(child: row),
         ),
       ),
@@ -408,10 +391,7 @@ class _SignOutButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: scheme.error,
-          side: BorderSide(color: scheme.outline),
-        ),
+        style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
         onPressed: () {
           context.go('/');
           context.read<AuthBloc>().add(const SignOutRequested());
