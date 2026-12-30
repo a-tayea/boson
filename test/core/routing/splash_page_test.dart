@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:boson/core/error/result.dart';
+import 'package:boson/core/routing/app_router.dart';
+import 'package:boson/core/routing/auth_router_refresh.dart';
+import 'package:boson/core/routing/splash_hold.dart';
 import 'package:boson/core/routing/splash_page.dart';
 import 'package:boson/core/theme/boson_theme.dart';
 import 'package:boson/core/widgets/boson_orbit.dart';
 import 'package:boson/core/widgets/boson_wordmark.dart';
+import 'package:boson/features/auth/domain/entities/app_user.dart';
 import 'package:boson/features/auth/domain/entities/auth_change.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
@@ -141,6 +145,47 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pumpSplash(tester);
     await expectFullTurn(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a restored session waits until the splash has been seen', (
+    tester,
+  ) async {
+    final hold = SplashHold();
+    final refresh = AuthRouterRefresh(bloc.stream);
+    final router = buildAppRouter(
+      refreshListenable: refresh,
+      readAuthState: () =>
+          const PasswordRecovery(AppUser(id: 'u1', email: 'a@example.com')),
+      requestSignOut: () {},
+      splashHold: hold,
+    );
+    addTearDown(() {
+      router.dispose();
+      refresh.dispose();
+      hold.dispose();
+    });
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: bloc,
+        child: MaterialApp.router(
+          theme: bosonTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(path(), '/splash');
+    expect(find.byType(SplashPage), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(hold.isHolding, isFalse);
+    expect(path(), '/reset/new');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -17,11 +17,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///
 /// A particle circles the wordmark for as long as the page is up.
 ///
-/// The timer is cancelled in [dispose], including when a session arrives
+/// Both timers are cancelled in [dispose], including when a session arrives
 /// first and the router leaves this page.
 class SplashPage extends StatefulWidget {
   /// Creates the splash. [timeout] is 3 seconds in the app.
-  const SplashPage({this.timeout = const Duration(seconds: 3), super.key});
+  const SplashPage({
+    this.timeout = const Duration(seconds: 3),
+    this.onSeen,
+    super.key,
+  });
+
+  /// How long the splash stays up, even when the session is ready sooner.
+  static const minimumTime = Duration(milliseconds: 1500);
 
   /// One turn of the particle around the wordmark.
   static const orbitPeriod = Duration(milliseconds: 2400);
@@ -29,16 +36,21 @@ class SplashPage extends StatefulWidget {
   /// How long to wait for the startup snapshot before asking the bloc.
   final Duration timeout;
 
+  /// Called once the page has been up for [minimumTime].
+  final VoidCallback? onSeen;
+
   @override
   State<SplashPage> createState() => _SplashPageState();
 }
 
 class _SplashPageState extends State<SplashPage> {
   Timer? _timer;
+  Timer? _seenTimer;
 
   @override
   void initState() {
     super.initState();
+    _seenTimer = Timer(SplashPage.minimumTime, () => widget.onSeen?.call());
     _timer = Timer(widget.timeout, () {
       if (!mounted) {
         return;
@@ -50,6 +62,7 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _seenTimer?.cancel();
     super.dispose();
   }
 

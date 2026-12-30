@@ -5,6 +5,7 @@ import 'package:boson/core/config/app_env.dart';
 import 'package:boson/core/logging/app_logger.dart';
 import 'package:boson/core/routing/app_router.dart';
 import 'package:boson/core/routing/auth_router_refresh.dart';
+import 'package:boson/core/routing/splash_hold.dart';
 import 'package:app_links/app_links.dart';
 import 'package:boson/features/auth/data/auth_link_exchange.dart';
 import 'package:boson/features/auth/data/datasources/supabase_auth_data_source.dart';
@@ -176,6 +177,7 @@ Future<void> bootstrap() async {
     refreshListenable: refresh,
     readAuthState: () => authBloc.state,
     requestSignOut: () => authBloc.add(const SignOutRequested()),
+    splashHold: SplashHold(),
   );
   runApp(
     RepositoryProvider<AuthRepository>.value(
