@@ -143,18 +143,9 @@ The main Android manifest requests `INTERNET`, sets `allowBackup="false"`, and e
 
 The Flutter app uses a feature-first layout. Each feature has `data`, `domain`, and `presentation` layers.
 
-```mermaid
-flowchart LR
-  guestCart[On-device guest cart]
-  app[Flutter app]
-  auth[Supabase Auth]
-  db[Postgres]
-  storage[Product images]
-  guestCart --> app
-  app --> auth
-  app --> db
-  app --> storage
-```
+![Architecture: the Flutter app's presentation, domain, and data layers on the phone, connected to Supabase Storage, Auth, and Postgres](docs/diagrams/architecture.png)
+
+The diagram source is [`architecture.excalidraw`](docs/diagrams/architecture.excalidraw), which opens in [Excalidraw](https://excalidraw.com).
 
 ```text
 lib/
