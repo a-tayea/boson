@@ -1,5 +1,6 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_dot.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/product_list_sort.dart';
 import 'package:boson/l10n/app_localizations.dart';
@@ -48,6 +49,8 @@ class CatalogSortMenu extends StatelessWidget {
     return PopupMenuButton<ProductListSort>(
       tooltip: l10n.sortBy,
       initialValue: sort,
+      position: PopupMenuPosition.under,
+      borderRadius: BorderRadius.circular(BosonRadii.md),
       onSelected: (value) {
         if (value != sort) {
           onChanged(value);
@@ -55,25 +58,52 @@ class CatalogSortMenu extends StatelessWidget {
       },
       itemBuilder: (context) {
         return [
-          PopupMenuItem(
-            value: ProductListSort.newest,
-            child: Text(l10n.sortNewest),
-          ),
-          PopupMenuItem(
-            value: ProductListSort.priceAscending,
-            child: Text(l10n.sortPriceLowToHigh),
-          ),
-          PopupMenuItem(
-            value: ProductListSort.priceDescending,
-            child: Text(l10n.sortPriceHighToLow),
-          ),
-          PopupMenuItem(
-            value: ProductListSort.rating,
-            child: Text(l10n.sortRating),
-          ),
+          for (final value in const [
+            ProductListSort.newest,
+            ProductListSort.priceAscending,
+            ProductListSort.priceDescending,
+            ProductListSort.rating,
+          ])
+            PopupMenuItem(
+              value: value,
+              child: _SortOption(
+                label: _sortLabel(l10n, value),
+                selected: value == sort,
+              ),
+            ),
         ];
       },
       child: _BarPill(icon: Icons.swap_vert, label: _sortLabel(l10n, sort)),
+    );
+  }
+}
+
+class _SortOption extends StatelessWidget {
+  const _SortOption({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = BosonTypeScale.of(context);
+    return Row(
+      children: [
+        SizedBox(
+          width: BosonSpacing.sm,
+          child: selected ? const BosonDot(size: 8) : null,
+        ),
+        const SizedBox(width: BosonSpacing.md),
+        Flexible(
+          child: Text(
+            label,
+            style: type.bodyMd.copyWith(
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -111,7 +141,7 @@ class CatalogFiltersButton extends StatelessWidget {
               ? null
               : DecoratedBox(
                   decoration: BoxDecoration(
-                    color: scheme.primary,
+                    color: scheme.secondary,
                     shape: BoxShape.circle,
                   ),
                   child: SizedBox.square(
@@ -119,7 +149,10 @@ class CatalogFiltersButton extends StatelessWidget {
                     child: Center(
                       child: Text(
                         '$count',
-                        style: type.labelSm.copyWith(color: scheme.onPrimary),
+                        style: type.labelSm.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSecondary,
+                        ),
                       ),
                     ),
                   ),
@@ -149,30 +182,31 @@ class _BarPill extends StatelessWidget {
     final type = BosonTypeScale.of(context);
     final trailing = this.trailing;
     return Material(
-      color: scheme.surface,
-      shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+      color: scheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(BosonRadii.md),
       child: InkWell(
-        customBorder: const StadiumBorder(),
+        borderRadius: BorderRadius.circular(BosonRadii.md),
         onTap: onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: BosonSpacing.touchTarget,
           ),
           child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: BosonSpacing.lg,
+            padding: const EdgeInsetsDirectional.only(
+              start: BosonSpacing.md,
+              end: 14,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: scheme.onSurfaceVariant),
-                const SizedBox(width: BosonSpacing.xs),
+                Icon(icon, size: 20, color: scheme.onSurface),
+                const SizedBox(width: BosonSpacing.sm),
                 Text(
                   label,
                   style: type.labelMd.copyWith(color: scheme.onSurface),
                 ),
                 if (trailing != null) ...[
-                  const SizedBox(width: BosonSpacing.xs),
+                  const SizedBox(width: BosonSpacing.sm),
                   trailing,
                 ],
               ],

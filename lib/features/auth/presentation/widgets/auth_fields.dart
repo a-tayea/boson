@@ -1,4 +1,3 @@
-import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:flutter/material.dart';
 
@@ -41,7 +40,7 @@ class AuthEmailField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: type.labelMd.copyWith(color: scheme.onSurface)),
-        const SizedBox(height: BosonSpacing.xs),
+        const SizedBox(height: 6),
         TextFormField(
           controller: controller,
           enabled: enabled,
@@ -138,7 +137,7 @@ class AuthPasswordField extends StatelessWidget {
             ?labelTrailing,
           ],
         ),
-        const SizedBox(height: BosonSpacing.xs),
+        const SizedBox(height: 6),
         TextFormField(
           controller: controller,
           enabled: enabled,
@@ -152,10 +151,18 @@ class AuthPasswordField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             errorStyle: type.caption.copyWith(color: scheme.error),
-            suffixIcon: IconButton(
-              tooltip: obscured ? showLabel : hideLabel,
-              onPressed: enabled ? onToggle : null,
-              icon: Icon(obscured ? Icons.visibility : Icons.visibility_off),
+            suffixIcon: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 3),
+              child: IconButton(
+                tooltip: obscured ? showLabel : hideLabel,
+                onPressed: enabled ? onToggle : null,
+                icon: Icon(
+                  obscured
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
         ),

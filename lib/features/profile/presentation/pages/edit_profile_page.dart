@@ -2,6 +2,9 @@ import 'package:boson/core/error/failure.dart';
 import 'package:boson/core/error/result.dart';
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dart';
 import 'package:boson/features/profile/domain/entities/profile.dart';
 import 'package:boson/features/profile/domain/use_cases/profile_use_cases.dart';
@@ -189,32 +192,10 @@ class _EditProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        BosonSpacing.xs,
-        BosonSpacing.xs,
-        BosonSpacing.pageMargin,
-        BosonSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: l10n.back,
-            onPressed: canLeave ? onLeave : null,
-            icon: const BackButtonIcon(),
-          ),
-          Expanded(
-            child: Text(
-              l10n.editProfile,
-              textAlign: TextAlign.center,
-              style: type.titleMd.copyWith(color: scheme.onSurface),
-            ),
-          ),
-          const SizedBox.square(dimension: BosonSpacing.touchTarget),
-        ],
-      ),
+    return BosonBackBar(
+      tooltip: l10n.back,
+      title: l10n.editProfile,
+      onBack: canLeave ? onLeave : null,
     );
   }
 }
@@ -271,7 +252,7 @@ class _EditProfileBody extends StatelessWidget {
     if (loadFailed) {
       return CatalogFeedback(
         title: l10n.profileCouldNotLoad,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () => context.read<ProfileCubit>().load(),
       );
@@ -324,87 +305,79 @@ class _EditProfileForm extends StatelessWidget {
           BosonSpacing.xl,
         ),
         children: [
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.all(BosonSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _EditProfileField(
-                    controller: fullName,
-                    label: l10n.fullName,
-                    enabled: enabled,
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    maxLength: UpdateProfile.fullNameMaxLength,
-                    validator: (value) =>
-                        _issueText(l10n, editProfileFullNameIssue(value ?? '')),
-                  ),
-                  const SizedBox(height: BosonSpacing.lg),
-                  _EditProfileField(
-                    controller: phone,
-                    label: l10n.phoneNumber,
-                    hint: l10n.phoneHint,
-                    enabled: enabled,
-                    keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.next,
-                    style: type.monoMd,
-                    validator: (value) =>
-                        _issueText(l10n, editProfilePhoneIssue(value ?? '')),
-                  ),
-                  const SizedBox(height: BosonSpacing.lg),
-                  _EditProfileField(
-                    controller: address,
-                    label: l10n.addressLine,
-                    enabled: enabled,
-                    textInputAction: TextInputAction.next,
-                    maxLines: 2,
-                    maxLength: UpdateProfile.addressLineMaxLength,
-                    validator: (value) => _issueText(
-                      l10n,
-                      editProfileAddressLineIssue(value ?? ''),
-                    ),
-                  ),
-                  const SizedBox(height: BosonSpacing.lg),
-                  _EditProfileField(
-                    controller: city,
-                    label: l10n.city,
-                    enabled: enabled,
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    maxLength: UpdateProfile.cityMaxLength,
-                    validator: (value) =>
-                        _issueText(l10n, editProfileCityIssue(value ?? '')),
-                  ),
-                  const SizedBox(height: BosonSpacing.lg),
-                  _EditProfileField(
-                    controller: area,
-                    label: l10n.areaOptional,
-                    hint: l10n.areaHint,
-                    enabled: enabled,
-                    textInputAction: TextInputAction.done,
-                    maxLength: UpdateProfile.areaMaxLength,
-                    validator: (value) =>
-                        _issueText(l10n, editProfileAreaIssue(value ?? '')),
-                  ),
-                  if (failure != null) ...[
-                    const SizedBox(height: BosonSpacing.lg),
-                    _SaveErrorBanner(
-                      message: l10n.profileSaveFailed,
-                      onRetry: failure is AuthFailure ? null : onSave,
-                    ),
-                  ],
-                  const SizedBox(height: BosonSpacing.lg),
-                  FilledButton(
-                    onPressed: enabled ? onSave : null,
-                    child: saving
-                        ? _SavingLabel(label: l10n.savingProfile)
-                        : Text(l10n.saveChanges),
-                  ),
-                ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _EditProfileField(
+                controller: fullName,
+                label: l10n.fullName,
+                enabled: enabled,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                maxLength: UpdateProfile.fullNameMaxLength,
+                validator: (value) =>
+                    _issueText(l10n, editProfileFullNameIssue(value ?? '')),
               ),
-            ),
+              const SizedBox(height: 18),
+              _EditProfileField(
+                controller: phone,
+                label: l10n.phoneNumber,
+                hint: l10n.phoneHint,
+                enabled: enabled,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                style: type.figuresMd,
+                validator: (value) =>
+                    _issueText(l10n, editProfilePhoneIssue(value ?? '')),
+              ),
+              const SizedBox(height: 18),
+              _EditProfileField(
+                controller: address,
+                label: l10n.addressLine,
+                enabled: enabled,
+                textInputAction: TextInputAction.next,
+                maxLines: 2,
+                maxLength: UpdateProfile.addressLineMaxLength,
+                validator: (value) =>
+                    _issueText(l10n, editProfileAddressLineIssue(value ?? '')),
+              ),
+              const SizedBox(height: 18),
+              _EditProfileField(
+                controller: city,
+                label: l10n.city,
+                enabled: enabled,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                maxLength: UpdateProfile.cityMaxLength,
+                validator: (value) =>
+                    _issueText(l10n, editProfileCityIssue(value ?? '')),
+              ),
+              const SizedBox(height: 18),
+              _EditProfileField(
+                controller: area,
+                label: l10n.areaOptional,
+                hint: l10n.areaHint,
+                enabled: enabled,
+                textInputAction: TextInputAction.done,
+                maxLength: UpdateProfile.areaMaxLength,
+                validator: (value) =>
+                    _issueText(l10n, editProfileAreaIssue(value ?? '')),
+              ),
+              if (failure != null) ...[
+                const SizedBox(height: 18),
+                _SaveErrorBanner(
+                  message: l10n.profileSaveFailed,
+                  onRetry: failure is AuthFailure ? null : onSave,
+                ),
+              ],
+              const SizedBox(height: 28),
+              FilledButton(
+                onPressed: enabled ? onSave : null,
+                child: saving
+                    ? _SavingLabel(label: l10n.savingProfile)
+                    : Text(l10n.saveChanges),
+              ),
+            ],
           ),
         ],
       ),
@@ -481,37 +454,12 @@ class _SaveErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final retry = onRetry;
-    return Semantics(
+    return BosonNotice(
+      kind: BosonNoticeKind.error,
+      message: message,
+      actionLabel: AppLocalizations.of(context).retry,
+      onAction: onRetry,
       liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: const BorderRadius.all(Radius.circular(BosonRadii.md)),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(Icons.error_outline, color: scheme.error),
-              ),
-              const SizedBox(width: BosonSpacing.sm),
-              Expanded(
-                child: Text(
-                  message,
-                  style: type.bodySm.copyWith(color: scheme.onErrorContainer),
-                ),
-              ),
-              if (retry != null)
-                TextButton(onPressed: retry, child: Text(l10n.retry)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/product_list_sort.dart';
@@ -152,7 +153,7 @@ class _SearchPageState extends State<SearchPage> {
     if (state is ProductListFailure) {
       return CatalogFeedback(
         title: l10n.catalogLoadFailed,
-        icon: Icons.error_outline,
+        glyph: BosonGlyphs.alert,
         actionLabel: l10n.retry,
         onAction: () {
           context.read<SearchProductListBloc>().add(const ProductListRetried());
@@ -183,7 +184,7 @@ class _SearchPageState extends State<SearchPage> {
               ),
         child: CatalogFeedback(
           title: unmatched ? l10n.noMatchingProducts : l10n.noProducts,
-          icon: unmatched ? Icons.search_off : Icons.devices_other_outlined,
+          glyph: unmatched ? BosonGlyphs.search : BosonGlyphs.parcel,
           actionLabel: filtered ? l10n.clearFilters : null,
           onAction: filtered
               ? () {
@@ -262,48 +263,59 @@ class _SearchHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         BosonSpacing.pageMargin,
-        BosonSpacing.md,
+        BosonSpacing.lg,
         BosonSpacing.pageMargin,
-        BosonSpacing.md,
+        BosonSpacing.pageMargin,
       ),
       child: Column(
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
               color: scheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(BosonRadii.full),
-              border: Border.all(color: scheme.outlineVariant),
+              borderRadius: BorderRadius.circular(BosonRadii.control),
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                minHeight: BosonSpacing.touchTarget,
+                minHeight: BosonSpacing.control,
               ),
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(
-                  start: BosonSpacing.md,
+                  start: 18,
+                  end: BosonSpacing.xs,
                 ),
                 child: Row(
                   children: [
                     ExcludeSemantics(
-                      child: Icon(Icons.search, color: scheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.search,
+                        size: 22,
+                        color: scheme.onSurface,
+                      ),
                     ),
-                    const SizedBox(width: BosonSpacing.sm),
+                    const SizedBox(width: BosonSpacing.md),
                     Expanded(
                       child: TextField(
                         controller: controller,
                         onChanged: onQuery,
                         textInputAction: TextInputAction.search,
-                        style: type.bodyMd.copyWith(color: scheme.onSurface),
-                        decoration: const InputDecoration(
-                          isCollapsed: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          errorBorder: InputBorder.none,
-                          focusedErrorBorder: InputBorder.none,
-                          constraints: BoxConstraints(),
-                        ).copyWith(hintText: l10n.searchCatalogHint),
+                        style: type.bodyLg.copyWith(color: scheme.onSurface),
+                        decoration:
+                            const InputDecoration(
+                              isCollapsed: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              errorBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                              focusedErrorBorder: InputBorder.none,
+                              constraints: BoxConstraints(),
+                            ).copyWith(
+                              hintText: l10n.searchCatalogHint,
+                              hintStyle: type.bodyMd.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
                       ),
                     ),
                     ValueListenableBuilder<TextEditingValue>(
@@ -315,7 +327,7 @@ class _SearchHeader extends StatelessWidget {
                         return IconButton(
                           tooltip: l10n.clearSearch,
                           onPressed: onClearQuery,
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close, size: 20),
                         );
                       },
                     ),

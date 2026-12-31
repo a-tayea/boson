@@ -1,5 +1,7 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_orbit.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
@@ -63,58 +65,47 @@ class _ConfirmEmailPageState extends State<ConfirmEmailPage> {
       child: Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              BosonSpacing.pageMargin,
-              BosonSpacing.xl,
-              BosonSpacing.pageMargin,
-              BosonSpacing.xl,
-            ),
+            padding: const EdgeInsetsDirectional.all(BosonSpacing.xl),
             child: Column(
               children: [
-                const Spacer(),
-                AuthFormCard(
-                  child: Column(
-                    children: [
-                      ExcludeSemantics(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: scheme.secondaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox(
-                            width: 64,
-                            height: 64,
-                            child: Icon(
-                              Icons.mark_email_unread_outlined,
-                              size: 32,
-                              color: scheme.onSecondaryContainer,
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          const BosonOrbit(
+                            size: 132,
+                            child: BosonGlyph(
+                              BosonGlyphs.mail,
+                              size: 44,
+                              strokeWidth: 2,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: BosonSpacing.lg),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.checkYourEmail,
-                          textAlign: TextAlign.center,
-                          style: type.headlineMd.copyWith(
-                            color: scheme.onSurface,
+                          const SizedBox(height: 36),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.checkYourEmail,
+                              textAlign: TextAlign.center,
+                              style: type.displayLgMobile.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: BosonSpacing.md),
+                          Text(
+                            l10n.confirmEmailBody,
+                            textAlign: TextAlign.center,
+                            style: type.bodyMd.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: BosonSpacing.sm),
-                      Text(
-                        l10n.confirmEmailBody,
-                        textAlign: TextAlign.center,
-                        style: type.bodyMd.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(height: BosonSpacing.lg),
                 AuthSubmitButton(
                   label: l10n.returnToSignIn,
                   isLoading: _leaving,

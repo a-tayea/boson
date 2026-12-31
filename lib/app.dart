@@ -1,3 +1,4 @@
+import 'package:boson/core/theme/boson_system_bars.dart';
 import 'package:boson/core/theme/boson_theme.dart';
 import 'package:boson/features/auth/presentation/sign_out_reset.dart';
 import 'package:boson/features/cart/presentation/cart_auth_binding.dart';
@@ -6,7 +7,9 @@ import 'package:boson/features/wishlist/presentation/wishlist_auth_binding.dart'
 import 'package:boson/features/wishlist/presentation/wishlist_error_binding.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// Light theme and English localizations around [router].
 ///
@@ -37,8 +40,14 @@ class BosonApp extends StatelessWidget {
                   AppLocalizations.of(context).appTitle,
               routerConfig: router,
               builder: (context, child) {
-                return WishlistErrorBinding(
-                  child: child ?? const SizedBox.shrink(),
+                return AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: bosonSystemBars,
+                  child: SkeletonizerConfig(
+                    data: bosonSkeleton,
+                    child: WishlistErrorBinding(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
                 );
               },
             ),

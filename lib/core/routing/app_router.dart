@@ -1,5 +1,6 @@
 import 'package:boson/core/routing/app_shell.dart';
 import 'package:boson/core/routing/auth_redirect.dart';
+import 'package:boson/core/routing/splash_hold.dart';
 import 'package:boson/core/routing/splash_page.dart';
 import 'package:boson/core/routing/unknown_route_page.dart';
 import 'package:boson/features/auth/presentation/bloc/auth_state.dart';
@@ -37,10 +38,14 @@ import 'package:go_router/go_router.dart';
 /// new-password route's `onExit`, and only while the state is still recovery.
 /// System Back on that root route is forwarded into the same callback.
 /// The redirect itself never dispatches.
+///
+/// [splashHold] keeps the splash up for its minimum time. Without one the
+/// router leaves as soon as the session is known.
 GoRouter buildAppRouter({
   required Listenable refreshListenable,
   required AuthState Function() readAuthState,
   required void Function() requestSignOut,
+  SplashHold? splashHold,
 }) {
   var recoverySignOutSent = false;
 
@@ -59,16 +64,22 @@ GoRouter buildAppRouter({
 
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: refreshListenable,
+    refreshListenable: Listenable.merge([refreshListenable, splashHold]),
     errorBuilder: (context, state) => const UnknownRoutePage(),
     redirect: (_, state) {
+      if (state.uri.path == '/splash' && (splashHold?.isHolding ?? false)) {
+        return null;
+      }
       return resolveAuthRedirect(
         authState: readAuthState(),
         location: state.uri,
       );
     },
     routes: [
-      GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => SplashPage(onSeen: splashHold?.release),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/register',

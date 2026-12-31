@@ -18,61 +18,30 @@ class ProfileSkeleton extends StatelessWidget {
           BosonSpacing.xl,
         ),
         children: const [
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: EdgeInsetsDirectional.all(BosonSpacing.lg),
-              child: Row(
-                children: [
-                  Bone.circle(size: 56),
-                  SizedBox(width: BosonSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Bone.text(width: 140),
-                        SizedBox(height: BosonSpacing.xs),
-                        Bone.text(width: 180),
-                        SizedBox(height: BosonSpacing.xs),
-                        Bone.text(width: 112),
-                      ],
-                    ),
-                  ),
-                ],
+          Row(
+            children: [
+              Bone.circle(size: 76),
+              SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Bone.text(width: 140),
+                    SizedBox(height: BosonSpacing.sm),
+                    Bone.text(width: 180),
+                    SizedBox(height: BosonSpacing.xs),
+                    Bone.text(width: 112),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-          SizedBox(height: BosonSpacing.lg),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: EdgeInsetsDirectional.all(BosonSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Bone.text(width: 160),
-                  SizedBox(height: BosonSpacing.sm),
-                  Bone.text(width: 220),
-                  SizedBox(height: BosonSpacing.xs),
-                  Bone.text(width: 96),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: BosonSpacing.lg),
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: EdgeInsetsDirectional.all(BosonSpacing.lg),
-              child: Column(
-                children: [
-                  Bone(height: 48),
-                  SizedBox(height: BosonSpacing.md),
-                  Bone(height: 48),
-                ],
-              ),
-            ),
-          ),
+          SizedBox(height: 28),
+          Bone(height: 116, uniRadius: BosonRadii.stage),
+          SizedBox(height: BosonSpacing.xxl),
+          Bone(height: 48, uniRadius: BosonRadii.md),
+          SizedBox(height: BosonSpacing.xl),
+          Bone(height: 48, uniRadius: BosonRadii.md),
         ],
       ),
     );

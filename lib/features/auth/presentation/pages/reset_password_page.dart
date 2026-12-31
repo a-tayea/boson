@@ -1,13 +1,14 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_status_colors.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_orbit.dart';
 import 'package:boson/features/auth/domain/repositories/auth_repository.dart';
 import 'package:boson/features/auth/domain/use_cases/auth_use_cases.dart';
 import 'package:boson/features/auth/presentation/auth_failure_text.dart';
-import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/auth_form_validation.dart';
 import 'package:boson/features/auth/presentation/auth_route.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:boson/features/auth/presentation/bloc/auth_event.dart';
 import 'package:boson/features/auth/presentation/password_reset_cubit.dart';
 import 'package:boson/features/auth/presentation/password_reset_state.dart';
 import 'package:boson/features/auth/presentation/widgets/auth_fields.dart';
@@ -64,8 +65,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
 
     return BlocBuilder<PasswordResetCubit, PasswordResetState>(
       builder: (context, state) {
@@ -77,63 +76,50 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
             onBack: () => openAuthRoute(context, '/login'),
           ),
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.forgotPasswordHeading,
-                style: type.headlineMd.copyWith(color: scheme.onSurface),
-              ),
+            AuthHeading(
+              title: l10n.forgotPasswordHeading,
+              subtitle: l10n.resetPasswordBody,
             ),
-            const SizedBox(height: BosonSpacing.xs),
-            Text(
-              l10n.resetPasswordBody,
-              style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: BosonSpacing.xl),
             if (state is PasswordResetSent)
               const _ResetSentCard()
             else
-              AuthFormCard(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AuthEmailField(
-                        controller: _email,
-                        enabled: !isSending,
-                        label: l10n.emailAddress,
-                        hint: l10n.emailHint,
-                        textInputAction: TextInputAction.done,
-                        validator: (value) {
-                          if (isAcceptableAuthEmail(value ?? '')) {
-                            return null;
-                          }
-                          return l10n.invalidEmail;
-                        },
-                      ),
-                      if (state case PasswordResetFailure(:final failure)) ...[
-                        const SizedBox(height: BosonSpacing.lg),
-                        AuthErrorBanner(
-                          message: authFailureText(
-                            l10n,
-                            failure,
-                            kind: AuthSubmitKind.resetPassword,
-                          ),
-                          onRetry: authFailureCanRetry(failure)
-                              ? _submit
-                              : null,
+              Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AuthEmailField(
+                      controller: _email,
+                      enabled: !isSending,
+                      label: l10n.emailAddress,
+                      hint: l10n.emailHint,
+                      textInputAction: TextInputAction.done,
+                      validator: (value) {
+                        if (isAcceptableAuthEmail(value ?? '')) {
+                          return null;
+                        }
+                        return l10n.invalidEmail;
+                      },
+                    ),
+                    if (state case PasswordResetFailure(:final failure)) ...[
+                      const SizedBox(height: BosonSpacing.pageMargin),
+                      AuthErrorBanner(
+                        message: authFailureText(
+                          l10n,
+                          failure,
+                          kind: AuthSubmitKind.resetPassword,
                         ),
-                      ],
-                      const SizedBox(height: BosonSpacing.lg),
-                      AuthSubmitButton(
-                        label: l10n.sendResetLink,
-                        loadingLabel: l10n.sendingResetLink,
-                        isLoading: isSending,
-                        onPressed: _submit,
+                        onRetry: authFailureCanRetry(failure) ? _submit : null,
                       ),
                     ],
-                  ),
+                    const SizedBox(height: BosonSpacing.pageMargin),
+                    AuthSubmitButton(
+                      label: l10n.sendResetLink,
+                      loadingLabel: l10n.sendingResetLink,
+                      isLoading: isSending,
+                      onPressed: _submit,
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -151,40 +137,32 @@ class _ResetSentCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final type = BosonTypeScale.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final status = BosonStatusColors.of(context);
-    return AuthFormCard(
-      child: Column(
-        children: [
-          ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: status.successContainer,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Icon(
-                  Icons.mark_email_read_outlined,
-                  size: 28,
-                  color: status.success,
-                ),
-              ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(BosonRadii.stage),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(22, 24, 22, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const BosonOrbit(
+              size: 84,
+              child: BosonGlyph(BosonGlyphs.mail, size: 30),
             ),
-          ),
-          const SizedBox(height: BosonSpacing.md),
-          Text(
-            l10n.resetLinkRequested,
-            textAlign: TextAlign.center,
-            style: type.titleMd.copyWith(color: scheme.onSurface),
-          ),
-          const SizedBox(height: BosonSpacing.xs),
-          Text(
-            l10n.resetLinkSentBody,
-            textAlign: TextAlign.center,
-            style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ],
+            const SizedBox(height: BosonSpacing.pageMargin),
+            Text(
+              l10n.resetLinkRequested,
+              style: type.headlineSm.copyWith(color: scheme.onSurface),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.resetLinkSentBody,
+              style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }

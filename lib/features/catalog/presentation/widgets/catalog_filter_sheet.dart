@@ -1,6 +1,7 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/boson_option_pill.dart';
 import 'package:boson/features/catalog/domain/catalog_filters.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/domain/repositories/catalog_repository.dart';
@@ -190,17 +191,18 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
               children: [
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
-                    BosonSpacing.xl,
+                    BosonSpacing.pageMargin,
+                    0,
                     BosonSpacing.sm,
                     BosonSpacing.sm,
-                    BosonSpacing.md,
                   ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           l10n.filters,
-                          style: type.headlineSm.copyWith(
+                          style: type.headlineLg.copyWith(
+                            fontSize: 28,
                             color: scheme.onSurface,
                           ),
                         ),
@@ -216,7 +218,7 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
                 Flexible(
                   child: SingleChildScrollView(
                     padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: BosonSpacing.xl,
+                      horizontal: BosonSpacing.pageMargin,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,17 +226,16 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
                         if (widget.includeCategory) ...[
                           Text(
                             l10n.category,
-                            style: type.labelMd.copyWith(
-                              color: scheme.onSurface,
-                            ),
+                            style: _sectionStyle(type)
+                                .copyWith(color: scheme.onSurface),
                           ),
-                          const SizedBox(height: BosonSpacing.sm),
+                          const SizedBox(height: BosonSpacing.md),
                           _CategoryChoices(
                             categories: widget.categories,
                             selectedId: _draftCategoryId,
                             onSelected: _selectCategory,
                           ),
-                          const SizedBox(height: BosonSpacing.lg),
+                          const SizedBox(height: 26),
                         ],
                         _PriceSection(
                           spanState: spanState,
@@ -247,27 +248,30 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
                             });
                           },
                         ),
-                        const SizedBox(height: BosonSpacing.lg),
+                        const SizedBox(height: 26),
                         Text(
                           l10n.availability,
-                          style: type.labelMd.copyWith(color: scheme.onSurface),
+                          style: _sectionStyle(type)
+                              .copyWith(color: scheme.onSurface),
                         ),
-                        const SizedBox(height: BosonSpacing.sm),
+                        const SizedBox(height: BosonSpacing.md),
                         SizedBox(
                           width: double.infinity,
-                          child: _StockToggle(
+                          child: BosonOptionPill(
+                            label: l10n.inStockOnly,
                             selected: _inStockOnly,
                             onPressed: () {
                               setState(() => _inStockOnly = !_inStockOnly);
                             },
                           ),
                         ),
-                        const SizedBox(height: BosonSpacing.lg),
+                        const SizedBox(height: 26),
                         Text(
                           l10n.minimumRating,
-                          style: type.labelMd.copyWith(color: scheme.onSurface),
+                          style: _sectionStyle(type)
+                              .copyWith(color: scheme.onSurface),
                         ),
-                        const SizedBox(height: BosonSpacing.sm),
+                        const SizedBox(height: BosonSpacing.md),
                         _RatingChoices(
                           selected: _draftMinRating,
                           onSelected: _selectMinRating,
@@ -279,17 +283,17 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: BosonSpacing.lg),
+                        const SizedBox(height: 26),
                       ],
                     ),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
-                    BosonSpacing.xl,
-                    BosonSpacing.sm,
-                    BosonSpacing.xl,
-                    BosonSpacing.lg,
+                    BosonSpacing.pageMargin,
+                    BosonSpacing.md,
+                    BosonSpacing.pageMargin,
+                    BosonSpacing.pageMargin,
                   ),
                   child: Row(
                     children: [
@@ -306,7 +310,7 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
                           child: Text(l10n.clearFilters),
                         ),
                       ),
-                      const SizedBox(width: BosonSpacing.md),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton(
                           onPressed: () {
@@ -332,6 +336,11 @@ class _CatalogFilterSheetState extends State<_CatalogFilterSheet> {
   }
 }
 
+/// Heading of one filter.
+TextStyle _sectionStyle(BosonTypeScale type) {
+  return type.titleSm.copyWith(fontWeight: FontWeight.w600);
+}
+
 class _CategoryChoices extends StatelessWidget {
   const _CategoryChoices({
     required this.categories,
@@ -350,7 +359,7 @@ class _CategoryChoices extends StatelessWidget {
       runSpacing: BosonSpacing.sm,
       children: [
         for (final category in categories)
-          _ChoicePill(
+          BosonOptionPill(
             label: category.name,
             selected: category.id == selectedId,
             onPressed: () {
@@ -374,7 +383,7 @@ class _RatingChoices extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _RatingPill(
+          child: BosonOptionPill(
             label: l10n.rating3Plus,
             selected: selected == 3,
             onPressed: () => onSelected(3),
@@ -382,62 +391,13 @@ class _RatingChoices extends StatelessWidget {
         ),
         const SizedBox(width: BosonSpacing.sm),
         Expanded(
-          child: _RatingPill(
+          child: BosonOptionPill(
             label: l10n.rating4Plus,
             selected: selected == 4,
             onPressed: () => onSelected(4),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _RatingPill extends StatelessWidget {
-  const _RatingPill({
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final foreground = selected
-        ? scheme.onSecondaryContainer
-        : scheme.onSurface;
-    return Material(
-      color: selected ? scheme.secondaryContainer : scheme.surface,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? scheme.secondary : scheme.outlineVariant,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: BosonSpacing.touchTarget,
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: BosonSpacing.lg,
-            ),
-            child: Center(
-              child: Text(
-                label,
-                style: type.labelMd.copyWith(color: foreground),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -473,18 +433,17 @@ class _PriceSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.priceRange,
-                style: type.labelMd.copyWith(color: scheme.onSurface),
-              ),
-            ),
-            if (label != null)
-              Text(label, style: type.monoSm.copyWith(color: scheme.primary)),
-          ],
+        Text(
+          l10n.priceRange,
+          style: _sectionStyle(type).copyWith(color: scheme.onSurface),
         ),
+        if (label != null) ...[
+          const SizedBox(height: BosonSpacing.xs),
+          Text(
+            label,
+            style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
         const SizedBox(height: BosonSpacing.sm),
         switch (spanState) {
           PriceSpanLoading() => const SizedBox(
@@ -497,7 +456,7 @@ class _PriceSection extends StatelessWidget {
           PriceSpanEmpty() => const SizedBox.shrink(),
           PriceSpanReady(:final span) when !span.canSlide => Text(
             formatPiasters(span.minPounds * 100),
-            style: type.monoSm.copyWith(color: scheme.primary),
+            style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
           ),
           PriceSpanReady(:final span) when minimum != null && maximum != null =>
             RangeSlider(
@@ -546,105 +505,6 @@ class _SpanFailure extends StatelessWidget {
         ),
         TextButton(onPressed: onRetry, child: Text(l10n.retry)),
       ],
-    );
-  }
-}
-
-class _StockToggle extends StatelessWidget {
-  const _StockToggle({required this.selected, required this.onPressed});
-
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final foreground = selected
-        ? scheme.onSecondaryContainer
-        : scheme.onSurface;
-    return Material(
-      color: selected ? scheme.secondaryContainer : scheme.surface,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? scheme.secondary : scheme.outlineVariant,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: BosonSpacing.touchTarget,
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: BosonSpacing.lg,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (selected) ...[
-                  Icon(Icons.check, size: 16, color: foreground),
-                  const SizedBox(width: BosonSpacing.xs),
-                ],
-                Text(
-                  l10n.inStockOnly,
-                  style: type.labelMd.copyWith(color: foreground),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChoicePill extends StatelessWidget {
-  const _ChoicePill({
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final foreground = selected ? scheme.onPrimary : scheme.onSurface;
-    return Material(
-      color: selected ? scheme.primary : scheme.surface,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: BosonSpacing.touchTarget,
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: BosonSpacing.lg,
-            ),
-            child: Center(
-              child: Text(
-                label,
-                style: type.labelMd.copyWith(color: foreground),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

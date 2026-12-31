@@ -3,6 +3,10 @@ import 'dart:math';
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/boson_dot.dart';
+import 'package:boson/core/widgets/boson_dot_label.dart';
+import 'package:boson/core/widgets/boson_stepper.dart';
+import 'package:boson/core/widgets/price_text.dart';
 import 'package:boson/features/cart/domain/entities/cart_line.dart';
 import 'package:boson/features/cart/domain/next_quantity_after_add.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
@@ -16,7 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-const _thumbnailExtent = 96.0;
+const _thumbnailExtent = 104.0;
 
 /// One cart row.
 ///
@@ -45,69 +49,66 @@ class CartLineTile extends StatelessWidget {
     final available = line.isAvailable;
     final label = cartVariantLabel(line);
     final onOpen = available ? () => _openProduct(context) : null;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Thumbnail(line: line, onOpen: onOpen),
-            const SizedBox(width: BosonSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _Name(name: line.name, onOpen: onOpen),
-                            if (label != null) ...[
-                              const SizedBox(height: BosonSpacing.xs),
-                              Text(
-                                label,
-                                style: type.bodySm.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      _RemoveButton(
-                        tooltip: l10n.removeCartItem(line.name),
-                        enabled: editsEnabled,
-                        onPressed: () => _remove(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: BosonSpacing.sm),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            available
-                                ? StockBadge(
-                                    inStock: line.stock > 0,
-                                    stockCount: line.stock,
-                                  )
-                                : const _UnavailableLabel(),
-                            const SizedBox(height: BosonSpacing.xs),
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        vertical: BosonSpacing.pageMargin,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Thumbnail(line: line, onOpen: onOpen),
+          const SizedBox(width: BosonSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _Name(name: line.name, onOpen: onOpen),
+                          if (label != null) ...[
+                            const SizedBox(height: 2),
                             Text(
-                              formatPiasters(line.unitPricePiasters),
-                              style: type.priceSm.copyWith(
-                                color: scheme.onSurface,
+                              label,
+                              style: type.caption.copyWith(
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: BosonSpacing.xs),
+                          if (available)
+                            StockBadge(
+                              inStock: line.stock > 0,
+                              stockCount: line.stock,
+                            )
+                          else
+                            const _UnavailableLabel(),
+                        ],
+                      ),
+                    ),
+                    _RemoveButton(
+                      tooltip: l10n.removeCartItem(line.name),
+                      enabled: editsEnabled,
+                      onPressed: () => _remove(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: BosonSpacing.sm),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: BosonSpacing.sm,
+                    runSpacing: BosonSpacing.sm,
+                    children: [
+                      PriceText(
+                        formatPiasters(line.unitPricePiasters),
+                        style: type.priceSm.copyWith(color: scheme.onSurface),
                       ),
                       if (available)
                         _QuantityStepper(
@@ -116,11 +117,11 @@ class CartLineTile extends StatelessWidget {
                         ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -144,7 +145,7 @@ class _Thumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final urls = context.read<CatalogImageUrls>();
     final image = ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(BosonRadii.md)),
+      borderRadius: const BorderRadius.all(Radius.circular(BosonRadii.lg)),
       child: SizedBox.square(
         dimension: _thumbnailExtent,
         child: CatalogImage(url: urls.urlFor(line.thumbnailPath)),
@@ -166,7 +167,7 @@ class _Name extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = BosonTypeScale.of(context).titleSm
+    final style = BosonTypeScale.of(context).titleMd
         .copyWith(color: Theme.of(context).colorScheme.onSurface);
     final text = Text(
       name,
@@ -187,28 +188,12 @@ class _UnavailableLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      widthFactor: 1,
-      heightFactor: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(BosonRadii.full),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.sm,
-            vertical: BosonSpacing.xs,
-          ),
-          child: Text(
-            AppLocalizations.of(context).unavailable,
-            style: BosonTypeScale.of(context).labelSm
-                .copyWith(color: scheme.onErrorContainer),
-          ),
-        ),
-      ),
+    final error = Theme.of(context).colorScheme.error;
+    return BosonDotLabel(
+      label: AppLocalizations.of(context).unavailable,
+      dot: BosonDot(size: 8, color: error, fill: BosonDotFill.none),
+      color: error,
+      large: true,
     );
   }
 }
@@ -229,7 +214,8 @@ class _RemoveButton extends StatelessWidget {
     final button = IconButton(
       tooltip: tooltip,
       onPressed: enabled ? onPressed : null,
-      icon: const Icon(Icons.delete_outline),
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      icon: const Icon(Icons.delete_outline, size: 22),
     );
     return Semantics(
       container: true,
@@ -252,49 +238,18 @@ class _QuantityStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
     final canDecrease = editsEnabled && line.quantity > 1;
     final canIncrease =
         editsEnabled && line.quantity < _increaseLimit(line.stock);
-    return Semantics(
-      container: true,
-      label: l10n.quantityFor(line.name),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(BosonRadii.full),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _StepperButton(
-              tooltip: l10n.decreaseQuantity,
-              icon: Icons.remove,
-              color: scheme.onSurfaceVariant,
-              enabled: canDecrease,
-              onPressed: () => _setQuantity(context, line.quantity - 1),
-            ),
-            SizedBox(
-              width: BosonSpacing.xxl,
-              child: Text(
-                '${line.quantity}',
-                textAlign: TextAlign.center,
-                style: type.monoSm.copyWith(color: scheme.onSurface),
-              ),
-            ),
-            _StepperButton(
-              tooltip: l10n.increaseQuantity,
-              icon: Icons.add,
-              color: scheme.primary,
-              enabled: canIncrease,
-              onPressed: () => _setQuantity(context, line.quantity + 1),
-            ),
-          ],
-        ),
-      ),
+    return BosonStepper(
+      productName: line.name,
+      quantity: line.quantity,
+      onDecrease: canDecrease
+          ? () => _setQuantity(context, line.quantity - 1)
+          : null,
+      onIncrease: canIncrease
+          ? () => _setQuantity(context, line.quantity + 1)
+          : null,
     );
   }
 
@@ -302,36 +257,6 @@ class _QuantityStepper extends StatelessWidget {
     context.read<CartBloc>().add(
       CartQuantitySetRequested(variantId: line.variantId, quantity: quantity),
     );
-  }
-}
-
-class _StepperButton extends StatelessWidget {
-  const _StepperButton({
-    required this.tooltip,
-    required this.icon,
-    required this.color,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final Color color;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final button = IconButton(
-      tooltip: tooltip,
-      onPressed: enabled ? onPressed : null,
-      style: ButtonStyle(foregroundColor: WidgetStatePropertyAll(color)),
-      icon: Icon(icon),
-    );
-    if (enabled) {
-      return button;
-    }
-    return Opacity(opacity: 0.4, child: button);
   }
 }
 

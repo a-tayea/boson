@@ -1,5 +1,7 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_wordmark.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:boson/features/catalog/presentation/bloc/home_product_list_bloc.dart';
 import 'package:boson/features/catalog/presentation/bloc/product_list_event.dart';
@@ -11,6 +13,7 @@ import 'package:boson/features/catalog/presentation/widgets/catalog_feedback.dar
 import 'package:boson/features/catalog/presentation/widgets/catalog_paged_view.dart';
 import 'package:boson/features/catalog/presentation/widgets/catalog_skeleton.dart';
 import 'package:boson/features/catalog/presentation/widgets/category_card.dart';
+import 'package:boson/features/catalog/presentation/widgets/product_card.dart';
 import 'package:boson/features/catalog/presentation/widgets/product_grid.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +36,7 @@ class HomePage extends StatelessWidget {
             if (state is ProductListFailure && state.categorySlug == null) {
               return CatalogFeedback(
                 title: AppLocalizations.of(context).catalogLoadFailed,
-                icon: Icons.error_outline,
+                glyph: BosonGlyphs.alert,
                 actionLabel: AppLocalizations.of(context).retry,
                 onAction: () {
                   context.read<HomeProductListBloc>().add(
@@ -65,11 +68,8 @@ class _HomeContent extends StatelessWidget {
     final type = BosonTypeScale.of(context);
     final categories = body.categories;
     final products = body.products;
-    final wordmark = type.titleLg.copyWith(
-      letterSpacing: (type.titleLg.fontSize ?? 0) * 0.06,
-      color: scheme.primary,
-    );
     final bloc = context.read<HomeProductListBloc>();
+    final imageUrlFor = context.read<CatalogImageUrls>().urlFor;
     return RefreshIndicator(
       onRefresh: () => refreshCatalogList(bloc),
       child: CatalogPagedView(
@@ -99,24 +99,24 @@ class _HomeContent extends StatelessWidget {
                 BosonSpacing.pageMargin,
                 BosonSpacing.lg,
                 BosonSpacing.pageMargin,
-                BosonSpacing.lg,
+                14,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l10n.appTitle, style: wordmark),
-                  const SizedBox(height: BosonSpacing.lg),
+                  const BosonWordmark(fontSize: 21),
+                  const SizedBox(height: BosonSpacing.pageMargin),
                   const _SearchEntry(),
                   if (categories.isNotEmpty) ...[
-                    const SizedBox(height: BosonSpacing.xl),
+                    const SizedBox(height: 30),
                     Text(
                       l10n.shopByCategory,
                       style: type.headlineSm.copyWith(color: scheme.onSurface),
                     ),
-                    const SizedBox(height: BosonSpacing.md),
+                    const SizedBox(height: 14),
                     _CategoryRow(categories: categories),
                   ],
-                  const SizedBox(height: BosonSpacing.xl),
+                  const SizedBox(height: 34),
                   Text(
                     l10n.newestProducts,
                     style: type.headlineSm.copyWith(color: scheme.onSurface),
@@ -130,12 +130,30 @@ class _HomeContent extends StatelessWidget {
               hasScrollBody: false,
               child: CatalogFeedback(title: l10n.noProducts),
             )
-          else
-            ProductGrid(
-              products: products,
-              imageUrlFor: context.read<CatalogImageUrls>().urlFor,
-              onOpen: (id) => context.push('/product/$id'),
+          else ...[
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                BosonSpacing.pageMargin,
+                0,
+                BosonSpacing.pageMargin,
+                BosonSpacing.xxl,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: ProductCard.featured(
+                  key: ValueKey(products.first.id),
+                  listing: products.first,
+                  imageUrl: imageUrlFor(products.first.thumbnailPath),
+                  onOpen: () => context.push('/product/${products.first.id}'),
+                ),
+              ),
             ),
+            if (products.length > 1)
+              ProductGrid(
+                products: products.sublist(1),
+                imageUrlFor: imageUrlFor,
+                onOpen: (id) => context.push('/product/$id'),
+              ),
+          ],
         ],
       ),
     );
@@ -156,23 +174,23 @@ class _SearchEntry extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           color: scheme.surfaceContainer,
-          shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+          borderRadius: BorderRadius.circular(BosonRadii.control),
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(BosonRadii.control),
             onTap: () => context.go('/search'),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                minHeight: BosonSpacing.touchTarget,
+                minHeight: BosonSpacing.control,
               ),
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: BosonSpacing.md,
+                  horizontal: 18,
                   vertical: BosonSpacing.sm,
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.search, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: BosonSpacing.sm),
+                    Icon(Icons.search, size: 22, color: scheme.onSurface),
+                    const SizedBox(width: BosonSpacing.md),
                     Expanded(
                       child: Text(
                         hint,
@@ -204,7 +222,7 @@ class _CategoryRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const columns = 3;
-        const gap = BosonSpacing.md;
+        const gap = 10.0;
         final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
         return Wrap(
           spacing: gap,

@@ -1,5 +1,4 @@
-import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -32,58 +31,14 @@ class CartFailureBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final type = BosonTypeScale.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final retry = onRetry;
-    final supportingText = supporting;
-    final background = isError
-        ? scheme.errorContainer
-        : scheme.secondaryContainer;
-    final foreground = isError
-        ? scheme.onErrorContainer
-        : scheme.onSecondaryContainer;
-    final iconColor = isError ? scheme.error : scheme.secondary;
-    return Semantics(
+    final detail = supporting;
+    return BosonNotice(
+      kind: isError ? BosonNoticeKind.error : BosonNoticeKind.info,
+      title: detail == null ? null : message,
+      message: detail ?? message,
+      actionLabel: AppLocalizations.of(context).retry,
+      onAction: onRetry,
       liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: const BorderRadius.all(Radius.circular(BosonRadii.md)),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-          child: Row(
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  isError ? Icons.error_outline : Icons.sync,
-                  color: iconColor,
-                ),
-              ),
-              const SizedBox(width: BosonSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      message,
-                      style: type.bodySm.copyWith(color: foreground),
-                    ),
-                    if (supportingText != null)
-                      Text(
-                        supportingText,
-                        style: type.bodySm.copyWith(color: foreground),
-                      ),
-                  ],
-                ),
-              ),
-              if (retry != null)
-                TextButton(onPressed: retry, child: Text(l10n.retry)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

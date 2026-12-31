@@ -1,5 +1,7 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_glyph.dart';
+import 'package:boson/core/widgets/boson_header.dart';
+import 'package:boson/features/cart/domain/entities/cart_line.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_event.dart';
 import 'package:boson/features/cart/presentation/bloc/cart_state.dart';
@@ -31,7 +33,7 @@ class CartPage extends StatelessWidget {
               CartInitial() || CartLoading() => const CartSkeleton(),
               CartLoadFailure() => CatalogFeedback(
                 title: AppLocalizations.of(context).cartLoadFailed,
-                icon: Icons.error_outline,
+                glyph: BosonGlyphs.alert,
                 actionLabel: AppLocalizations.of(context).retry,
                 onAction: () {
                   context.read<CartBloc>().add(const CartRetryRequested());
@@ -84,31 +86,70 @@ class _ReadyCart extends StatelessWidget {
           const Expanded(child: _CartEmpty())
         else
           Expanded(
-            child: ListView(
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                BosonSpacing.pageMargin,
-                BosonSpacing.lg,
-                BosonSpacing.pageMargin,
-                BosonSpacing.xl,
-              ),
-              children: [
-                for (final line in lines) ...[
-                  CartLineTile(
-                    key: ValueKey(line.variantId),
-                    line: line,
-                    editsEnabled: editsEnabled,
-                  ),
-                  const SizedBox(height: BosonSpacing.md),
-                ],
-                const SizedBox(height: BosonSpacing.sm),
-                CartSummary(
-                  subtotalPiasters: estimatedSubtotalPiasters(lines),
-                  checkoutEnabled: editsEnabled,
-                ),
-              ],
-            ),
+            child: _CartLines(lines: lines, editsEnabled: editsEnabled),
           ),
       ],
+    );
+  }
+}
+
+class _CartLines extends StatelessWidget {
+  const _CartLines({required this.lines, required this.editsEnabled});
+
+  final List<CartLine> lines;
+  final bool editsEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        BosonSpacing.md,
+        BosonSpacing.md,
+        BosonSpacing.md,
+        14,
+      ),
+      child: CartSummary(
+        subtotalPiasters: estimatedSubtotalPiasters(lines),
+        checkoutEnabled: editsEnabled,
+      ),
+    );
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // On a short screen or with large text the summary would cover the
+        // lines, so there it scrolls after them.
+        final pinned = constraints.maxHeight >= 440 && !largeText;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final (index, line) in lines.indexed) ...[
+                    if (index > 0)
+                      const Divider(
+                        indent: BosonSpacing.pageMargin,
+                        endIndent: BosonSpacing.pageMargin,
+                      ),
+                    Padding(
+                      key: ValueKey(line.variantId),
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: BosonSpacing.pageMargin,
+                      ),
+                      child: CartLineTile(
+                        line: line,
+                        editsEnabled: editsEnabled,
+                      ),
+                    ),
+                  ],
+                  if (!pinned) summary,
+                ],
+              ),
+            ),
+            if (pinned) summary,
+          ],
+        );
+      },
     );
   }
 }
@@ -121,36 +162,14 @@ class _CartHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    return Material(
-      color: scheme.surface,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.pageMargin,
-            vertical: BosonSpacing.md,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                l10n.tabCart,
-                style: type.headlineSm.copyWith(color: scheme.onSurface),
-              ),
-              const SizedBox(width: BosonSpacing.sm),
-              Text(
-                l10n.cartItemCount(count),
-                style: type.bodySm.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        BosonSpacing.pageMargin,
+        BosonSpacing.lg,
+        BosonSpacing.pageMargin,
+        BosonSpacing.xs,
       ),
+      child: BosonPageTitle(l10n.tabCart, detail: l10n.cartItemCount(count)),
     );
   }
 }
@@ -161,54 +180,12 @@ class _CartEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.pageMargin),
-        child: Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(BosonSpacing.xxl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: SizedBox.square(
-                    dimension: 56,
-                    child: Icon(
-                      Icons.shopping_cart_outlined,
-                      size: 28,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: BosonSpacing.lg),
-                Text(
-                  l10n.cartEmptyTitle,
-                  textAlign: TextAlign.center,
-                  style: type.headlineSm.copyWith(color: scheme.onSurface),
-                ),
-                const SizedBox(height: BosonSpacing.sm),
-                Text(
-                  l10n.cartEmptyBody,
-                  textAlign: TextAlign.center,
-                  style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: BosonSpacing.lg),
-                FilledButton(
-                  onPressed: () => context.go('/'),
-                  child: Text(l10n.continueShopping),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return CatalogFeedback(
+      glyph: BosonGlyphs.cart,
+      title: l10n.cartEmptyTitle,
+      body: l10n.cartEmptyBody,
+      actionLabel: l10n.continueShopping,
+      onAction: () => context.go('/'),
     );
   }
 }

@@ -1,8 +1,9 @@
 import 'package:boson/core/theme/boson_spacing.dart';
 import 'package:boson/core/theme/boson_type_scale.dart';
 import 'package:boson/core/utils/money.dart';
+import 'package:boson/core/widgets/price_text.dart';
 import 'package:boson/features/catalog/domain/entities/product_listing.dart';
-import 'package:boson/features/catalog/presentation/widgets/catalog_image.dart';
+import 'package:boson/features/catalog/presentation/widgets/product_stage.dart';
 import 'package:boson/features/wishlist/presentation/widgets/wishlist_button.dart';
 import 'package:boson/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -34,74 +35,63 @@ class WishlistCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final type = BosonTypeScale.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
           children: [
-            Stack(
-              children: [
-                InkWell(
-                  onTap: onOpen,
-                  child: AspectRatio(
-                    aspectRatio: 4 / 3,
-                    child: ExcludeSemantics(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(BosonRadii.sm),
-                        child: ColoredBox(
-                          color: scheme.surfaceDim,
-                          child: CatalogImage(url: imageUrl),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  top: BosonSpacing.xs,
-                  end: BosonSpacing.xs,
-                  child: Material(
-                    color: scheme.surface,
-                    shape: CircleBorder(
-                      side: BorderSide(color: scheme.outlineVariant),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: WishlistButton(
-                      productId: listing.id,
-                      productName: listing.name,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: BosonSpacing.sm),
             InkWell(
               onTap: onOpen,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    listing.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.titleSm.copyWith(color: scheme.onSurface),
-                  ),
-                  const SizedBox(height: BosonSpacing.xs),
-                  Text(
-                    formatPiasters(listing.minPricePiasters),
-                    style: type.priceSm.copyWith(color: scheme.onSurface),
-                  ),
-                ],
+              borderRadius: BorderRadius.circular(BosonRadii.stage),
+              child: ProductStage(
+                imageUrl: imageUrl,
+                aspectRatio: 1 / 1.12,
+                dimmed: !listing.inStock,
               ),
             ),
-            const Spacer(),
-            const SizedBox(height: BosonSpacing.sm),
-            FilledButton(onPressed: onOpen, child: Text(l10n.viewProduct)),
+            PositionedDirectional(
+              top: BosonSpacing.xs,
+              end: BosonSpacing.xs,
+              child: WishlistButton(
+                productId: listing.id,
+                productName: listing.name,
+              ),
+            ),
           ],
         ),
-      ),
+        const SizedBox(height: BosonSpacing.md),
+        InkWell(
+          onTap: onOpen,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                listing.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: type.titleSm.copyWith(color: scheme.onSurface),
+              ),
+              const SizedBox(height: BosonSpacing.xs),
+              PriceText(
+                formatPiasters(listing.minPricePiasters),
+                style: type.priceSm.copyWith(color: scheme.onSurface),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        const SizedBox(height: BosonSpacing.md),
+        OutlinedButton(
+          onPressed: onOpen,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, BosonSpacing.touchTarget),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: BosonSpacing.sm,
+            ),
+          ),
+          child: Text(l10n.viewProduct, textAlign: TextAlign.center),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,5 @@
 import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_option_pill.dart';
 import 'package:boson/features/catalog/domain/entities/category.dart';
 import 'package:flutter/material.dart';
 
@@ -40,60 +40,12 @@ class CategoryChipBar extends StatelessWidget {
         itemBuilder: (context, index) {
           final category = categories[index];
           final selected = category.slug == selectedSlug;
-          return _CategoryChip(
+          return BosonOptionPill(
             label: category.name,
             selected: selected,
-            onTap: selected ? null : () => onSelected(category.slug),
+            onPressed: selected ? null : () => onSelected(category.slug),
           );
         },
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final type = BosonTypeScale.of(context);
-    final background = selected ? scheme.primary : scheme.surface;
-    final foreground = selected ? scheme.onPrimary : scheme.onSurface;
-    return Material(
-      color: background,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: BosonSpacing.md,
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: BosonSpacing.touchTarget,
-            ),
-            child: Center(
-              child: Text(
-                label,
-                style: type.labelMd.copyWith(color: foreground),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

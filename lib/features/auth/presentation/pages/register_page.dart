@@ -89,102 +89,88 @@ class _RegisterPageState extends State<RegisterPage> {
             ],
           ),
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.joinBoson,
-                style: type.headlineMd.copyWith(color: scheme.onSurface),
-              ),
-            ),
-            const SizedBox(height: BosonSpacing.xs),
-            Text(
-              l10n.registerSubtitle,
-              style: type.bodyMd.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: BosonSpacing.xl),
-            AuthFormCard(
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AuthEmailField(
-                      controller: _email,
-                      enabled: !isLoading,
-                      label: l10n.emailAddress,
-                      hint: l10n.emailHint,
-                      validator: (value) {
-                        if (isAcceptableAuthEmail(value ?? '')) {
-                          return null;
-                        }
-                        return l10n.invalidEmail;
-                      },
-                    ),
-                    const SizedBox(height: BosonSpacing.lg),
-                    AuthPasswordField(
-                      controller: _password,
-                      enabled: !isLoading,
-                      label: l10n.password,
-                      hint: l10n.newPasswordHint,
-                      obscured: _obscurePassword,
-                      showLabel: l10n.showPassword,
-                      hideLabel: l10n.hidePassword,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.newPassword],
-                      onToggle: () {
-                        setState(() => _obscurePassword = !_obscurePassword);
-                      },
-                      validator: (value) {
-                        if (newPasswordIssue(value ?? '') == null) {
-                          return null;
-                        }
-                        return l10n.passwordTooShort;
-                      },
-                    ),
-                    const SizedBox(height: BosonSpacing.lg),
-                    AuthPasswordField(
-                      controller: _confirm,
-                      enabled: !isLoading,
-                      label: l10n.confirmPassword,
-                      hint: l10n.confirmPasswordHint,
-                      obscured: _obscureConfirm,
-                      showLabel: l10n.showPassword,
-                      hideLabel: l10n.hidePassword,
-                      autofillHints: const [AutofillHints.newPassword],
-                      onSubmitted: (_) => _submit(),
-                      onToggle: () {
-                        setState(() => _obscureConfirm = !_obscureConfirm);
-                      },
-                      validator: (value) {
-                        if (authPasswordsMatch(
-                          password: _password.text,
-                          confirm: value ?? '',
-                        )) {
-                          return null;
-                        }
-                        return l10n.passwordsDoNotMatch;
-                      },
-                    ),
-                    if (shown != null) ...[
-                      const SizedBox(height: BosonSpacing.lg),
-                      AuthErrorBanner(
-                        message: authFailureText(
-                          l10n,
-                          shown,
-                          kind: AuthSubmitKind.signUp,
-                        ),
-                        onRetry: authFailureCanRetry(shown) ? _submit : null,
+            AuthHeading(title: l10n.joinBoson, subtitle: l10n.registerSubtitle),
+            Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AuthEmailField(
+                    controller: _email,
+                    enabled: !isLoading,
+                    label: l10n.emailAddress,
+                    hint: l10n.emailHint,
+                    validator: (value) {
+                      if (isAcceptableAuthEmail(value ?? '')) {
+                        return null;
+                      }
+                      return l10n.invalidEmail;
+                    },
+                  ),
+                  const SizedBox(height: BosonSpacing.pageMargin),
+                  AuthPasswordField(
+                    controller: _password,
+                    enabled: !isLoading,
+                    label: l10n.password,
+                    hint: l10n.newPasswordHint,
+                    obscured: _obscurePassword,
+                    showLabel: l10n.showPassword,
+                    hideLabel: l10n.hidePassword,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onToggle: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
+                    validator: (value) {
+                      if (newPasswordIssue(value ?? '') == null) {
+                        return null;
+                      }
+                      return l10n.passwordTooShort;
+                    },
+                  ),
+                  const SizedBox(height: BosonSpacing.pageMargin),
+                  AuthPasswordField(
+                    controller: _confirm,
+                    enabled: !isLoading,
+                    label: l10n.confirmPassword,
+                    hint: l10n.confirmPasswordHint,
+                    obscured: _obscureConfirm,
+                    showLabel: l10n.showPassword,
+                    hideLabel: l10n.hidePassword,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onSubmitted: (_) => _submit(),
+                    onToggle: () {
+                      setState(() => _obscureConfirm = !_obscureConfirm);
+                    },
+                    validator: (value) {
+                      if (authPasswordsMatch(
+                        password: _password.text,
+                        confirm: value ?? '',
+                      )) {
+                        return null;
+                      }
+                      return l10n.passwordsDoNotMatch;
+                    },
+                  ),
+                  if (shown != null) ...[
+                    const SizedBox(height: BosonSpacing.pageMargin),
+                    AuthErrorBanner(
+                      message: authFailureText(
+                        l10n,
+                        shown,
+                        kind: AuthSubmitKind.signUp,
                       ),
-                    ],
-                    const SizedBox(height: BosonSpacing.lg),
-                    AuthSubmitButton(
-                      label: l10n.createAccount,
-                      loadingLabel: l10n.creatingAccount,
-                      isLoading: isLoading,
-                      onPressed: _submit,
+                      onRetry: authFailureCanRetry(shown) ? _submit : null,
                     ),
                   ],
-                ),
+                  const SizedBox(height: BosonSpacing.pageMargin),
+                  AuthSubmitButton(
+                    label: l10n.createAccount,
+                    loadingLabel: l10n.creatingAccount,
+                    isLoading: isLoading,
+                    onPressed: _submit,
+                  ),
+                ],
               ),
             ),
           ],

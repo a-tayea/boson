@@ -82,7 +82,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'ada@example.com');
     await tester.enterText(find.byType(TextFormField).at(1), 'password1');
     await tester.enterText(find.byType(TextFormField).at(2), 'password1');
-    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    final submit = find.widgetWithText(FilledButton, 'Create account');
+    await tester.ensureVisible(submit);
+    await tester.pump();
+    await tester.tap(submit);
     await settleAuth(tester);
 
     final back = tester.widget<IconButton>(

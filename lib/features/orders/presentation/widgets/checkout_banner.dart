@@ -1,15 +1,13 @@
-import 'package:boson/core/theme/boson_spacing.dart';
-import 'package:boson/core/theme/boson_type_scale.dart';
+import 'package:boson/core/widgets/boson_notice.dart';
 import 'package:flutter/material.dart';
 
 /// Tonal notice used for stock, price, and uncertain-place states.
 class CheckoutBanner extends StatelessWidget {
-  /// Creates a banner. [background] and [foreground] come from the theme.
+  /// Creates a banner.
   const CheckoutBanner({
     required this.title,
     required this.body,
-    required this.background,
-    required this.foreground,
+    required this.kind,
     super.key,
   });
 
@@ -19,34 +17,16 @@ class CheckoutBanner extends StatelessWidget {
   /// What the shopper should do next.
   final String body;
 
-  /// Container color.
-  final Color background;
-
-  /// Text color on [background].
-  final Color foreground;
+  /// Sets the color and the icon.
+  final BosonNoticeKind kind;
 
   @override
   Widget build(BuildContext context) {
-    final type = BosonTypeScale.of(context);
-    return Semantics(
+    return BosonNotice(
+      kind: kind,
+      title: title,
+      message: body,
       liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(BosonSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: type.labelMd.copyWith(color: foreground)),
-              const SizedBox(height: BosonSpacing.xs),
-              Text(body, style: type.bodySm.copyWith(color: foreground)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
